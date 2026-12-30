@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -39,6 +40,7 @@ type RunRecord struct {
 	Red        string    `json:"red"`
 	Branch     string    `json:"branch"`
 	BaseCommit string    `json:"baseCommit"`
+	BaseRef    string    `json:"baseRef,omitempty"` // --base で積み上げたときの起点
 	Head       string    `json:"head,omitempty"`
 	Risk       *Risk     `json:"risk,omitempty"`
 	Attempts   []Attempt `json:"attempts"`
@@ -77,6 +79,9 @@ type Runner struct {
 	Mode string
 	// BranchPrefix はブランチ名の頭（空なら "ai/"）。スキルの比べのように、ほかの実行とぶつけたくないときに変える
 	BranchPrefix string
+	// Base は作業場所を作る起点（--base）。空なら HEAD。合格したけれどまだマージされていない
+	// チケットの上に次を積むときに、そのブランチ（や積み上げ用のブランチ）を指す
+	Base string
 	// claim はチケットの状態の付け替え（チームで使うときだけ）
 	claim *claim
 }
@@ -196,7 +201,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	rec := &RunRecord{Ticket: id, Title: t.Title, RunID: runID, Branch: branch, BaseCommit: base, Tags: []string{}, Member: member, Mode: mode}
+	rec := &RunRecord{Ticket: id, Title: t.Title, RunID: runID, Branch: branch, BaseCommit: base, BaseRef: r.Base, Tags: []string{}, Member: member, Mode: mode}
 	if team.Enabled() {
 		rec.AIAccount = team.Members[member].AIAccount
 		rec.TicketBefore = &r.claim.state
@@ -403,7 +408,13 @@ func (r *Runner) prepareWorktree(wt, branch string) error {
 		_, _ = Git(r.Root, "worktree", "remove", "--force", wt)
 	}
 	_, _ = Git(r.Root, "branch", "-D", branch)
-	if _, err := Git(r.Root, "worktree", "add", "-q", "-b", branch, wt, "HEAD"); err != nil {
+	base := r.Base
+	if base == "" {
+		base = "HEAD"
+	} else if _, err := Git(r.Root, "rev-parse", "--verify", "-q", base+"^{commit}"); err != nil {
+		return fmt.Errorf("--base %s が見つかりません", base)
+	}
+	if _, err := Git(r.Root, "worktree", "add", "-q", "-b", branch, wt, base); err != nil {
 		return err
 	}
 	// 画面の依存（node_modules）は大きいので、元のリポジトリのものを共有する（なければ検証の段で npm ci する）
@@ -522,7 +533,8 @@ func buildPrompt(t *Ticket, feedback string, n int) string {
 	b.WriteString("まず AGENTS.md を読んでください。以下のチケットを実装します。\n")
 	b.WriteString("受け入れテストは固定済みです。テスト・ハーネスの設定・依存関係は変更せず、実装で通してください。\n")
 	b.WriteString("終わったら `./factory.sh gate --stage smoke` で自分で確かめてから終了してください。\n")
-	b.WriteString("受け入れテストとチケットが食い違うなど、人に決めてもらわないと進めないときは、テストを直さずに、環境変数 FACTORY_STOP_FILE のファイルに理由を書いて終了してください（工場は次の試行に進まず、人に聞きます）。\n\n")
+	b.WriteString("受け入れテストとチケットが食い違うなど、人に決めてもらわないと進めないときは、テストを直さずに、環境変数 FACTORY_STOP_FILE のファイルに理由を書いて終了してください（工場は次の試行に進まず、人に聞きます）。\n")
+	b.WriteString("画面の機能を足したり変えたりしたら、harness/verify/README.md の機能の地図に足す1行を最後の報告に書いてください（harness/ は人が直します）。\n\n")
 	b.WriteString(t.Text)
 	if feedback != "" {
 		fmt.Fprintf(&b, "\n\n## 前回（試行 %d）の結果\n%s\n", n-1, feedback)
@@ -685,6 +697,18 @@ func (r *Runner) mergeCheck(wt, evidence string, rec *RunRecord, guard *GuardRes
 			m.Reasons = append(m.Reasons, "画面を変えたので、CI の record の段で録画を撮るまでマージしない")
 		}
 	}
+	if r.Config.Mutation.PerTicket && guard != nil {
+		if pkgs := changedGoPackages(guard.Changed, r.Config.DataFiles); len(pkgs) > 0 {
+			g := &Gate{Root: wt, Config: r.Config, Evidence: filepath.Join(evidence, "mutation"), Quiet: true}
+			st := g.mutationRun("ticket-mutation", "変えた行のミューテーション", "mutation-ticket.json", pkgs, rec.BaseCommit)
+			if st.OK {
+				m.Checked = append(m.Checked, "変えた行のミューテーション："+st.Summary)
+			} else {
+				m.Reasons = append(m.Reasons, "変えた行のミューテーションが基準に届かない（"+st.Summary+"）。テストを足すか、人が生き残りを見るまでマージしない")
+				m.Notices = append(m.Notices, st.Details...)
+			}
+		}
+	}
 	if mode == "night" && r.Config.Night.RerunGate {
 		g := &Gate{Root: wt, Config: r.Config, Evidence: filepath.Join(evidence, "rerun"), Quiet: true}
 		if res, err := g.Run("pr"); err != nil || !res.OK {
@@ -706,4 +730,27 @@ func (r *Runner) mergeCheck(wt, evidence string, rec *RunRecord, guard *GuardRes
 		dlog.Add("merge", "マージの目安を確かめた", "工場はマージしない。人と自動化が朝に見る目安", "run.json の merge", result)
 	}
 	return m
+}
+
+// changedGoPackages は、変わった Go のファイル（テストとデータは除く）があるパッケージを ./dir の形で返す。
+func changedGoPackages(changed, dataFiles []string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, line := range changed {
+		f := strings.Fields(line)
+		if len(f) == 0 {
+			continue
+		}
+		c := f[len(f)-1]
+		if f[0] == "D" || !strings.HasSuffix(c, ".go") || isTestFile(c) || MatchAny(dataFiles, c) {
+			continue
+		}
+		d := "./" + filepath.ToSlash(filepath.Dir(c))
+		if !seen[d] {
+			seen[d] = true
+			out = append(out, d)
+		}
+	}
+	sort.Strings(out)
+	return out
 }

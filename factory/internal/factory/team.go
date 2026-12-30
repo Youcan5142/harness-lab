@@ -26,6 +26,8 @@ type MemberInfo struct {
 	TrackerIDs []string `json:"trackerIds"` // チケット管理での名前・メール・アカウントID
 	Agent      string   `json:"agent"`      // 既定の作業AI（agents の名前）
 	AIAccount  string   `json:"aiAccount"`  // 例：「Copilot Business（本人のアカウント）」
+	// NoAssign が true のメンバーには、管理役が割り振りの案を出さない（自己点検用・休み中の人など）
+	NoAssign bool `json:"noAssign,omitempty"`
 }
 
 // SubStatusScheme はサブステータスの規約。チケットに付くサブステータスのタグは、いつもちょうど1個

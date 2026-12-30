@@ -35,7 +35,31 @@
     "goMinEfficacy": 90,
     "goPackages": [
       "./app/api/internal/ipplan"
-    ]
+    ],
+    "perTicket": false,
+    "_perTicket": "true にすると、合格したチケットごとに変えた行だけのミューテーションを回し、基準を下回ったら「まだマージしない」にする"
+  },
+  "dataFiles": [],
+  "_dataFiles": "データだけのファイル（座標・表・文言など）。変更の大きさに数えず、ミューテーションからも外す。例：app/api/internal/**/data_*.go",
+  "sensors": {
+    "_": "自己点検（./factory.sh sensors）がわざと壊す場所。写した先では、ここを自分のコードに合わせる",
+    "goTicket": "T-001",
+    "webTicket": "T-004",
+    "labelTicket": "T-002",
+    "goDir": "app/api/internal/ipplan",
+    "goCall": "ParseSubnet(\"x\")",
+    "goBreak": {
+      "file": "app/api/internal/ipplan/ipv4.go",
+      "old": "return IPv4(v), nil",
+      "new": "return IPv4(v + 1), nil"
+    },
+    "webBreak": {
+      "file": "app/web/src/SubnetView.tsx",
+      "old": " 台`",
+      "new": "台`"
+    },
+    "webFile": "app/web/src/App.tsx",
+    "copyFrom": "app/api/internal/ipplan/subnet.go"
   },
   "fuzzSeconds": 10,
   "maxAttempts": 3,

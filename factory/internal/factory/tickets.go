@@ -16,7 +16,7 @@ func TicketProblems(root string, cfg *Config, tr Tracker) ([]string, error) {
 	}
 	probs := append([]string{}, cfg.Team.CheckScheme()...)
 	dirs, _ := filepath.Glob(filepath.Join(root, "tickets", "*", "ticket.md"))
-	sort.Strings(dirs)
+	sortNatural(dirs)
 	for _, p := range dirs {
 		id := filepath.Base(filepath.Dir(p))
 		t, err := LoadTicket(root, id)
@@ -63,7 +63,7 @@ func (g *Gate) tickets() *Step {
 // TicketsList はチケットの今の状態を並べる（チケット管理の写し）。
 func TicketsList(root string, cfg *Config, tr Tracker) error {
 	dirs, _ := filepath.Glob(filepath.Join(root, "tickets", "*", "ticket.md"))
-	sort.Strings(dirs)
+	sortNatural(dirs)
 	fmt.Printf("%-10s %-8s %-6s %-10s %s\n", "チケット", "担当", "優先度", "ステータス", "サブステータス")
 	for _, p := range dirs {
 		id := filepath.Base(filepath.Dir(p))
@@ -91,4 +91,39 @@ func TicketReset(root string, cfg *Config, dir, id string) error {
 		return err
 	}
 	return nil
+}
+
+// sortNatural は数字の部分を数として並べる（SG-2 が SG-10 より前に来る）。
+func sortNatural(s []string) {
+	sort.SliceStable(s, func(i, j int) bool { return naturalLess(s[i], s[j]) })
+}
+
+func naturalLess(a, b string) bool {
+	for a != "" && b != "" {
+		da, db := digitsPrefix(a), digitsPrefix(b)
+		if da != "" && db != "" {
+			ta, tb := strings.TrimLeft(da, "0"), strings.TrimLeft(db, "0")
+			if len(ta) != len(tb) {
+				return len(ta) < len(tb)
+			}
+			if ta != tb {
+				return ta < tb
+			}
+			a, b = a[len(da):], b[len(db):]
+			continue
+		}
+		if a[0] != b[0] {
+			return a[0] < b[0]
+		}
+		a, b = a[1:], b[1:]
+	}
+	return len(a) < len(b)
+}
+
+func digitsPrefix(s string) string {
+	i := 0
+	for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+		i++
+	}
+	return s[:i]
 }

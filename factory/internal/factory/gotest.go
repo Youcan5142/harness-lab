@@ -149,12 +149,30 @@ func (g *Gate) goFuzz() *Step {
 // goMutation は gremlins で「わざと壊したコード」にテストが気づくかを数える。
 // カバレッジは「その行が動いた」しか分からないが、こちらは「テストが結果を確かめたか」が分かる。
 func (g *Gate) goMutation() *Step {
+	return g.mutationRun("go-mutation", "ミューテーションテスト（gremlins）", "mutation-go.json", g.Config.Mutation.GoPackages, "")
+}
+
+// mutationRun は gremlins を流す。diff が空でなければ、その起点から変わった行だけを試す（チケットごとの確かめ）。
+// dataFiles（データだけのファイル）は外す。座標や表の数字を変えても「テストが弱い」ことにはならないので。
+func (g *Gate) mutationRun(id, title, report string, pkgs []string, diff string) *Step {
 	start := time.Now()
-	s := &Step{ID: "go-mutation", Title: "ミューテーションテスト（gremlins）"}
-	out := filepath.Join(g.Evidence, "mutation-go.json")
-	args := append([]string{"tool", "gremlins", "unleash", "--output", out}, g.Config.Mutation.GoPackages...)
+	s := &Step{ID: id, Title: title}
+	out := filepath.Join(g.Evidence, report)
+	_ = os.MkdirAll(g.Evidence, 0o755)
+	args := []string{"tool", "gremlins", "unleash", "--output", out}
+	for _, d := range g.Config.DataFiles {
+		args = append(args, "--exclude-files", globRegexp(d))
+	}
+	if diff != "" {
+		args = append(args, "--diff", diff)
+	}
+	args = append(args, pkgs...)
 	r := Run(g.Root, 30*time.Minute, nil, "go", args...)
 	s.Log = r.Output
+	if diff != "" && (r.Code == 20 || strings.Contains(r.Output, "no mutant")) {
+		s.OK, s.Summary, s.Seconds = true, "変わった行に試せる変異はない", time.Since(start).Seconds()
+		return s
+	}
 	var rep struct {
 		Efficacy float64 `json:"test_efficacy"`
 		Killed   int     `json:"mutants_killed"`
@@ -182,8 +200,32 @@ func (g *Gate) goMutation() *Step {
 			}
 		}
 	}
+	if rep.Killed+rep.Lived == 0 {
+		s.OK, s.Summary, s.Seconds = r.OK(), "試せる変異はない", time.Since(start).Seconds()
+		return s
+	}
 	s.OK = r.OK() && rep.Efficacy >= g.Config.Mutation.GoMinEfficacy
 	s.Summary = fmt.Sprintf("有効率 %.1f%%（基準 %.0f%%）、生き残り %d", rep.Efficacy, g.Config.Mutation.GoMinEfficacy, rep.Lived)
 	s.Seconds = time.Since(start).Seconds()
 	return s
+}
+
+// globRegexp は dataFiles の書き方（** と *）を gremlins の --exclude-files に渡す正規表現にする。
+func globRegexp(glob string) string {
+	var b strings.Builder
+	for i := 0; i < len(glob); i++ {
+		switch {
+		case strings.HasPrefix(glob[i:], "**/"):
+			b.WriteString("(.*/)?")
+			i += 2
+		case strings.HasPrefix(glob[i:], "**"):
+			b.WriteString(".*")
+			i++
+		case glob[i] == '*':
+			b.WriteString("[^/]*")
+		default:
+			b.WriteString(regexp.QuoteMeta(glob[i : i+1]))
+		}
+	}
+	return b.String() + "$"
 }

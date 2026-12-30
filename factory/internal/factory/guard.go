@@ -30,6 +30,8 @@ type GuardResult struct {
 	Notices      []Finding `json:"notices,omitempty"`
 	Risk         Risk      `json:"risk"`
 	ChangedLines int       `json:"changedLines"`
+	// DataLines は dataFiles（データだけのファイル）の変更行。大きさの判定には数えない
+	DataLines int `json:"dataLines,omitempty"`
 }
 
 // OnlyNeedsHumanReview は、問題が「人が見れば通してよい種類」だけか（人のPRで保護ファイルを触った等）。
@@ -90,7 +92,7 @@ func CheckGuard(dir, base string, cfg *Config, author, ticketRisk string) (*Guar
 	res.Findings = append(res.Findings, ScanWeakening(diff)...)
 	res.Notices = CopyNotices(dir, diff, []string{"app/**"})
 	numstat, _ := Git(dir, diffArgs("--numstat")...)
-	res.ChangedLines = countLines(numstat)
+	res.ChangedLines, res.DataLines = countLines(numstat, cfg.DataFiles)
 	res.Risk = decideRisk(ticketRisk, res.Findings, res.ChangedLines, cfg)
 	res.OK = len(res.Findings) == 0
 	return res, nil
@@ -147,8 +149,8 @@ func ScanWeakening(diff string) []Finding {
 	return out
 }
 
-func countLines(numstat string) int {
-	total := 0
+// countLines は変更行を数える。dataFiles に当たるファイルは data のほうに数えて、大きさの判定から外す。
+func countLines(numstat string, dataFiles []string) (total, data int) {
 	for _, l := range strings.Split(numstat, "\n") {
 		p := strings.Fields(l)
 		if len(p) < 2 {
@@ -156,11 +158,16 @@ func countLines(numstat string) int {
 		}
 		a, err1 := strconv.Atoi(p[0])
 		d, err2 := strconv.Atoi(p[1])
-		if err1 == nil && err2 == nil {
-			total += a + d
+		if err1 != nil || err2 != nil {
+			continue
 		}
+		if len(p) >= 3 && MatchAny(dataFiles, p[len(p)-1]) {
+			data += a + d
+			continue
+		}
+		total += a + d
 	}
-	return total
+	return total, data
 }
 
 // decideRisk はリスクに応じて人の承認数を決める（Anthropic のレビュー運用の「低・中・高」を参考に、最後のマージは必ず人＝最低1）。

@@ -59,6 +59,8 @@ func TestDecideRules(t *testing.T) {
 	}
 	c := *cfg
 	c.Manager.Dir = t.TempDir()
+	// 設定のメンバー名に頼らない（写した先でメンバーを変えても、このテストは通る）
+	c.Team.Members = map[string]MemberInfo{"alice": {}, "bob": {}}
 	path := filepath.Join(c.Manager.Dir, "proposals-x.json")
 	set := &ProposalSet{ID: "x", Proposals: []Proposal{
 		{ID: "P01", Kind: "assign", Applicable: true},
@@ -122,5 +124,64 @@ func TestManagerHookOnlyProposals(t *testing.T) {
 		if (got != "") != c.deny {
 			t.Fatalf("%s %v: %q", c.tool, c.args, got)
 		}
+	}
+}
+
+func TestChildLang(t *testing.T) {
+	goParent := &Ticket{Lang: "go", AcceptanceDir: "app/api/internal/voyage"}
+	webParent := &Ticket{Lang: "web", AcceptanceDir: "app/web/src"}
+	cases := []struct {
+		name              string
+		parent            *Ticket
+		touches           []string
+		lang, acc         string
+		wantLang, wantAcc string
+	}{
+		{"画面だけ触る子は web", goParent, []string{"app/web/src/App.tsx"}, "", "", "web", "app/web/src"},
+		{"混ざっていれば親のまま", goParent, []string{"app/web/src/App.tsx", "app/api/internal/voyage/route.go"}, "", "", "go", "app/api/internal/voyage"},
+		{"Go だけ触る子は go", webParent, []string{"app/api/internal/voyage/route.go"}, "", "", "go", "app/api/internal/voyage"},
+		{"管理役が書いた lang と場所を使う", goParent, nil, "web", "app/web/src/map", "web", "app/web/src/map"},
+		{"おかしな場所は使わない", goParent, nil, "go", "../x", "go", "app/api/internal/voyage"},
+	}
+	for _, c := range cases {
+		l, a := childLang(c.parent, c.touches, c.lang, c.acc, "app/web")
+		if l != c.wantLang || a != c.wantAcc {
+			t.Errorf("%s: got %s %s, want %s %s", c.name, l, a, c.wantLang, c.wantAcc)
+		}
+	}
+}
+
+// noAssign の印があるメンバー（自己点検用など）には、割り振りの案を出さない。
+func TestNoAssignMemberGetsNoProposals(t *testing.T) {
+	cfg, err := LoadConfig("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, _ := filepath.Abs("../../..")
+	count := func(noAssign bool) int {
+		c, tr := managerSandbox(cfg, t.TempDir(), "noassign")
+		c.Team.Members = map[string]MemberInfo{}
+		for k, v := range cfg.Team.Members {
+			c.Team.Members[k] = v
+		}
+		// 名前の順で先頭・手持ちゼロなので、印がなければ割り振りの案を取る
+		c.Team.Members["aaa"] = MemberInfo{NoAssign: noAssign}
+		set, _, err := ManagerPropose(root, c, tr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		for _, p := range set.Proposals {
+			if p.Kind == "assign" && p.To != nil && p.To.Assignee == "aaa" {
+				n++
+			}
+		}
+		return n
+	}
+	if count(false) == 0 {
+		t.Skip("印がなくても aaa に割り振りの案が出ない（担当なしのチケットがない）ので確かめられない")
+	}
+	if n := count(true); n != 0 {
+		t.Fatalf("noAssign のメンバーに %d 件の割り振りの案が出た", n)
 	}
 }

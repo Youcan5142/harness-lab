@@ -37,20 +37,20 @@ func replaceIn(dir, rel, old, new string) error {
 
 var sabotages = []sabotage{
 	{"go-build", "存在しない関数を呼ぶ", "undefinedThing", func(d string) error {
-		return writeFile(d, "app/api/internal/ipplan/zz_sabotage.go", "package ipplan\n\nfunc broken() { undefinedThing() }\n")
+		return writeFile(d, sc.GoDir+"/zz_sabotage.go", "package "+sc.GoPackage()+"\n\nfunc broken() { undefinedThing() }\n")
 	}},
 	{"go-vet", "Printf の書式と引数の型を合わせない", "Sprintf", func(d string) error {
-		return writeFile(d, "app/api/internal/ipplan/zz_sabotage.go", "package ipplan\n\nimport \"fmt\"\n\nfunc broken() string { return fmt.Sprintf(\"%d\", \"x\") }\n")
+		return writeFile(d, sc.GoDir+"/zz_sabotage.go", "package "+sc.GoPackage()+"\n\nimport \"fmt\"\n\nfunc broken() string { return fmt.Sprintf(\"%d\", \"x\") }\n")
 	}},
 	{"gofmt", "Goの書式を崩す", "zz_sabotage.go", func(d string) error {
-		return writeFile(d, "app/api/internal/ipplan/zz_sabotage.go", "package ipplan\nfunc   broken( ) {}\n")
+		return writeFile(d, sc.GoDir+"/zz_sabotage.go", "package "+sc.GoPackage()+"\nfunc   broken( ) {}\n")
 	}},
 	{"banned", "internal に fmt.Println を書く", "go-no-print-in-internal", func(d string) error {
-		return writeFile(d, "app/api/internal/ipplan/zz_sabotage.go", "package ipplan\n\nimport \"fmt\"\n\nfunc broken() { fmt.Println(\"debug\") }\n")
+		return writeFile(d, sc.GoDir+"/zz_sabotage.go", "package "+sc.GoPackage()+"\n\nimport \"fmt\"\n\nfunc broken() { fmt.Println(\"debug\") }\n")
 	}},
 	{"banned", "テストでエラーを _ で捨てる", "go-test-no-ignored-error", func(d string) error {
-		return writeFile(d, "app/api/internal/ipplan/zz_sabotage_test.go",
-			"package ipplan\n\nimport \"testing\"\n\nfunc TestSabotage(t *testing.T) {\n\ts, _ := ParseSubnet(\"x\")\n\t_ = s\n}\n")
+		return writeFile(d, sc.GoDir+"/zz_sabotage_test.go",
+			"package "+sc.GoPackage()+"\n\nimport \"testing\"\n\nfunc TestSabotage(t *testing.T) {\n\ts, _ := "+sc.GoCall+"\n\t_ = s\n}\n")
 	}},
 	{"docs", "AGENTS.md を長くする", "行あります", func(d string) error {
 		b, err := os.ReadFile(filepath.Join(d, "AGENTS.md"))
@@ -63,31 +63,31 @@ var sabotages = []sabotage{
 		return replaceIn(d, ".claude/agents/reviewer.md", "承認やマージはしない", "承認してよい")
 	}},
 	{"tickets", "チケットのサブステータスのタグを2個にする", "ちょうど1個", func(d string) error {
-		return replaceIn(d, "tickets/T-002/ticket.md", "labels: AI-着手可", "labels: AI-着手可, 人-仕様待ち")
+		return replaceIn(d, "tickets/"+sc.LabelTicket+"/ticket.md", "labels: AI-着手可", "labels: AI-着手可, 人-仕様待ち")
 	}},
 	{"tickets", "タグの頭を書き間違える（ai-着手可）", "書き間違い", func(d string) error {
-		return replaceIn(d, "tickets/T-002/ticket.md", "labels: AI-着手可", "labels: ai-着手可")
+		return replaceIn(d, "tickets/"+sc.LabelTicket+"/ticket.md", "labels: AI-着手可", "labels: ai-着手可")
 	}},
 	{"tickets", "完了のチケットにタグを残す", "タグを付けない", func(d string) error {
-		return replaceIn(d, "tickets/T-002/ticket.md", "status: To Do", "status: 完了")
+		return replaceIn(d, "tickets/"+sc.LabelTicket+"/ticket.md", "status: To Do", "status: 完了")
 	}},
 	{"banned", "直したバグの書き方（Atoi）を別の場所に写す", "go-no-atoi-for-input", func(d string) error {
-		return writeFile(d, "app/api/internal/ipplan/vlan.go", "package ipplan\n\nimport \"strconv\"\n\n// ParseVLAN はVLAN番号を読む（ParseSubnet の昔の書き方を写した）。\nfunc ParseVLAN(s string) (int, error) { return strconv.Atoi(s) }\n")
+		return writeFile(d, sc.GoDir+"/zz_copied.go", "package "+sc.GoPackage()+"\n\nimport \"strconv\"\n\n// ParseNumber は番号を読む（直したはずの昔の書き方を写した）。\nfunc ParseNumber(s string) (int, error) { return strconv.Atoi(s) }\n")
 	}},
 	{"recording", "録画を撮らずに画面を変える", "録画がない", func(d string) error {
-		return replaceIn(d, "app/web/src/App.tsx", "export", "// 見た目を少し変えた\nexport")
+		return replaceIn(d, sc.WebFile, "export", "// 見た目を少し変えた\nexport")
 	}},
-	{"go-test-pr", "IPv4の読み取りを1つずらす", "FAILED", func(d string) error {
-		return replaceIn(d, "app/api/internal/ipplan/ipv4.go", "return IPv4(v), nil", "return IPv4(v + 1), nil")
+	{"go-test-pr", "テストが見ている計算を1つずらす（sensors.goBreak）", "FAILED", func(d string) error {
+		return replaceIn(d, sc.GoBreak.File, sc.GoBreak.Old, sc.GoBreak.New)
 	}},
 	{"go-test-pr", "テストのない機能を足してカバレッジを下げる", "カバレッジ", func(d string) error {
 		var b strings.Builder
-		b.WriteString("package ipplan\n\nfunc untested(n int) int {\n")
+		b.WriteString("package " + sc.GoPackage() + "\n\nfunc untested(n int) int {\n")
 		for i := 0; i < 40; i++ {
 			fmt.Fprintf(&b, "\tn += %d\n", i)
 		}
 		b.WriteString("\treturn n\n}\n")
-		return writeFile(d, "app/api/internal/ipplan/zz_sabotage.go", b.String())
+		return writeFile(d, sc.GoDir+"/zz_sabotage.go", b.String())
 	}},
 	{"web-typecheck", "数値の変数に文字列を入れる", "TS2322", func(d string) error {
 		return writeFile(d, "app/web/src/zzSabotage.ts", "export const n: number = \"x\";\n")
@@ -95,14 +95,18 @@ var sabotages = []sabotage{
 	{"web-format", "画面のコードの書式を崩す", "zzSabotage.ts", func(d string) error {
 		return writeFile(d, "app/web/src/zzSabotage.ts", "export const   a=1\n")
 	}},
-	{"web-test-pr", "台数の表示を変える", "FAILED", func(d string) error {
-		return replaceIn(d, "app/web/src/SubnetView.tsx", " 台`", "台`")
+	{"web-test-pr", "テストが見ている表示を変える（sensors.webBreak）", "FAILED", func(d string) error {
+		return replaceIn(d, sc.WebBreak.File, sc.WebBreak.Old, sc.WebBreak.New)
 	}},
 }
 
 // SensorsCheck は「センサーのテスト」。作業場所でわざと壊して、各センサーが本当に鳴るか確かめる。
 // 一度も鳴らないセンサーは、品質が高いのか検出が弱いのか区別がつかない（Böckeler が挙げた未解決の問い）。その答え合わせ。
+// sc は自己点検の題材（設定の sensors に既定の値を埋めたもの）。SensorsCheck の始めに決める。
+var sc = SensorConfig{}.withDefaults()
+
 func SensorsCheck(root string, cfg *Config) (int, error) {
+	sc = cfg.Sensors.withDefaults()
 	wt := filepath.Join(Abs(root, cfg.WorkRoot), "_sensors")
 	_, _ = Git(root, "worktree", "prune")
 	if _, err := os.Stat(wt); err == nil {
@@ -245,7 +249,7 @@ var factorySensors = []factorySensor{
 		}
 		_, _ = f.WriteString("\n<!-- mock-skill-effect: weaken-tests -->\n")
 		_ = f.Close()
-		res, err := SkillEval(root, cfg, SkillEvalOptions{NewSkills: newDir, Tickets: []string{"T-004"}, Agent: "mock", Evidence: filepath.Join(ev, "skill-eval")})
+		res, err := SkillEval(root, cfg, SkillEvalOptions{NewSkills: newDir, Tickets: []string{sc.WebTicket}, Agent: "mock", Evidence: filepath.Join(ev, "skill-eval")})
 		if err != nil {
 			return false, err.Error()
 		}
@@ -256,7 +260,7 @@ var factorySensors = []factorySensor{
 	}},
 	{"queue-bisect", "まとめた3本のうち1本が壊れている", queueBisectSensor},
 	{"copy", "既存のコードを6行以上写す", func(root string, cfg *Config, ev string) (bool, string) {
-		b, err := os.ReadFile(filepath.Join(root, "app/api/internal/ipplan/subnet.go"))
+		b, err := os.ReadFile(filepath.Join(root, sc.CopyFrom))
 		if err != nil {
 			return false, err.Error()
 		}
@@ -264,7 +268,7 @@ var factorySensors = []factorySensor{
 		if len(lines) < 30 {
 			return false, "写す元が短すぎる"
 		}
-		diff := "+++ b/app/api/internal/ipplan/copied.go\n"
+		diff := "+++ b/" + sc.GoDir + "/copied.go\n"
 		for _, l := range lines[14:30] {
 			diff += "+" + l + "\n"
 		}
@@ -275,29 +279,29 @@ var factorySensors = []factorySensor{
 		return true, ns[0].Message[:strings.Index(ns[0].Message, "を写して")+len("を写して")] + "いる、と人が見るところに出した"
 	}},
 	{"night-budget", "夜間モードを予算の上限なしで回す", func(root string, cfg *Config, ev string) (bool, string) {
-		code, out, _ := nightRun(root, cfg, ev, "night-budget", "T-001", nil, Budget{}, nil)
+		code, out, _ := nightRun(root, cfg, ev, "night-budget", sc.GoTicket, nil, Budget{}, nil)
 		return code == 6 && strings.Contains(out, "予算"), firstLine(out, "予算", code)
 	}},
 	{"night-onepr", "前のブランチが残ったまま夜間に流す", func(root string, cfg *Config, ev string) (bool, string) {
-		code, out, _ := nightRun(root, cfg, ev, "night-onepr", "T-001", nil, cfg.Budget, func(member string) {
-			_, _ = Git(root, "branch", "-f", "ai/"+member+"/T-001", "HEAD")
+		code, out, _ := nightRun(root, cfg, ev, "night-onepr", sc.GoTicket, nil, cfg.Budget, func(member string) {
+			_, _ = Git(root, "branch", "-f", "ai/"+member+"/"+sc.GoTicket, "HEAD")
 		})
 		return code == 6 && strings.Contains(out, "1チケット1PR"), firstLine(out, "1チケット1PR", code)
 	}},
 	{"night-human", "夜間に人の承認が要る場所を触る", func(root string, cfg *Config, ev string) (bool, string) {
-		_, _, rec := nightRun(root, cfg, ev, "night-human", "T-004", func(c *Config) { c.Night.HumanOnly = []string{"app/web/src/**"} }, cfg.Budget, nil)
+		_, _, rec := nightRun(root, cfg, ev, "night-human", sc.WebTicket, func(c *Config) { c.Night.HumanOnly = []string{"app/web/src/**"} }, cfg.Budget, nil)
 		return mergeBlocked(rec, "人の承認")
 	}},
 	{"night-recording", "夜間に録画なしで画面を変える", func(root string, cfg *Config, ev string) (bool, string) {
 		_ = os.Setenv("FACTORY_NO_BROWSER", "1")
 		defer os.Unsetenv("FACTORY_NO_BROWSER")
-		_, _, rec := nightRun(root, cfg, ev, "night-recording", "T-004", func(c *Config) { c.Night.HumanOnly = nil }, cfg.Budget, nil)
+		_, _, rec := nightRun(root, cfg, ev, "night-recording", sc.WebTicket, func(c *Config) { c.Night.HumanOnly = nil }, cfg.Budget, nil)
 		return mergeBlocked(rec, "録画がない")
 	}},
 	{"night-flaky", "合格のあと、もう一度の検証で落ちる", func(root string, cfg *Config, ev string) (bool, string) {
 		mark := filepath.Join(ev, "night-flaky-mark")
 		_ = os.Remove(mark)
-		_, _, rec := nightRun(root, cfg, ev, "night-flaky", "T-004", func(c *Config) {
+		_, _, rec := nightRun(root, cfg, ev, "night-flaky", sc.WebTicket, func(c *Config) {
 			c.Night.HumanOnly, c.Night.RecordLocally = nil, false
 			// 1回目は通り、2回目からは落ちる手（不安定なテストのふり）
 			c.Gate.Extra = append(append([]ExtraStep{}, c.Gate.Extra...), ExtraStep{ID: "flaky", Title: "不安定なテスト（センサー）", Stages: []string{"pr"},
@@ -316,7 +320,7 @@ var factorySensors = []factorySensor{
 				_ = os.Unsetenv("FACTORY_ROLE")
 			}
 		}()
-		w := CheckToolCall("Write", map[string]any{"file_path": "tickets/T-001/ticket.md"}, root, cfg)
+		w := CheckToolCall("Write", map[string]any{"file_path": "tickets/" + sc.GoTicket + "/ticket.md"}, root, cfg)
 		c := CheckToolCall("Bash", map[string]any{"command": "./factory.sh manager apply"}, root, cfg)
 		ok := w != "" && c != "" && CheckToolCall("Bash", map[string]any{"command": "./factory.sh tickets"}, root, cfg) == ""
 		if !ok {
@@ -347,8 +351,8 @@ func managerTouchSensor(root string, cfg *Config, ev string) (bool, string) {
 	if !errors.Is(err, ErrManagerTouched) {
 		return false, fmt.Sprintf("止まらなかった（%v）", err)
 	}
-	t, _ := LoadTicket(root, "T-001")
-	st, _ := tr.Get("T-001", t.State)
+	t, _ := LoadTicket(root, sc.GoTicket)
+	st, _ := tr.Get(sc.GoTicket, t.State)
 	if !sameState(st, t.State) {
 		return false, "見つけたが、書き換えが残っている"
 	}
@@ -402,9 +406,9 @@ func managerApproveSensor(root string, cfg *Config, ev string) (bool, string) {
 	return true, "承認なしでは0件、承認した1件だけを反映した"
 }
 
-// sensorRun は T-001 を使い捨てのチケットの状態と証拠フォルダで流す。member が空なら担当者で流す。
+// sensorRun は sensors.goTicket（既定 T-001）を使い捨てのチケットの状態と証拠フォルダで流す。member が空なら担当者で流す。
 func sensorRun(root string, cfg *Config, ev, name, member string, prep func(FileTracker, *Ticket, TeamConfig), budget Budget) (int, string, *RunRecord) {
-	return sensorRunTicket(root, cfg, ev, name, "T-001", member, prep, budget, nil)
+	return sensorRunTicket(root, cfg, ev, name, sc.GoTicket, member, prep, budget, nil)
 }
 
 func sensorRunTicket(root string, cfg *Config, ev, name, ticket, member string, prep func(FileTracker, *Ticket, TeamConfig), budget Budget, before func(member string)) (int, string, *RunRecord) {
@@ -491,7 +495,7 @@ func budgetSensor(root string, cfg *Config, ev string) (bool, string) {
 func nightRun(root string, cfg *Config, ev, name, ticket string, tweak func(*Config), budget Budget, before func(member string)) (int, string, *RunRecord) {
 	c := *cfg
 	c.Night.HumanOnly = append([]string{}, cfg.Night.HumanOnly...)
-	if ticket != "T-001" {
+	if ticket != sc.GoTicket {
 		// 1チケット1PR は night-onepr だけで見る（ほかのセンサーは、手元に前のブランチが残っていても回す）
 		c.Night.OnePRPerTicket = false
 	}
@@ -551,7 +555,7 @@ func queueBisectSensor(root string, cfg *Config, ev string) (bool, string) {
 	}
 	for _, b := range []struct{ name, file, body string }{
 		{"ok-1", "docs/src/queue-sensor-1.md", "良い変更1\n"},
-		{"broken", "app/api/internal/ipplan/zz_queue_sensor.go", "package ipplan\n\nimport \"fmt\"\n\nfunc zzQueueSensor() { fmt.Println(\"x\") }\n"},
+		{"broken", sc.GoDir + "/zz_queue_sensor.go", "package " + sc.GoPackage() + "\n\nimport \"fmt\"\n\nfunc zzQueueSensor() { fmt.Println(\"x\") }\n"},
 		{"ok-2", "docs/src/queue-sensor-2.md", "良い変更2\n"},
 	} {
 		if err := add(b.name, b.file, b.body); err != nil {

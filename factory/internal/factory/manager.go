@@ -98,7 +98,7 @@ func (c *Config) managerDir(root string) string {
 
 func loadAll(root string, tr Tracker) ([]mticket, error) {
 	paths, _ := filepath.Glob(filepath.Join(root, "tickets", "*", "ticket.md"))
-	sort.Strings(paths)
+	sortNatural(paths)
 	var out []mticket
 	for _, p := range paths {
 		t, err := LoadTicket(root, filepath.Base(filepath.Dir(p)))
@@ -239,6 +239,9 @@ func ManagerPropose(root string, cfg *Config, tr Tracker) (*ProposalSet, []mtick
 		}
 		best, bestScore, why := "", -1e9, ""
 		for _, m := range members {
+			if team.Members[m].NoAssign {
+				continue // 割り振らない印のメンバー
+			}
 			load, near := 0, 0
 			for _, y := range all {
 				if owner(y.St.Assignee) != m {
@@ -424,15 +427,22 @@ func changed(a, b map[string][]byte) []string {
 
 // aiOutput は管理AIが書く JSON。
 type aiOutput struct {
-	Splits []struct {
-		Parent   string `json:"parent"`
-		Children []struct {
-			Title    string   `json:"title"`
-			Criteria []string `json:"criteria"`
-			Touches  []string `json:"touches"`
-		} `json:"children"`
-	} `json:"splits"`
-	Notes string `json:"notes"`
+	Splits []aiSplit `json:"splits"`
+	Notes  string    `json:"notes"`
+}
+
+type aiSplit struct {
+	Parent   string    `json:"parent"`
+	Children []aiChild `json:"children"`
+}
+
+type aiChild struct {
+	Title    string   `json:"title"`
+	Criteria []string `json:"criteria"`
+	Touches  []string `json:"touches"`
+	// Lang と AcceptanceDir は書いてもよい。書かなければ触る場所から決める（画面だけ触るなら web）
+	Lang          string `json:"lang,omitempty"`
+	AcceptanceDir string `json:"acceptanceDir,omitempty"`
 }
 
 // ManagerReport は案と日報を作り、管理AIに分け方とひとことを下書きさせ、提案ファイルに書く。
@@ -537,7 +547,8 @@ func ManagerReport(root string, cfg *Config, tr Tracker, trDir, agentCmd string)
 							body += fmt.Sprintf("- [ ] AC%d: %s\n", i+1, stripAC(ac))
 						}
 						body += "\n（管理役が " + parent.T.ID + " から分けた下書き。受け入れテストは人が書いて固定する）\n"
-						kids = append(kids, TicketInput{Title: c.Title, Risk: parent.T.Risk, Lang: parent.T.Lang, AcceptanceDir: parent.T.AcceptanceDir,
+						lang, acc := childLang(parent.T, c.Touches, c.Lang, c.AcceptanceDir, cfg.WebDir)
+						kids = append(kids, TicketInput{Title: c.Title, Risk: parent.T.Risk, Lang: lang, AcceptanceDir: acc,
 							Body: body, Parent: parent.T.ID, Priority: parent.St.Priority, Status: "バックログ", Touches: c.Touches})
 					}
 					if len(kids) == 0 {
@@ -846,21 +857,10 @@ func MockManager() int {
 		if !t.Split {
 			continue
 		}
-		sp := struct {
-			Parent   string `json:"parent"`
-			Children []struct {
-				Title    string   `json:"title"`
-				Criteria []string `json:"criteria"`
-				Touches  []string `json:"touches"`
-			} `json:"children"`
-		}{Parent: t.ID}
+		sp := aiSplit{Parent: t.ID}
 		for _, ac := range t.Criteria {
 			title := stripAC(ac)
-			sp.Children = append(sp.Children, struct {
-				Title    string   `json:"title"`
-				Criteria []string `json:"criteria"`
-				Touches  []string `json:"touches"`
-			}{Title: title, Criteria: []string{title}, Touches: t.Touches})
+			sp.Children = append(sp.Children, aiChild{Title: title, Criteria: []string{title}, Touches: t.Touches})
 		}
 		out.Splits = append(out.Splits, sp)
 	}
@@ -877,4 +877,49 @@ func MockManager() int {
 		return 1
 	}
 	return 0
+}
+
+// childLang は分けた子チケットの lang と受け入れテストの置き場所を決める。管理役が書いたものを優先し、
+// なければ触る場所から決める：全部が画面（webDir）の中なら web、全部がその外なら go、混ざっていれば親のまま。
+func childLang(parent *Ticket, touches []string, lang, acc, webDir string) (string, string) {
+	if lang == "go" || lang == "web" {
+		if acc == "" || filepath.IsAbs(acc) || strings.Contains(acc, "..") {
+			acc = parent.AcceptanceDir
+			if lang != parent.Lang {
+				acc = defaultAcceptanceDir(lang, touches, webDir)
+			}
+		}
+		return lang, acc
+	}
+	web, other := 0, 0
+	for _, t := range touches {
+		if webDir != "" && (t == webDir || strings.HasPrefix(t, webDir+"/")) {
+			web++
+		} else {
+			other++
+		}
+	}
+	switch {
+	case web > 0 && other == 0 && parent.Lang != "web":
+		return "web", defaultAcceptanceDir("web", touches, webDir)
+	case other > 0 && web == 0 && parent.Lang == "web":
+		return "go", defaultAcceptanceDir("go", touches, webDir)
+	}
+	return parent.Lang, parent.AcceptanceDir
+}
+
+// defaultAcceptanceDir は lang を変えたときの受け入れテストの置き場所（人が下書きを見て直す前提の目安）。
+func defaultAcceptanceDir(lang string, touches []string, webDir string) string {
+	if lang == "web" {
+		return webDir + "/src"
+	}
+	for _, t := range touches {
+		if strings.HasSuffix(t, ".go") {
+			return filepath.ToSlash(filepath.Dir(t))
+		}
+		if !strings.Contains(filepath.Base(t), ".") {
+			return strings.TrimSuffix(t, "/")
+		}
+	}
+	return "app/api/internal"
 }

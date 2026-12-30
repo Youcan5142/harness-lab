@@ -70,3 +70,12 @@ func TestLoadTicketRejectsBadID(t *testing.T) {
 		t.Fatalf("フォルダの外を指すIDは止めるはず: %v", err)
 	}
 }
+
+func TestSortNatural(t *testing.T) {
+	s := []string{"tickets/SG-10/ticket.md", "tickets/SG-2/ticket.md", "tickets/T-001/ticket.md", "tickets/SG-1/ticket.md", "tickets/SELF-1/ticket.md"}
+	sortNatural(s)
+	want := "tickets/SELF-1/ticket.md tickets/SG-1/ticket.md tickets/SG-2/ticket.md tickets/SG-10/ticket.md tickets/T-001/ticket.md"
+	if got := strings.Join(s, " "); got != want {
+		t.Fatalf("got %s", got)
+	}
+}

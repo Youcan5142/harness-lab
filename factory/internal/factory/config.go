@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -23,11 +24,18 @@ type Config struct {
 	Mutation struct {
 		GoMinEfficacy float64  `json:"goMinEfficacy"`
 		GoPackages    []string `json:"goPackages"`
+		// PerTicket が true なら、合格したチケットごとに「変えた行だけ」のミューテーションを回して、
+		// 基準を下回ったら落とさずに「まだマージしない」にする（夜間まで待たずに、テストの弱さに気づくため）
+		PerTicket bool `json:"perTicket"`
 	} `json:"mutation"`
-	FuzzSeconds        int    `json:"fuzzSeconds"`
-	MaxAttempts        int    `json:"maxAttempts"`
-	AgentTimeoutMinute int    `json:"agentTimeoutMinutes"`
-	AgentCommand       string `json:"agentCommand"`
+	// Sensors は自己点検（わざと壊す）に使う題材。写した先では、ここだけ自分のコードに合わせればよい
+	Sensors SensorConfig `json:"sensors"`
+	// DataFiles はデータだけのファイル（表・座標・文言など）。変更の大きさに数えず、ミューテーションからも外す
+	DataFiles          []string `json:"dataFiles"`
+	FuzzSeconds        int      `json:"fuzzSeconds"`
+	MaxAttempts        int      `json:"maxAttempts"`
+	AgentTimeoutMinute int      `json:"agentTimeoutMinutes"`
+	AgentCommand       string   `json:"agentCommand"`
 	// Agents は名前つきの作業AIの起動方法。シェルを通さずに引数の並びで起動するので、Windows でも引用符で困らない
 	Agents        map[string]AgentPreset `json:"agents"`
 	AgentEnvAllow []string               `json:"agentEnvAllow"`
@@ -149,3 +157,48 @@ type NightConfig struct {
 	RequireBudget  bool     `json:"requireBudget"`  // 予算の上限なしでは回さない
 	RecordLocally  bool     `json:"recordLocally"`  // 画面を変えたら手元でも record の段を回す
 }
+
+// SensorConfig は自己点検（sensors）がわざと壊す場所と、流す題材のチケット。空の項目はこのサンプルの値になる。
+type SensorConfig struct {
+	GoTicket    string      `json:"goTicket"`    // 台本のAIで流す Go のチケット（harness/agents/_mock/<id>/ に台本）
+	WebTicket   string      `json:"webTicket"`   // 台本のAIで流す画面のチケット
+	LabelTicket string      `json:"labelTicket"` // タグを崩してみるチケット（ラベル「AI-着手可」・ステータス「To Do」のもの）
+	GoDir       string      `json:"goDir"`       // 壊すファイルを足す Go のパッケージのフォルダ（パッケージ名はフォルダ名）
+	GoCall      string      `json:"goCall"`      // そのパッケージの、値とエラーの2つを返す呼び出し（例：ParseSubnet("x")）
+	GoBreak     SensorBreak `json:"goBreak"`     // 1文字ずらすと Go のテストが落ちる場所
+	WebBreak    SensorBreak `json:"webBreak"`    // 1文字ずらすと画面のテストが落ちる場所
+	WebFile     string      `json:"webFile"`     // 見た目を変えたことにする画面のファイル（中に export がある）
+	CopyFrom    string      `json:"copyFrom"`    // 写されたことにする Go のファイル（30行以上）
+}
+
+// SensorBreak は「この文字をこう変えるとテストが落ちる」の1か所。
+type SensorBreak struct {
+	File string `json:"file"`
+	Old  string `json:"old"`
+	New  string `json:"new"`
+}
+
+func (s SensorConfig) withDefaults() SensorConfig {
+	def := func(v *string, d string) {
+		if *v == "" {
+			*v = d
+		}
+	}
+	def(&s.GoTicket, "T-001")
+	def(&s.WebTicket, "T-004")
+	def(&s.LabelTicket, "T-002")
+	def(&s.GoDir, "app/api/internal/ipplan")
+	def(&s.GoCall, `ParseSubnet("x")`)
+	if s.GoBreak.File == "" {
+		s.GoBreak = SensorBreak{"app/api/internal/ipplan/ipv4.go", "return IPv4(v), nil", "return IPv4(v + 1), nil"}
+	}
+	if s.WebBreak.File == "" {
+		s.WebBreak = SensorBreak{"app/web/src/SubnetView.tsx", " 台`", "台`"}
+	}
+	def(&s.WebFile, "app/web/src/App.tsx")
+	def(&s.CopyFrom, "app/api/internal/ipplan/subnet.go")
+	return s
+}
+
+// GoPackage は GoDir のパッケージ名。
+func (s SensorConfig) GoPackage() string { return path.Base(s.GoDir) }

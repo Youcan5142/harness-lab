@@ -15,7 +15,7 @@ import (
 )
 
 const usage = `使い方:
-  factory run --ticket T-001 [--agent copilot] [--member alice] [--mode night] [--max-cost 1.5] [--max-tokens 800000]
+  factory run --ticket T-001 [--agent copilot] [--member alice] [--mode night] [--base ai/alice/T-001] [--max-cost 1.5] [--max-tokens 800000]
                                                  1チケットを工場に流す（隔離→Red確認→AI→見張り→検証→記録）。予算に届いたら止める
                                                  --agent は harness/factory.json の agents の名前（mock・copilot・claude）か、空白を含むシェルのコマンド
   factory tickets [check|reset --ticket T-001]     チケットの担当・ステータス・タグを見る／規約どおりか確かめる／最初の状態に戻す
@@ -158,7 +158,7 @@ func run(args []string) int {
 				return 1
 			}
 		}
-		code, err := (&factory.Runner{Root: root, Config: cfg, Member: opt(rest, "--member", ""), Mode: opt(rest, "--mode", "")}).RunWith(id, opt(rest, "--agent", ""), budget)
+		code, err := (&factory.Runner{Root: root, Config: cfg, Member: opt(rest, "--member", ""), Mode: opt(rest, "--mode", ""), Base: opt(rest, "--base", "")}).RunWith(id, opt(rest, "--agent", ""), budget)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "エラー:", err)
 		}
