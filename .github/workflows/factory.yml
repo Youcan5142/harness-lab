@@ -1,5 +1,5 @@
 # 工場のCI。手元の ./factory.sh と同じ段を回す（人もAIもCIも、同じチェックを通る）。
-# 会社のJira＋Bitbucketなら、Issue＝Jiraチケット、PR＝Bitbucketのプルリク、ラベル＝承認、に読み替える。
+# Jira＋Bitbucket などを使うなら、Issue＝Jiraチケット、PR＝Bitbucketのプルリク、ラベル＝承認、に読み替える。
 name: factory
 
 on:

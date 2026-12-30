@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>仕事に当てはめる｜ソフトウェアファクトリーのサンプル</title>
+<title>ほかの道具に読み替える｜ソフトウェアファクトリーのサンプル</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html" aria-current="page">仕事に当てはめる</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html" aria-current="page">ほかの道具に読み替える</a></nav>
 </div></header>
 <main>
 
-<h1>仕事に当てはめる</h1>
-<p class="lead">このサンプルの部品を、Jira・Bitbucket・C# の環境に読み替えるときの対応表です。会社のコードや情報は使っていない、一般的な考え方だけの表です。</p>
+<h1>ほかの道具に読み替える</h1>
+<p class="lead">このサンプルの部品を、Jira・Bitbucket・C# などの環境に読み替えるときの対応表です。特定の組織の情報は含まない、一般的な対応表です。</p>
 <div class="table-wrap"><table>
 <tr><th>このサンプル</th><th>読み替え先の例</th><th>メモ</th></tr>
 <tr><td>tickets/ の ticket.md</td><td>Jira のチケット（完了条件の欄を必須に）</td><td>受け入れテストの置き場所を決める（チケットに添付、または別リポジトリ）</td></tr>
-<tr><td>factory run（Go）</td><td>据え置きPCの常駐ワーカー（C# でも Go でも）</td><td>Jira がクラウドなら、社内PCには Webhook が届かないことがある。その場合は数分おきに取りに行く</td></tr>
-<tr><td>agentCommand</td><td>Copilot CLI の <code>-p</code> 無人実行</td><td>無人実行してよいか、ライセンスと社内ルールを先に確かめる</td></tr>
+<tr><td>factory run（Go）</td><td>常駐のワーカー（言語は何でも）</td><td>チケット管理がクラウドで、ワーカーが社内ネットワークにあると Webhook が届かないことがある。その場合は数分おきに取りに行く</td></tr>
+<tr><td>agentCommand</td><td>Copilot CLI の <code>-p</code> 無人実行</td><td>無人実行してよいか、ライセンスと所属先のルールを先に確かめる</td></tr>
 <tr><td>git worktree</td><td>同じ</td><td>ネットワークと秘密は分けないので、権限を絞ったbot用アカウントで動かす</td></tr>
 <tr><td>gate（go test / Vitest）</td><td>dotnet build -warnaserror / dotnet test / dotnet format</td><td>C#版（ブランチ csharp-v1）がそのまま参考になる</td></tr>
 <tr><td>gremlins</td><td>Stryker.NET</td><td>C#版で 87.5% → 99.0% まで試した</td></tr>
