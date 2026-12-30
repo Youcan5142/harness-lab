@@ -25,6 +25,7 @@ PAGES = [
     ("knowhow.html", "ノウハウと改善"),
     ("topics.html", "実践の4つの話題"),
     ("jira.html", "Jiraでの運用案"),
+    ("manager.html", "管理役"),
     ("adapt.html", "ほかの道具に読み替える"),
     ("links.html", "参考リンク"),
 ]
@@ -120,6 +121,7 @@ page("index.html", "全体像", f"""
   <a class="card" href="files.html"><strong>ファイル地図</strong><br>全ファイルと層の対応</a>
   <a class="card" href="knowhow.html"><strong>ノウハウと改善</strong><br>参考にした記事と、反映した点・見送った点</a>
   <a class="card" href="jira.html"><strong>Jiraでの運用案</strong><br>メンバーで分担・隔離、サブステータスのタグ（仮）</a>
+  <a class="card" href="manager.html"><strong>管理役</strong><br>案はAI、決めるのは人。段階的に任せる</a>
   <a class="card" href="topics.html"><strong>実践の4つの話題</strong><br>文脈とトークン・指示の乗っ取り・AI代・チームへの入れ方</a>
   <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket・C# などへの対応表</a>
   <a class="card" href="links.html"><strong>参考リンク</strong><br>記事・公式ドキュメント・リポジトリ約100本を層ごとに</a>
@@ -214,7 +216,7 @@ page("flow.html", "1チケットの流れ", f"""
 {pre(FEEDBACK)}
 <p>ログ全部ではなく、落ちたテストと値だけを返しています。</p></div></details>
 
-<h2>4枚のチケットのデモ</h2>
+<h2>4枚のチケットのデモ（T-005 は管理役に分けてもらう親チケット）</h2>
 <div class="table-wrap"><table>
 <tr><th>チケット</th><th>台本AIの動き</th><th>工場の結果</th></tr>
 <tr><td>T-001 IPの一括割り当て（Go）</td><td>バグ → 禁止パターン → きれい</td><td><span class="tag ok">合格</span> 3回目</td></tr>
@@ -231,7 +233,7 @@ page("flow.html", "1チケットの流れ", f"""
 <details><summary>T-003：Red確認で止まったときの出力</summary><div class="body">{pre(F+"T-003.txt")}</div></details>
 
 <h2>証拠フォルダの中身</h2>
-<pre><code>.factory/evidence/T-001/&lt;実行ID&gt;/
+<pre><code>.factory/evidence/alice/T-001/&lt;実行ID&gt;/   （チームを使わないときは alice/ なし）
 ├── run.json          結果・試行ごとの失敗・リスク・タグ
 ├── pr-body.md        PRの説明文（完了条件・証拠の表・リスクと承認・人が見るところ）
 └── attempt-1/
@@ -277,7 +279,9 @@ page("stages.html", "検証の段", f"""
 # ---------------- files
 rows = [
  ("tickets/TEMPLATE.md","①","チケットの型（完了条件・やらないこと・リスク）"),
- ("tickets/T-00x/ticket.md, acceptance/","①","デモ用のチケット4枚と受け入れテスト"),
+ ("tickets/T-00x/ticket.md, acceptance/","①","デモ用のチケット4枚と受け入れテスト。T-005 は分け方の案を出してもらう親チケット"),
+ ("factory/internal/factory/manager.go","⑥","管理役：割り振り・ぶつかり・詰まり・崩れ・日報の案、承認と反映、管理AIの書き換えの見張り"),
+ (".claude/agents/manager.md, .github/agents/manager.agent.md","⑥","管理役の役割定義（案を出すだけ）"),
  (".github/ISSUE_TEMPLATE/ticket.yml","①","GitHub Issue 版のチケットの型"),
  ("README.md","—","入口：これは何・動かし方・どこに何・チームで使う3手順・参考リンク"),
  ("REFERENCES.md, docs/links.html","—","参考リンク約100本（元は docs/src/links.json）"),
@@ -432,5 +436,6 @@ page("knowhow.html", "ノウハウと改善", f"""
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"adapt_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"topics_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"jira_part.py"),encoding="utf-8").read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"manager_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"links_part.py"),encoding="utf-8").read())
 print("ok")

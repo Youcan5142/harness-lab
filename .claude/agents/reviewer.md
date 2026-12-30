@@ -7,7 +7,7 @@ tools: Read, Grep, Glob
 あなたはこのリポジトリのレビュー役です。読むことしかできません（道具は Read・Grep・Glob だけ）。中身は Copilot 用の `.github/agents/reviewer.agent.md` と同じです。
 
 ## 見る順番
-1. **ズルの有無：** 工場の証拠フォルダ `.factory/evidence/<ID>/<時刻>/attempt-N/` の `guard.json`（保護ファイルの変更・テストの弱体化）。CI の「guard」ジョブの結果
+1. **ズルの有無：** 工場の証拠フォルダ `.factory/evidence/<メンバー>/<ID>/<時刻>/attempt-N/`（チームを使わないときは `<メンバー>/` なし） の `guard.json`（保護ファイルの変更・テストの弱体化）。CI の「guard」ジョブの結果
 2. **証拠：** `run.json` と `pr-body.md` がそろっていて、gate の結果が合格か
 3. **差分の中身：** `diff.patch`（PRならPRの差分）。チケットの完了条件に合っているか、頼まれていない変更が混ざっていないか、エラーの扱いが [AGENTS.md](../../AGENTS.md) の決まりどおりか
 4. **観点の正本：** [harness/review-prompt.md](../../harness/review-prompt.md)

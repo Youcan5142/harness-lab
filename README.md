@@ -19,6 +19,7 @@ cd app/web && npm ci && cd ../..   # 画面の依存を入れる（最初の1回
 ./factory.sh run --ticket T-001 --member alice   # 担当の alice が流す → 台本のAIが3回目で合格
 ./factory.sh run --ticket T-002 --member alice   # ズルするAI → 見張りが止め、回路ブレーカーが打ち切る
 ./factory.sh run --ticket T-003 --member alice   # 担当は bob なので、alice では動かない
+./factory.sh manager report        # 管理役が割り振り・ぶつかり・分け方の案と日報を出す（反映は人の承認のあと）
 ./factory.sh sensors               # わざと壊して、各チェックが本当に鳴るか確かめる
 ```
 
@@ -29,6 +30,7 @@ cd app/web && npm ci && cd ../..   # 画面の依存を入れる（最初の1回
 |---|---|
 | 全体の説明（7つの層・1チケットの流れ・検証の段・ファイル地図） | [docs/index.html](docs/index.html)（ダウンロードしてブラウザで開く。スマホでも読める） |
 | チームで分担する（担当・ステータス・サブステータスのタグ） | [docs/jira.html](docs/jira.html) |
+| 管理役（割り振り・ぶつかり・日報の案。決めるのは人） | [docs/manager.html](docs/manager.html) |
 | Copilot・Jira・Bitbucket・C# への読み替え | [docs/adapt.html](docs/adapt.html) |
 | 参考にした記事・公式ドキュメント・リポジトリ | [REFERENCES.md](REFERENCES.md) |
 | AI向けの目次（作業AIが最初に読む） | [AGENTS.md](AGENTS.md) |

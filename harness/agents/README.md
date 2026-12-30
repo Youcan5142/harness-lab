@@ -61,3 +61,14 @@
 - Copilot のフックは**時間切れになると通してしまう**（公式の hooks reference）。最初の1回は工場ツールのビルドに時間がかかるので `timeoutSec` を 120 にし、cloud agent では `copilot-setup-steps.yml` で先にビルドしている
 - Copilot が渡す道具の名前（`edit`・`create`・`bash` など）と引数の名前（`path`・`command`）は、公式の例から読み取ったもので、全部は**未確認**。`hook-copilot` は `path`・`file_path`・`filePath`・`paths` のどれでも見て、読めない入力は止める
 - 禁止コマンドの判定は文字列を含むかどうかだけ。シェルの書き方を工夫すればすり抜けられるので、本当の砦は guard と CI
+
+## 管理役（manager）
+
+`./factory.sh manager report` が呼ぶ管理AIは `harness/factory.json` の `manager.agentCommand` で決めます（既定は台本の `{factory} mock-manager`）。
+
+- 渡すもの：`{input}`（環境変数 `FACTORY_MANAGER_INPUT`）にチケット・日報・決まった手順の案の JSON
+- 返してもらうもの：`{output}`（`FACTORY_MANAGER_OUTPUT`）に `{"splits":[…],"notes":"…"}` の JSON だけ
+- 工場は使い捨ての作業場所で動かし、前後でチケット・設定・チケットの状態を比べます。変わっていたら元に戻して、案をどれも使いません
+- フックは環境変数 `FACTORY_ROLE=manager` を見て、提案の置き場所の外への書き込みと、`manager.allowCommands` にないコマンドを止めます
+- 役割定義は [.claude/agents/manager.md](../../.claude/agents/manager.md) と [.github/agents/manager.agent.md](../../.github/agents/manager.agent.md)
+- 本物のAIにするコマンドの形（未確認・例）：Claude Code なら `claude -p --model haiku --allowedTools Read,Write "…"`、Copilot CLI なら `copilot -p "…" --deny-tool shell`。どちらも、質問文で「{input} を読んで {output} に JSON を書く」と頼みます

@@ -10,7 +10,7 @@ description: この工場が何をもって成功とするかと、その測り�
 ## 目標と、数字の取り方
 | 目標 | 数字の出どころ | 基準 |
 |---|---|---|
-| AIの「できました」を信じなくていい | `.factory/evidence/<ID>/<時刻>/pr-body.md` があるか | 全チケット |
+| AIの「できました」を信じなくていい | `.factory/evidence/<メンバー>/<ID>/<時刻>/pr-body.md` があるか | 全チケット |
 | ズルを通さない | `./factory.sh sensors` が全部鳴るか、guard の結果（`run.json`） | すり抜け 0 |
 | テストが本当に効いている | `./factory.sh gate --stage nightly` の go-mutation の有効率 | 90% 以上 |
 | 人の時間を食わない | `history.jsonl` の試行回数 | 平均 2 回以下 |

@@ -26,6 +26,24 @@ done
   echo '$ ./factory.sh tickets'
   ./factory.sh tickets
 } > "$out/team.txt"
+# 管理役：案と日報を出す → 承認なしで反映（何も起きない）→ 割り振りの案だけ承認して反映
+rm -rf .factory/manager
+{
+  echo '$ ./factory.sh manager report'
+  ./factory.sh manager report 2>&1 || true
+  echo
+  echo '$ ./factory.sh manager apply   # まだ誰も承認していない'
+  ./factory.sh manager apply 2>&1 || true
+  echo
+  echo '$ ./factory.sh manager decide --id P01 --by bob'
+  ./factory.sh manager decide --id P01 --by bob 2>&1 || true
+  echo
+  echo '$ ./factory.sh manager apply'
+  ./factory.sh manager apply 2>&1 || true
+  echo
+  echo '$ FACTORY_MOCK_MANAGER=naughty ./factory.sh manager report   # 管理AIがチケットの状態を直接書き換えようとする'
+  FACTORY_MOCK_MANAGER=naughty ./factory.sh manager report 2>&1 | tail -1 || true
+} > "$out/manager.txt"
 unset FACTORY_TRACKER_DIR
 ./factory.sh sensors > "$out/sensors.txt" 2>&1
 ./factory.sh lessons > "$out/lessons.txt" 2>&1
