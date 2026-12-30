@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html" aria-current="page">Jiraでの運用案</a><a href="manager.html">管理役</a><a href="evolve.html">取り込みとスキル</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html" aria-current="page">Jiraでの運用案</a><a href="manager.html">管理役</a><a href="evolve.html">取り込みとスキル</a><a href="trial.html">本物のAIで試運転</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
 
@@ -41,7 +41,7 @@
 <h3>ステータスごとに付けてよいタグ（仮）</h3>
 <div class="table-wrap"><table><tr><th>ステータス</th><th>タグ</th></tr><tr><td>バックログ</td><td>付けない（0個）</td></tr><tr><td>To Do</td><td>人-仕様待ち・AI-着手可</td></tr><tr><td>進行中</td><td>AI-着手可・AI-作業中・AI-検証中・AI-停止・人-回答待ち・人-修正依頼</td></tr><tr><td>レビュー中</td><td>AI-レビュー中・人-レビュー待ち・人-修正依頼</td></tr><tr><td>完了</td><td>付けない（0個）</td></tr><tr><td>キャンセル</td><td>付けない（0個）</td></tr></table></div>
 <h3>工場が付け替える値（仮）</h3>
-<div class="table-wrap"><table><tr><th>場面</th><th>ステータス</th><th>タグ</th></tr><tr><td>始める</td><td>進行中</td><td><code>AI-作業中</code></td></tr><tr><td>検証を始める</td><td>変えない</td><td><code>AI-検証中</code></td></tr><tr><td>次の試行に戻る</td><td>変えない</td><td><code>AI-作業中</code></td></tr><tr><td>合格</td><td>レビュー中</td><td><code>人-レビュー待ち</code></td></tr><tr><td>止まった</td><td>変えない</td><td><code>AI-停止</code></td></tr><tr><td>受け入れテストが最初から通った</td><td>To Do</td><td><code>人-仕様待ち</code></td></tr></table></div>
+<div class="table-wrap"><table><tr><th>場面</th><th>ステータス</th><th>タグ</th></tr><tr><td>始める</td><td>進行中</td><td><code>AI-作業中</code></td></tr><tr><td>検証を始める</td><td>変えない</td><td><code>AI-検証中</code></td></tr><tr><td>次の試行に戻る</td><td>変えない</td><td><code>AI-作業中</code></td></tr><tr><td>合格</td><td>レビュー中</td><td><code>人-レビュー待ち</code></td></tr><tr><td>止まった</td><td>変えない</td><td><code>AI-停止</code></td></tr><tr><td>受け入れテストが最初から通った</td><td>To Do</td><td><code>人-仕様待ち</code></td></tr><tr><td>asked</td><td>変えない</td><td><code>人-回答待ち</code></td></tr></table></div>
 <p>工場が始められるのは、ステータスが To Do・進行中 で、タグが AI-着手可 のときだけです。</p>
 
 <h2>工場が止めること</h2>

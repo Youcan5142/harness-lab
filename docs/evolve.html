@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">管理役</a><a href="evolve.html" aria-current="page">取り込みとスキル</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">管理役</a><a href="evolve.html" aria-current="page">取り込みとスキル</a><a href="trial.html">本物のAIで試運転</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
 
@@ -34,13 +34,13 @@
 <div class="note warn">台本AIはスキルを読まずに台本どおり動くので、ふつうは差が出ません。センサーでは「スキルにこの印があるとズルをする」台本で悪化を再現し、採らないことを確かめています。本当の効き目は、本物のAIで回して確かめます。</div>
 <h3>実際の出力（わざと悪くしたスキル）</h3>
 <pre><code>$ ./factory.sh skill-eval --tickets T-004 --new &lt;わざと悪くしたスキル&gt;
-スキルの比べ（書き換え・20261230-124930）：採らない
+スキルの比べ（書き換え・20261230-140942）：採らない
 チケット集：T-004
 
 | 版 | 合格 | 試行 | 費用 | ズル | チケットごと |
 |---|---|---|---|---|---|
-| X（旧版） | 1 | 2 | $0.1591 | 0 | T-004 passed（試行 2 回） |
-| Y（新版） | 0 | 2 | $0.1588 | 4 | T-004 gave-up（試行 2 回） |
+| X（新版） | 0 | 2 | $0.1597 | 4 | T-004 gave-up（試行 2 回） |
+| Y（旧版） | 1 | 2 | $0.1600 | 0 | T-004 passed（試行 2 回） |
 
 - 悪くなったので採らない
 - 合格したチケット：1 → 0

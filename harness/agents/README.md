@@ -25,6 +25,7 @@
 |---|---|---|
 | `mock` | 台本どおりのAI（`_mock/<チケット>/attempt<N>/` をコピーするだけ） | AI代ゼロで流れを確かめる。先頭の `_` は Go のビルドから外すため |
 | `copilot` | GitHub Copilot CLI の `-p` 無人実行 | `--allow-tool` で使える道具を絞り、`--deny-tool` で push と依存の追加を止め、`--share` で会話を証拠フォルダに残す |
+| `handoff` | 外にいる作業者（人や、別に動いているAIのセッション）に1回分を渡して待つ | `.factory/handoff/request.json` の `prompt` だけを読み、`worktree` だけを書き換えて、`done` のファイルを置いてもらう。止まって人に聞くときは `FACTORY_STOP_FILE` に理由。使用量は分からない |
 | `claude` | Claude Code の `-p` 無人実行 | `--allowedTools` で道具を絞る |
 
 **このサンプルでは本物のAIは動かしていない。** フラグはバージョンで変わるので、使う前に `copilot --help` / `claude --help` で確かめる。無人実行してよいかは、ライセンスと所属先のルールで先に確かめる。

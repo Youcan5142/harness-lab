@@ -15,6 +15,7 @@ tools: ["read", "search", "edit"]
 - 入力：環境変数 `FACTORY_MANAGER_INPUT` の JSON（`tickets`・`report`・`proposals`）
 - 出力：環境変数 `FACTORY_MANAGER_OUTPUT` に、次の形の JSON だけを書く
   `{"splits":[{"parent":"T-005","children":[{"title":"…","criteria":["…"],"touches":["app/…"]}]}],"notes":"…"}`
+  子チケットに `lang`（go / web）と `acceptanceDir` を足してもよい。書かなければ工場が触る場所から決める
 
 ## してはいけないこと
 - チケット（`tickets/`）・チケットの状態（担当者・ステータス・タグ）・設定（`harness/`）を書き換える。工場が前後を比べ、変わっていたら元に戻して、案をどれも使いません

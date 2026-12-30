@@ -27,6 +27,7 @@ PAGES = [
     ("jira.html", "Jiraでの運用案"),
     ("manager.html", "管理役"),
     ("evolve.html", "取り込みとスキル"),
+    ("trial.html", "本物のAIで試運転"),
     ("adapt.html", "ほかの道具に読み替える"),
     ("links.html", "参考リンク"),
 ]
@@ -124,6 +125,7 @@ page("index.html", "全体像", f"""
   <a class="card" href="jira.html"><strong>Jiraでの運用案</strong><br>メンバーで分担・隔離、サブステータスのタグ（仮）</a>
   <a class="card" href="manager.html"><strong>管理役</strong><br>案はAI、決めるのは人。段階的に任せる</a>
   <a class="card" href="evolve.html"><strong>取り込みとスキル</strong><br>マージキューと二分探索、スキルの A/B</a>
+  <a class="card" href="trial.html"><strong>本物のAIで試運転</strong><br>チケット10枚を流して見つかったことと、戻したもの</a>
   <a class="card" href="topics.html"><strong>実践の4つの話題</strong><br>文脈とトークン・指示の乗っ取り・AI代・チームへの入れ方</a>
   <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket・C# などへの対応表</a>
   <a class="card" href="links.html"><strong>参考リンク</strong><br>記事・公式ドキュメント・リポジトリ約100本を層ごとに</a>
@@ -480,5 +482,6 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"topics_part.p
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"jira_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"manager_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"evolve_part.py"),encoding="utf-8").read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"trial_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"links_part.py"),encoding="utf-8").read())
 print("ok")
