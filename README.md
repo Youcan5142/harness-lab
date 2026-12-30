@@ -1,7 +1,7 @@
 # ソフトウェアファクトリーのサンプルハーネス（Go＋React）
 
 チケットを入れると、AIが作業し、機械が検証し、証拠つきで人に返ってくる流れを、小さく再現したサンプル。
-説明は [docs/index.html](docs/index.html)（ブラウザで開く。スマホでも読める）。
+説明は [docs/index.html](docs/index.html)（ブラウザで開く。スマホでも読める）。参考にした記事・リポジトリは [REFERENCES.md](REFERENCES.md) にまとめてある。
 
 ## すぐ試す
 ```bash
@@ -23,7 +23,7 @@ Windows は `./factory.ps1`。必要なもの：Go 1.24 以上、Node.js 22 以�
 | `harness/` | 工場の設計図・禁止パターン・原則・目標・教訓・台本AI |
 | `tickets/` | チケット（完了条件つき）と受け入れテスト |
 | `.github/` | CI・PRとチケットの型・CODEOWNERS |
-| `.claude/` | Claude Code のフックと禁止ルール |
+| `.claude/` | Claude Code のフック・禁止ルール・スキル3つ・役割2つ（作業役とレビュー役） |
 
 ## ライセンス
 MIT（[LICENSE](LICENSE)）
