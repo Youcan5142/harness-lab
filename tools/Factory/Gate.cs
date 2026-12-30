@@ -18,7 +18,7 @@ internal sealed record StepResult(string Id, string Title, bool Ok, double Secon
         var keep = Id switch
         {
             "build" or "format" => Gate.Grep(Log, @"\berror\b", 20),
-            "banned" or "docs" => Gate.Grep(Log, ".", 20),
+            "banned" or "docs" or "mutation" => Gate.Grep(Log, ".", 20),
             _ when Id.StartsWith("test", StringComparison.Ordinal) => Gate.Grep(Log, @"^FAILED |カバレッジ", 40),
             _ => Gate.Grep(Log, @"\berror\b|fail", 20),
         };
@@ -45,7 +45,7 @@ internal sealed class Gate(string root, FactoryConfig config, string evidenceDir
         {
             "smoke" => new List<Func<StepResult>> { Build, BannedPatterns, () => Tests("smoke", "Category=Smoke", coverage: false) },
             "pr" => new List<Func<StepResult>> { Build, Format, BannedPatterns, () => Tests("pr", "Category!=Nightly", coverage: true) },
-            "nightly" => new List<Func<StepResult>> { Build, Format, BannedPatterns, () => Tests("all", "", coverage: true) },
+            "nightly" => new List<Func<StepResult>> { Build, Format, BannedPatterns, () => Tests("all", "", coverage: true), Mutation },
             _ => throw new ArgumentException($"段は {string.Join(" / ", Stages)} のどれかです: {stage}"),
         };
 
@@ -186,6 +186,54 @@ internal sealed class Gate(string root, FactoryConfig config, string evidenceDir
                 return $"FAILED {(string?)e.Attribute("testName")}: {firstLines}";
             });
         return string.Join('\n', lines);
+    }
+
+    /// <summary>
+    /// ミューテーションテスト：実装をわざと少し壊して（&lt; を &lt;= にする等）、テストが気づくかを数える。
+    /// カバレッジは「その行が動いた」しか分からないが、こちらは「テストが結果を確かめたか」が分かる。重いので夜間だけ。
+    /// </summary>
+    private StepResult Mutation()
+    {
+        var output = Path.Combine(evidenceDir, "mutation");
+        var restore = Proc.Run("dotnet", ["tool", "restore"], root);
+        if (!restore.Ok)
+        {
+            return new StepResult("mutation", "ミューテーションテスト", false, restore.Duration.TotalSeconds, "Stryker を用意できません", restore.Output);
+        }
+
+        var r = Proc.Run("dotnet", ["tool", "run", "dotnet-stryker", "-f", "stryker-config.json", "-O", output], root, TimeSpan.FromMinutes(30));
+        var report = Directory.Exists(output) ? Directory.EnumerateFiles(output, "mutation-report.json", SearchOption.AllDirectories).FirstOrDefault() : null;
+        if (report is null)
+        {
+            return new StepResult("mutation", "ミューテーションテスト", false, r.Duration.TotalSeconds, "レポートがありません", r.Output);
+        }
+
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(report));
+        int killed = 0, survived = 0;
+        var survivors = new List<string>();
+        foreach (var file in doc.RootElement.GetProperty("files").EnumerateObject())
+        {
+            foreach (var m in file.Value.GetProperty("mutants").EnumerateArray())
+            {
+                var status = m.GetProperty("status").GetString();
+                if (status is "Killed" or "Timeout")
+                {
+                    killed++;
+                }
+                else if (status is "Survived" or "NoCoverage")
+                {
+                    survived++;
+                    var line = m.GetProperty("location").GetProperty("start").GetProperty("line").GetInt32();
+                    survivors.Add($"{Path.GetFileName(file.Name)}:{line} {m.GetProperty("mutatorName").GetString()} → {m.GetProperty("replacement").GetString()}");
+                }
+            }
+        }
+
+        var score = killed + survived == 0 ? 100 : killed * 100.0 / (killed + survived);
+        var ok = score >= config.Mutation.MinScore;
+        return new StepResult("mutation", "ミューテーションテスト", ok, r.Duration.TotalSeconds,
+            string.Create(CultureInfo.InvariantCulture, $"スコア {score:0.0}%（基準 {config.Mutation.MinScore}%）、生き残り {survived}"),
+            "生き残ったミュータント:\n" + string.Join('\n', survivors));
     }
 
     private static (double Line, double Branch)? ReadCoverage(string resultsDir)

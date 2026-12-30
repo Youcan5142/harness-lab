@@ -9,6 +9,8 @@
   ],
   "agentWritablePaths": ["src/"],
   "coverage": { "minLine": 85, "minBranch": 75 },
+  "mutation": { "minScore": 90 },
+  "largeChangeLines": 200,
   "maxAttempts": 3,
   "agentTimeoutMinutes": 20,
   "agentEnvAllow": ["COPILOT_GITHUB_TOKEN", "ANTHROPIC_API_KEY"],

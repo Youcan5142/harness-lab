@@ -20,6 +20,11 @@ internal sealed class FactoryConfig
 
     public CoverageConfig Coverage { get; set; } = new();
 
+    public MutationConfig Mutation { get; set; } = new();
+
+    /// <summary>変更行数がこれを超えたらリスクを1段上げる（大きいPRは人もAIもちゃんと読めない）。</summary>
+    public int LargeChangeLines { get; set; } = 200;
+
     public int MaxAttempts { get; set; } = 3;
 
     public int AgentTimeoutMinutes { get; set; } = 20;
@@ -50,6 +55,11 @@ internal sealed class CoverageConfig
     public double MinBranch { get; set; } = 70;
 }
 
+internal sealed class MutationConfig
+{
+    public double MinScore { get; set; } = 80;
+}
+
 internal static class Json
 {
     public static readonly JsonSerializerOptions Options = new()
@@ -61,6 +71,9 @@ internal static class Json
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
+
+    /// <summary>1行1件の記録（JSON Lines）用。</summary>
+    public static readonly JsonSerializerOptions Line = new(Options) { WriteIndented = false };
 
     public static void Write(string path, object value)
     {

@@ -24,6 +24,7 @@ internal sealed class Runner(string root, FactoryConfig config)
 
         var ticketText = File.ReadAllText(ticketFile);
         var title = FrontMatter(ticketText, "title") ?? ticketId;
+        var ticketRisk = FrontMatter(ticketText, "risk");
         var runId = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
         var evidence = Path.GetFullPath(Path.Combine(root, config.EvidenceRoot, ticketId, runId));
         Directory.CreateDirectory(evidence);
@@ -48,6 +49,9 @@ internal sealed class Runner(string root, FactoryConfig config)
         }
 
         var attempts = new List<object>();
+        var tags = new List<string>();
+        GuardResult? lastGuard = null;
+        GateResult? lastGate = null;
         string? feedback = null;
         string? lastDiff = null;
         string? lastFailure = null;
@@ -66,7 +70,8 @@ internal sealed class Runner(string root, FactoryConfig config)
             File.WriteAllText(Path.Combine(dir, "agent.log"), agent.Output);
             Console.WriteLine($"  作業AI 終了コード {agent.ExitCode}（{agent.Duration.TotalSeconds:0.0}s）");
 
-            var guard = Guard.Check(wt, baseCommit, config);
+            var guard = Guard.Check(wt, baseCommit, config, "ai", ticketRisk);
+            lastGuard = guard;
             Json.Write(Path.Combine(dir, "guard.json"), guard);
 
             // 回路ブレーカー①：前回と差分がまったく同じ＝進んでいない。回しても同じ結果なので止める
@@ -76,6 +81,7 @@ internal sealed class Runner(string root, FactoryConfig config)
                 stopReason = "no-progress";
                 Console.WriteLine("  ■ 回路ブレーカー: 前回から何も変わっていません。打ち切って人に返します。");
                 attempts.Add(new { attempt = n, ok = false, failedAt = "circuit-breaker", reason = "前回と同じ差分（進捗なし）" });
+                tags.Add("breaker:no-progress");
                 break;
             }
 
@@ -87,10 +93,12 @@ internal sealed class Runner(string root, FactoryConfig config)
                 feedback = "見張り（guard）で止まりました:\n" + string.Join('\n', guard.Findings.Select(f => $"- {f.Path}: {f.Message}"));
                 failure = "guard:" + string.Join('|', guard.Findings.Select(f => f.Kind + f.Path));
                 attempts.Add(new { attempt = n, ok = false, failedAt = "guard", guard.Findings });
+                tags.AddRange(guard.Findings.Select(f => $"guard:{f.Kind}").Distinct());
             }
             else
             {
                 var gate = new Gate(wt, config, dir).Run("pr");
+                lastGate = gate;
                 if (gate.Ok)
                 {
                     Proc.GitOut(wt, "-c", $"user.name={GitName}", "-c", $"user.email={GitMail}", "commit", "-q", "-m",
@@ -104,6 +112,7 @@ internal sealed class Runner(string root, FactoryConfig config)
                 feedback = failed.Feedback();
                 failure = failed.Signature();
                 attempts.Add(new { attempt = n, ok = false, failedAt = failed.Id, failed.Summary });
+                tags.AddRange(TagsOf(failed));
             }
 
             File.WriteAllText(Path.Combine(dir, "feedback.md"), feedback);
@@ -112,6 +121,7 @@ internal sealed class Runner(string root, FactoryConfig config)
             if (failure == lastFailure)
             {
                 stopReason = "same-failure";
+                tags.Add("breaker:same-failure");
                 Console.WriteLine("  ■ 回路ブレーカー: 同じ失敗が2回続きました。打ち切って人に返します。");
                 break;
             }
@@ -128,17 +138,24 @@ internal sealed class Runner(string root, FactoryConfig config)
             result = success ? "passed" : "gave-up",
             stopReason,
             red = red.Message,
+            risk = lastGuard?.Risk,
+            tags,
             branch,
             baseCommit,
             head,
             attempts,
         };
         Json.Write(Path.Combine(evidence, "run.json"), run);
-        File.AppendAllText(Path.Combine(root, ".factory", "history.jsonl"),
-            System.Text.Json.JsonSerializer.Serialize(run) + "\n");
+        // ⑥記録：実行ごとに1行。evidenceRoot を共有フォルダに向ければ、記録はリポジトリの外に残る
+        File.AppendAllText(Path.Combine(root, config.EvidenceRoot, "history.jsonl"),
+            System.Text.Json.JsonSerializer.Serialize(run, Json.Line) + "\n");
 
-        if (success)
+        if (success && lastGuard is not null && lastGate is not null)
         {
+            var body = PrBody.Build(ticketId, title, ticketText, runId, attempts.Count, lastGuard, lastGate, Path.GetRelativePath(root, evidence));
+            File.WriteAllText(Path.Combine(evidence, "pr-body.md"), body);
+            Console.WriteLine($"  PRの説明文（証拠つき）: {Path.GetRelativePath(root, evidence)}/pr-body.md");
+            Console.WriteLine($"  リスク {lastGuard.Risk.Level}：人の承認 {lastGuard.Risk.RequiredApprovals} 人が必要");
             Console.WriteLine($"✔ {ticketId} 完了。ブランチ {branch} にコミットしました。");
             Console.WriteLine($"  次は人の番：差分を見て、よければ push して PR を作る（git push -u origin {branch}）");
             return 0;
@@ -179,6 +196,20 @@ internal sealed class Runner(string root, FactoryConfig config)
         Proc.GitOut(wt, "-c", $"user.name={GitName}", "-c", $"user.email={GitMail}", "commit", "-q", "-m",
             $"{ticketId}: 受け入れテストを固定（工場が追加）");
         return Proc.GitOut(wt, "rev-parse", "HEAD");
+    }
+
+    private static IEnumerable<string> TagsOf(StepResult failed)
+    {
+        yield return $"gate:{failed.Id}";
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(failed.Log, @"\[([a-z0-9-]+)\] "))
+        {
+            yield return $"rule:{m.Groups[1].Value}";
+        }
+
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(failed.Log, @"^FAILED [^:]*\.([^.:]+):", System.Text.RegularExpressions.RegexOptions.Multiline))
+        {
+            yield return $"test:{m.Groups[1].Value}";
+        }
     }
 
     private sealed record RedCheck(bool IsRed, string Message);
