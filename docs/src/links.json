@@ -852,5 +852,98 @@
   "title": "GitHub Docs：cloud agent の作業環境",
   "url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-environment",
   "desc": "copilot-setup-steps.yml。ジョブ名は copilot-setup-steps、使える項目は限られる"
+ },
+ {
+  "layer": "L12",
+  "kind": "repo",
+  "title": "cursor/plugins の pstack",
+  "url": "https://github.com/cursor/plugins/tree/main/pstack",
+  "desc": "Lauren Tan のスキル・原則・手順集。36のスキル、24の原則、22の手順。Claude Code にも入る",
+  "tip": "「ビルドが通った」は証拠ではない。同じ失敗は構造→型→Lint→テスト→文書の順で強い場所に。判断は1行ずつ証拠つきで残す（show-me-your-work）",
+  "caution": "pstack は MIT（Copyright 2026 Lauren Tan）。入れ物の cursor/plugins 全体のライセンスは API では出ない",
+  "meta": "★31.5k（cursor/plugins）・MIT"
+ },
+ {
+  "layer": "L45",
+  "kind": "repo",
+  "title": "poteto/verification-skill-example",
+  "url": "https://github.com/poteto/verification-skill-example",
+  "desc": "プロジェクト専用の「確かめ方スキル」と、機能ごとの短い地図の見本（架空のアプリ）",
+  "tip": "変えた機能の1ファイルだけ読ませ、利用者と同じ操作で確かめて証拠を残す",
+  "caution": "ライセンスの表示がない",
+  "meta": "★397"
+ },
+ {
+  "layer": "L3",
+  "kind": "repo",
+  "title": "poteto/noodle",
+  "url": "https://github.com/poteto/noodle",
+  "desc": "スキルでエージェントを動かす管理ツール（Go 製）",
+  "caution": "README は導入をAIに外のURLを読ませて進める書き方。そのまま渡さず中身を読んでから",
+  "meta": "★2.1k・MIT"
+ },
+ {
+  "layer": "L67",
+  "kind": "repo",
+  "title": "poteto/brainmaxxing",
+  "url": "https://github.com/poteto/brainmaxxing",
+  "desc": "Claude Code 向けの持ち越しメモ。会話のあとに学びを書き、定期的に見直してスキルを直す",
+  "tip": "reflect（直されたら書く）→ meditate（見直して削る）の回し方",
+  "meta": "★682・MIT"
+ },
+ {
+  "layer": "L12",
+  "kind": "repo",
+  "title": "poteto/how",
+  "url": "https://github.com/poteto/how",
+  "desc": "コードベースの仕組みを説明させるスキル。複雑な質問は2〜4の観点に分けて並行に調べる",
+  "meta": "★1.4k・MIT"
+ },
+ {
+  "layer": "overview",
+  "kind": "article",
+  "title": "講演「All Code Is Slop (Except Mine)」の紹介",
+  "url": "https://aiengineerguide.com/til/all-code-is-slop-except-mine-by-lauren-tan/",
+  "who": "AI Engineer Guide、2026-11-15",
+  "desc": "直されたら指示書に1行足すのでなく機械のチェックにする。コードベースが一番大きなプロンプト。力を入れる順は作り→静的チェック→検証→文書"
+ },
+ {
+  "layer": "overview",
+  "kind": "article",
+  "title": "Lauren Tan: 11,000 Agent PRs a Month, 0.5% Reverted",
+  "url": "https://www.teamday.ai/ai/lauren-tan-spacexsi-grok-bot-11000-agent-prs-lint-rules",
+  "who": "Teamday（講演の紹介記事）",
+  "desc": "月1.1万件のPR、差し戻し約0.5%。useEffect の禁止、コメントの禁止、機能地図を使った検証、トークンの多くは検証に",
+  "note": "講演そのものは見ていない。紹介記事どうしで数字や所属が食い違う箇所がある"
+ },
+ {
+  "layer": "overview",
+  "kind": "article",
+  "title": "Lauren Tan の紹介ページ",
+  "url": "https://www.teamday.ai/ai/people/lauren-tan",
+  "who": "Teamday",
+  "desc": "X は @poteto。pstack の作者",
+  "note": "GitHub の poteto が同じ人かは、pstack の README（x.com/poteto へのリンク）とリポジトリの中身からの推測。所属は情報源で食い違う（Cursor・SpaceXSI）"
+ },
+ {
+  "layer": "L45",
+  "kind": "doc",
+  "title": "Claude Code「Run Claude Code programmatically」",
+  "url": "https://code.claude.com/docs/en/headless",
+  "desc": "-p の無人実行。JSON 出力に費用とトークン（見積もり）。信頼していないフォルダでもプロジェクトのフックが動く注意"
+ },
+ {
+  "layer": "L3",
+  "kind": "doc",
+  "title": "Claude Code「CLI reference」",
+  "url": "https://code.claude.com/docs/en/cli-reference",
+  "desc": "--model、--max-budget-usd（見積もりの費用で止める）、--max-turns、--allowedTools"
+ },
+ {
+  "layer": "L3",
+  "kind": "doc",
+  "title": "GitHub Docs：Copilot CLI programmatic reference",
+  "url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference",
+  "desc": "-p・--model・--output-format=json・--allow-tool / --deny-tool の書き方。使用量の項目は書かれていない"
  }
 ]

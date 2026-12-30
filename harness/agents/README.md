@@ -28,6 +28,23 @@
 
 **このサンプルでは本物のAIは動かしていない。** フラグはバージョンで変わるので、使う前に `copilot --help` / `claude --help` で確かめる。無人実行してよいかは、ライセンスと所属先のルールで先に確かめる。
 
+## モデル・使用量・予算
+`agents` の各項目に、役割ごとのモデル・使用量の読み方・予算の渡し方を書ける。
+
+| 項目 | 意味 | 例 |
+|---|---|---|
+| `models` | 役割（`worker`・`reviewer`・`summary`）ごとのモデル。空ならツールの既定 | Claude Code：`"worker": "sonnet"`、`"summary": "haiku"` |
+| `modelArgs` | モデルを渡す引数。モデルが空なら付けない | `["--model", "{model}"]`（Copilot CLI・Claude Code とも） |
+| `usage` | 使用量の読み方 | `claude-json`（Claude Code の `--output-format json`）、`file`（`FACTORY_USAGE_FILE` に書いた JSON）、空＝不明 |
+| `budgetArgs` | 残りの予算を道具自身の上限として渡す | Claude Code：`["--max-budget-usd", "{budget_left}"]` |
+
+- 1チケットの予算は `budget`（`maxCostUSDPerTicket`・`maxTokensPerTicket`）。試行の合計が届いたら次の試行をせずに止める。その場で変えるなら `run --max-cost 0.5`
+- 今工場が使う役割は `worker` だけ。`reviewer`・`summary` は CI のAIレビューなどから使うための置き場所
+- その場だけモデルを変えるなら環境変数 `FACTORY_MODEL`
+- 使用量と費用は `run.json` の `usage` と PR の説明文に出る。数字は道具が出す見積もりで、請求額とずれることがある
+- **Copilot CLI の使用量は不明：** 公式の説明では `-p` の出力に使用量が出ない。Copilot では予算で止まらないので、試行回数の上限と時間切れが歯止めになる（`stopWhenUnknown: true` にすると、不明なら1回目で止める）
+- 台本AI（`mock`）は擬似の使用量を出すので、予算で止まる流れを AI代ゼロで確かめられる（`./factory.sh run --ticket T-001 --max-cost 0.1`）
+
 ## Copilot と Claude Code で何が効くか
 同じ「止める」を、それぞれの仕組みで置いている。どちらにもない穴は、書いた後に工場の見張り（`factory guard`）が見つける。
 

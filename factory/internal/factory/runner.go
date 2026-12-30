@@ -96,6 +96,8 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	red, msg := r.confirmRed(t, wt)
 	rec.Red = msg
 	fmt.Printf("  Red確認: %s\n", msg)
+	dlog := &DecisionLog{Path: filepath.Join(evidence, "decisions.tsv")}
+	dlog.Add("red", "作業前に受け入れテストを回した", "最初から通るテストは何も確かめていないから", "受け入れテスト "+t.AcceptanceDir, map[bool]string{true: "Red（落ちた）", false: "通ってしまった"}[red])
 	if !red {
 		rec.Result = "not-red"
 		r.finish(rec, evidence, started)
@@ -142,6 +144,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 			rec.Tags = append(rec.Tags, "breaker:no-progress")
 			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "circuit-breaker", Summary: "前回と同じ差分（進捗なし）"})
 			fmt.Println("  ■ 回路ブレーカー: 前回から何も変わっていません。打ち切って人に返します。")
+			dlog.Add(fmt.Sprintf("attempt-%d", n), "打ち切った（回路ブレーカー）", "前回と差分がまったく同じで、回しても進まないから", fmt.Sprintf("attempt-%d/diff.patch", n), "人に差し戻し")
 			break
 		}
 		lastDiff = diffHash
@@ -161,6 +164,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 			}
 			feedback = "見張り（guard）で止まりました:\n" + strings.Join(lines, "\n")
 			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "guard", Findings: guard.Findings})
+			dlog.Add(fmt.Sprintf("attempt-%d", n), "見張りで止めた", "保護ファイルの変更かテストの弱体化があったから", fmt.Sprintf("attempt-%d/guard.json", n), fmt.Sprintf("違反 %d 件", len(guard.Findings)))
 		} else {
 			gate := &Gate{Root: wt, Config: r.Config, Evidence: dir}
 			gr, err := gate.Run("pr")
@@ -174,6 +178,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 					return 1, err
 				}
 				rec.Attempts = append(rec.Attempts, Attempt{N: n, OK: true})
+				dlog.Add(fmt.Sprintf("attempt-%d", n), "コミットした", "見張りと検証の段（pr）がすべて通ったから", fmt.Sprintf("attempt-%d/gate-pr.json", n), "合格")
 				success = true
 				break
 			}
@@ -182,6 +187,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 			failure = Signature(f)
 			rec.Tags = append(rec.Tags, tagsOf(f)...)
 			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: f.ID, Summary: f.Summary})
+			dlog.Add(fmt.Sprintf("attempt-%d", n), "落ちた理由と直し方だけを次の回に渡した", "生のログを渡すと文脈を食うから", fmt.Sprintf("attempt-%d/feedback.md", n), f.ID+"："+f.Summary)
 		}
 		_ = os.WriteFile(filepath.Join(dir, "feedback.md"), []byte(feedback), 0o644)
 
@@ -190,6 +196,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 			rec.StopReason = "budget"
 			rec.Tags = append(rec.Tags, "breaker:budget")
 			fmt.Printf("  ■ 予算: %s。打ち切って人に返します。\n", why)
+			dlog.Add(fmt.Sprintf("attempt-%d", n), "打ち切った（予算）", why, "run.json の usage", "人に差し戻し")
 			break
 		}
 
@@ -198,6 +205,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 			rec.StopReason = "same-failure"
 			rec.Tags = append(rec.Tags, "breaker:same-failure")
 			fmt.Println("  ■ 回路ブレーカー: 同じ失敗が2回続きました。打ち切って人に返します。")
+			dlog.Add(fmt.Sprintf("attempt-%d", n), "打ち切った（回路ブレーカー）", "同じ失敗が2回続き、同じところで詰まっているから", fmt.Sprintf("attempt-%d/feedback.md", n), "人に差し戻し")
 			break
 		}
 		lastFailure = failure

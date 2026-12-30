@@ -46,3 +46,16 @@ Red確認・回路ブレーカー・絞ったフィードバック・秘密の�
 - [見送り] 複数の作業AIを並べて動かす（gastown、claude-squad）：まず1体で回すのが先（Qiita「落とし穴」）
 - [見送り] マージキュー・機能フラグ・段階リリース：アプリが小さく、リリースの仕組みがない
 - [見送り] Open Factory Spec の factory.yaml 形式：まだ若い仕様。考え方だけ harness/factory.json に取り入れた
+
+## Go＋React版 4周目：pstack（Lauren Tan）と照らす
+出典：pstack（github.com/cursor/plugins の pstack/、MIT）、本人の講演「All Code Is Slop (Except Mine)」の紹介記事
+- [反映] 判断の記録（show-me-your-work）→ 工場が証拠フォルダに `decisions.tsv` を書く。1行1判断、証拠はファイルへの指し示し、追記だけ
+- [反映] 本物で確かめる（Prove It Works）・前提を疑う（Attack the Premise）・ルールは強い場所から（correct）→ スキル design-principles の表に足した
+- [反映] 数字を説明する（Explain the Number）→ スキル project-goals と empirical-research に「決める基準を先に書く・ばらつきを見る」
+- [反映] 役割ごとにモデルを選ぶ（setup-pstack）→ `agents` の `models`
+- [反映] 指摘には根拠を（interrogate の「動かして示せた指摘だけ残す」）→ レビュー役は読むだけなので「根拠を指せない心配は分けて書く」に置き換えた
+- [見送り] interrogate そのもの（複数モデルの敵役が壊しにかかる）：本物のAIを何体も回す費用が要る。まず1体で回してから
+- [見送り] no-prose の目隠し比較（指示書あり・なしで3回ずつ回して採点）：本物のAIでしか意味がない。本物で回せるようになったら一番やりたい
+- [見送り] 例外の書き方（違反の行に理由・期限・人の承認）：まだ例外がない。最初の例外が出たときに型を決める
+- [見送り] 検証スキルと機能地図（create-verification-skill）：サンプルアプリが小さく、E2E 1本で足りる。大きいアプリに持ち込むときは真っ先に作る
+

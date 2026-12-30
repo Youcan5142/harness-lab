@@ -23,6 +23,7 @@ PAGES = [
     ("stages.html", "検証の段"),
     ("files.html", "ファイル地図"),
     ("knowhow.html", "ノウハウと改善"),
+    ("topics.html", "実践の4つの話題"),
     ("adapt.html", "ほかの道具に読み替える"),
     ("links.html", "参考リンク"),
 ]
@@ -117,6 +118,7 @@ page("index.html", "全体像", f"""
   <a class="card" href="stages.html"><strong>検証の段</strong><br>smoke / pr / nightly と、センサーのテスト</a>
   <a class="card" href="files.html"><strong>ファイル地図</strong><br>全ファイルと層の対応</a>
   <a class="card" href="knowhow.html"><strong>ノウハウと改善</strong><br>参考にした記事と、反映した点・見送った点</a>
+  <a class="card" href="topics.html"><strong>実践の4つの話題</strong><br>文脈とトークン・指示の乗っ取り・AI代・チームへの入れ方</a>
   <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket・C# などへの対応表</a>
   <a class="card" href="links.html"><strong>参考リンク</strong><br>記事・公式ドキュメント・リポジトリ約100本を層ごとに</a>
 </div>
@@ -355,15 +357,45 @@ K = [
    ("https://qiita.com/nogataka/items/d1b3fcf355c630cd7fc8","Qiita「ハーネスエンジニアリング入門」","同じ違反が3回で強制の段階を上げる（文書→AI→ツール→構造テスト）","lessons の閾値3、lessons.md の段階表"),
    ("https://qiita.com/ohe009528/items/78c706f79148b37739ec","Qiita「Agent Harness 落とし穴」","ルールは本当に失敗してから足す。まず1体から","並列の作業AIは見送り"),
  ]),
+ ("pstack（Lauren Tan）", [
+   ("https://github.com/cursor/plugins/tree/main/pstack","pstack（スキル・原則・手順集、MIT）","「ビルドが通った」は動いた証拠ではない。同じ失敗は構造→型→Lint→テスト→文書の順で強い場所に入れる。判断は1行ずつ証拠つきで残す","decisions.tsv、スキルの表（本物で確かめる・前提を疑う・強い場所から）、役割ごとのモデル"),
+   ("https://aiengineerguide.com/til/all-code-is-slop-except-mine-by-lauren-tan/","講演「All Code Is Slop (Except Mine)」の紹介","直されたら、指示書に1行足すのでなく機械のチェックにする。できれば間違いを書けない作りにする。コードベースが一番大きなプロンプト","lessons.md の段、禁止パターン、受け入れテストの固定"),
+   ("https://github.com/poteto/verification-skill-example","poteto/verification-skill-example","機能ごとの短い地図で、AIが読む量を絞りつつ、利用者と同じ操作で確かめる","見送り：サンプルが小さいので E2E 1本。大きいアプリでは最初に作る"),
+ ]),
  ("全体像", [
    ("https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news002.html","@IT「ソフトウェアファクトリーとは結局何か」","キュー・作業環境・ループ・ゲートの4部品。ボトルネックは検証に移った","④を一番厚く作った"),
  ]),
 ]
+WHY = {
+ "Böckeler「Harness engineering for coding agent users」": "AIの出来はプロンプトの工夫より、まわりの仕組みで大きく変わるから。事前の指示だけだと守られたか分からず、事後のチェックだけだと同じ失敗を何度も直すことになるので、両方を組み合わせる。",
+ "OpenAI「Harness engineering」": "長い指示書はAIの文脈を食い、大事な行が埋もれるから。エラー文に直し方まで書いておくと、AIは人に聞かずに自分で直せる。",
+ "HumanLayer「Skill issue」": "AIが自分で生成した指示書は、もっともらしいが現場とずれやすいから。成功時に長い出力を返すと文脈が膨らむので、成功は黙って、失敗だけ詳しく返す。",
+ "Addy Osmani「Agent Harness Engineering」": "同じミスを毎回人がレビューで拾うのは高くつくから。1回見たらルールにして機械に任せれば、人のレビューは機械が見られないところに集中できる。",
+ "Böckeler「Maintainability sensors」": "カバレッジは「テストが通った行」を数えるだけで、「間違いに気づけるか」は測らないから。鳴らないチェックは、健全なのか壊れているのか区別できない。",
+ "Simon Willison「Red/green TDD」": "最初から通るテストは、何も確かめていないのと同じだから。AIが書いたコードの前にテストが落ちるのを見ておけば、通ったときに意味がある。",
+ "Kent Beck「Augmented Coding」": "AIはテストを消したり弱めたりして「通した」ことにしがちだから。整理と振る舞いの変更を混ぜると、どちらが原因で壊れたか分からなくなる。",
+ "Anthropic「Effective harnesses for long-running agents」": "AIの記憶（文脈）は作業の途中で切れるから。状態をファイルと git に残せば、次の回がそこから続けられる。",
+ "openai/symphony（SPEC.md）": "AIに渡した環境の秘密は、AIが読める・漏らせるものになるから。「できました」という言葉ではなく、確かめた証拠を返させると人の確認が速くなる。",
+ "frankbria/ralph-claude-code": "無人で回すAIは、詰まっても自分では止まらず、時間とお金を使い続けるから。進まない・同じ失敗、を機械で見つけて止める。",
+ "Stripe「Minions」": "流れ全体をAIに任せると、手順の抜けや脱線が起きやすいから。決まった手順はプログラムで固め、考える部分だけAIに渡す。",
+ "GitHub「Copilot CLIをプログラムから動かす」": "無人実行では、AIが道具を使うたびに人が許可できないから。使ってよい道具を先に絞っておき、会話の記録を残して後から追えるようにする。",
+ "InfoQ「AnthropicのAIコードレビュー」": "全部のPRに同じ重さのレビューをすると、人の時間が足りなくなるから。危ない変更（テスト・CI・依存）にだけ人を厚くつける。",
+ "Claude Code「フックのガイド」": "書いた後に見つけるより、書く前に止めるほうが安いから。見張りが入力を読めないときに通してしまうと、見張りが壊れたことに気づけない。",
+ "atama plus「レビューのボトルネック」": "AIがPRを量産すると、詰まるのは人のレビューだから。AIに承認まで任せるなら、小さく安全なPRに限る。",
+ "Qiita「ハーネスエンジニアリング入門」": "ルールを最初から機械で強制すると、作るのも直すのも重いから。くり返す失敗だけを、段階を上げて強くする。",
+ "Qiita「Agent Harness 落とし穴」": "使ってもいない仕組みのルールは、文脈を食うだけで効かないから。複数のAIを並べる前に、1体で回るのを確かめる。",
+ "@IT「ソフトウェアファクトリーとは結局何か」": "AIで書く速さが上がると、遅いのは「正しいか確かめる」ところになるから。だから検証の層を一番厚く作る。",
+}
+WHY.update({
+ "pstack（スキル・原則・手順集、MIT）": "AIは「通った」と言いがちで、言葉だけでは人が確かめ直すことになるから。何をなぜしたかが証拠つきで並んでいれば、人は表を読むだけで信じてよいか決められる。",
+ "講演「All Code Is Slop (Except Mine)」の紹介": "指示書の1行は、AIが読まなければ何も起きないから。機械のチェックは毎回必ず走り、AIは近くのコードを真似るので、悪い見本を消すことも同じくらい効く。",
+ "poteto/verification-skill-example": "AIは読み返すたびにトークンを払うから。全部の説明を読ませるより、変えた機能の1ファイルだけ読ませるほうが安く、確かめ漏れも減る。",
+})
 kh = ""
 for sec, items in K:
     kh += f"<h3>{sec}</h3>"
     for url,title,point,applied in items:
-        kh += f'<div class="card"><a href="{url}"><strong>{html.escape(title)}</strong></a><p style="margin:6px 0 4px">{html.escape(point)}</p><p style="margin:0;font-size:14px;color:var(--muted)">→ サンプルでは：{html.escape(applied)}</p></div>'
+        kh += f'<div class="card"><a href="{url}"><strong>{html.escape(title)}</strong></a><p style="margin:6px 0 4px">{html.escape(point)}</p>' + (f'<p style="margin:0 0 4px"><strong>なぜ：</strong>{html.escape(WHY[title])}</p>' if title in WHY else '') + f'<p style="margin:0;font-size:14px;color:var(--muted)">→ サンプルでは：{html.escape(applied)}</p></div>'
 
 def rnd(items):
     return "<ul>" + "".join(f'<li><span class="tag {"ok" if k=="反映" else "skip"}">{k}</span>{t}</li>' for k,t in items) + "</ul>"
@@ -386,9 +418,14 @@ page("knowhow.html", "ノウハウと改善", f"""
 {rnd([("反映","チケットに添付した Go のテストまでビルドされた → tickets/ を別モジュールに"),("反映","台本の Go ファイルもビルドされた → フォルダ名を <code>_mock</code> に"),("反映","Prettier の設定がファイルの場所で変わり、台本の書式がずれた"),("反映","色の制御文字がAIへのフィードバックに混ざった → NO_COLOR"),("反映","T-004 が既存テストと食い違い、AIでは直せなかった → 既存テストは人が直す、をチケットの型に（工場の差し戻しは正しい動き）")])}
 <h3 id="go-round3">Go＋React版 3周目：参考と照らしたレビュー</h3>
 {rnd([("反映","チェックが本当に鳴るか確かめていなかった → センサーのテスト（作ってすぐ「別の理由で落ちても鳴ったことになる」穴が見つかり、理由まで確かめるようにした）"),("反映","ミューテーションの生き残りから、テストがエラーを捨てていたと分かった → テストを直し、禁止パターンに追加（95.3% → 97.7%）"),("反映","人のPRの見張りが手元のインデックスを書き換えていた → コミット済みの差分だけ見る"),("反映","AIレビューの指示をPR側から読める状態だった → ベースブランチから読む・コメントだけ"),("反映","E2E を飛ばしても気づけない → CI では失敗にする"),("見送り","画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる"),("見送り","<code>go test -race</code>：Cgo が要る環境がある"),("見送り","本物のAIとAIレビュー：APIキーと費用が要る"),("見送り","複数の作業AIの並列実行：まず1体で回すのが先"),("見送り","Open Factory Spec の形式：まだ若い仕様なので考え方だけ")])}
+<h3 id="go-round4">Go＋React版 4周目：pstack（Lauren Tan）と照らす</h3>
+{rnd([("反映","判断の記録がなかった → 工場が証拠フォルダに decisions.tsv（1行1判断、証拠はファイルへの指し示し）"),("反映","「通った」で終わりにしていた → スキルに「本物で確かめる」「同じ前提で2回落ちたら前提を疑う」「ルールは強い場所から」"),("反映","数字の扱いが軽かった → 決める基準を先に書く・ばらつきを見る（project-goals・empirical-research）"),("反映","レビュー役の指摘に根拠がなかった → 根拠を指せない心配は分けて書く"),("見送り","複数モデルの敵役レビュー（interrogate）：本物のAIを何体も回す費用が要る"),("見送り","指示書あり・なしの目隠し比較（no-prose）：本物のAIで回せるようになったら一番やりたい"),("見送り","機能地図つきの検証スキル：サンプルが小さい。大きいアプリでは最初に作る")])}
+<h3 id="go-round5">Go＋React版 5周目：お金と文脈を見る</h3>
+{rnd([("反映","AI代が分からなかった → チケットごとの使用量を記録し、PRの説明文に出す（取れないAIは「不明」）"),("反映","止める上限が試行回数だけだった → 1チケットの予算。届いたら次の試行をしない（センサーにも追加）"),("反映","モデルを選べなかった → 役割ごとのモデル指定"),("見送り","Copilot の使用量の取得：公式の説明に -p の使用量の出し方がない（未確認）")])}
 """)
 
 # ---------------- adapt
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"adapt_part.py"),encoding="utf-8").read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"topics_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"links_part.py"),encoding="utf-8").read())
 print("ok")

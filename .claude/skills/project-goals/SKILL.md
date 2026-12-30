@@ -14,7 +14,14 @@ description: この工場が何をもって成功とするかと、その測り�
 | ズルを通さない | `./factory.sh sensors` が全部鳴るか、guard の結果（`run.json`） | すり抜け 0 |
 | テストが本当に効いている | `./factory.sh gate --stage nightly` の go-mutation の有効率 | 90% 以上 |
 | 人の時間を食わない | `history.jsonl` の試行回数 | 平均 2 回以下 |
+| お金を使いすぎない | `run.json` の `usage`（PRの説明文にも出る）と `budget` で止まった回数 | 1チケットの予算内（`harness/factory.json` の `budget`） |
 | 同じ失敗をくり返さない | `./factory.sh lessons` の「ルール化の候補」 | 放置 0 |
+
+## 数字を信じる前に
+- 測る前に「どんな結果なら判断が変わるか」を書いておく
+- 1回だけの数字で決めない。回ごとのばらつきが差より大きければ「分からない」と書く
+- その数字が別のものを測っていないか（飛ばされたテスト、キャッシュ、動いていないコード）を確かめる
+- 考え方は pstack の「Explain the Number」（Lauren Tan）から
 
 ## 報告の書き方
 - 先に結論（合格・不合格・止まった理由）、次に証拠のファイル名
