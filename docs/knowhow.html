@@ -15,7 +15,7 @@
 <main>
 
 <h1>ノウハウと改善</h1>
-<p class="lead">参考記事を読んで集めた教えと、それでサンプルをレビューして直した記録です。「作る → 参考と照らす → 直す」を、最初の試作（C#）で2周、Go＋React版で2周回しました。試作は役目を終えたので消してあります。</p>
+<p class="lead">参考記事を読んで集めた教えと、それでサンプルをレビューして直した記録です。「作る → 参考と照らす → 直す」を、最初の試作（C#）で2周、Go＋React版で2周回しました。試作はブランチ <code>csharp-v1</code> に残してあります（その後の改善は入っていません）。</p>
 <div class="note">記事・公式ドキュメント・リポジトリをまとめた一覧は <a href="links.html">参考リンク</a> にあります（約100本を層ごとに分類）。</div>
 
 <h2>集めたノウハウ</h2>
@@ -34,6 +34,6 @@
 <ul><li><span class="tag ok">反映</span>チェックが本当に鳴るか確かめていなかった → センサーのテスト（作ってすぐ「別の理由で落ちても鳴ったことになる」穴が見つかり、理由まで確かめるようにした）</li><li><span class="tag ok">反映</span>ミューテーションの生き残りから、テストがエラーを捨てていたと分かった → テストを直し、禁止パターンに追加（95.3% → 97.7%）</li><li><span class="tag ok">反映</span>人のPRの見張りが手元のインデックスを書き換えていた → コミット済みの差分だけ見る</li><li><span class="tag ok">反映</span>AIレビューの指示をPR側から読める状態だった → ベースブランチから読む・コメントだけ</li><li><span class="tag ok">反映</span>E2E を飛ばしても気づけない → CI では失敗にする</li><li><span class="tag skip">見送り</span>画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる</li><li><span class="tag skip">見送り</span><code>go test -race</code>：Cgo が要る環境がある</li><li><span class="tag skip">見送り</span>本物のAIとAIレビュー：APIキーと費用が要る</li><li><span class="tag skip">見送り</span>複数の作業AIの並列実行：まず1体で回すのが先</li><li><span class="tag skip">見送り</span>Open Factory Spec の形式：まだ若い仕様なので考え方だけ</li></ul>
 
 </main>
-<footer class="site">このページはリポジトリの中のファイルです（公開サイトではありません）。数字は 2026-12-30 にこのリポジトリで実際に回した結果。</footer>
+<footer class="site">このページは docs/src/build.sh が工場を実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
 </body>
 </html>

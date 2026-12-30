@@ -19,8 +19,8 @@
 
 <div class="stats">
   <div class="stat"><div class="num">4/4</div><div class="label">チケットが設計どおりに動いた（合格2・ズル検出1・Red確認で停止1）</div></div>
-  <div class="stat"><div class="num">11/11</div><div class="label">わざと壊したものをセンサーが検出</div></div>
-  <div class="stat"><div class="num">97.7%</div><div class="label">Goのミューテーション有効率（95.3%から改善）</div></div>
+  <div class="stat"><div class="num">12/12</div><div class="label">わざと壊したものをセンサーが検出</div></div>
+  <div class="stat"><div class="num">97.7%</div><div class="label">Goのミューテーション有効率（基準90%）</div></div>
   <div class="stat"><div class="num">98.4%</div><div class="label">Goの命令カバレッジ（基準90%）</div></div>
 </div>
 
@@ -54,9 +54,10 @@
 
 <h2>このサンプルでやっていないこと</h2>
 <ul>
-  <li><strong>本物のAIは呼んでいません。</strong> 台本どおりに動く「モックAI」で流れを確かめています（AI代ゼロ）。Copilot CLI や Claude Code へのつなぎ方は <code>harness/agents/README.md</code></li>
+  <li><strong>本物のAIは呼んでいません。</strong> 台本どおりに動く「モックAI」で流れを確かめています（AI代ゼロ）。Copilot CLI や Claude Code へは <code>--agent copilot</code> のように切り替えます（<code>harness/agents/README.md</code>）</li>
   <li><strong>E2E（Playwright）は、この環境ではブラウザを入れられず飛ばしました。</strong> CI では必須にしてあります</li>
-  <li>GitHub への公開やサイトのデプロイはしていません</li>
+  <li>説明ページを置くサイト（GitHub Pages など）は作っていません。ダウンロードしてブラウザで開いてください</li>
+  <li>本物の Copilot や Jira・Bitbucket につないだ確認はしていません。つなぎ方は <a href="adapt.html">ほかの道具に読み替える</a></li>
 </ul>
 
 <h2>ページ案内</h2>
@@ -71,6 +72,6 @@
 </div>
 
 </main>
-<footer class="site">このページはリポジトリの中のファイルです（公開サイトではありません）。数字は 2026-12-30 にこのリポジトリで実際に回した結果。</footer>
+<footer class="site">このページは docs/src/build.sh が工場を実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
 </body>
 </html>

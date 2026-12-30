@@ -85,6 +85,7 @@ page("adapt.html", "ほかの道具に読み替える", """
 <tr><td>pr</td><td><code>dotnet format --verify-no-changes</code>、<code>dotnet test</code> ＋ Coverlet のカバレッジ基準</td></tr>
 <tr><td>nightly</td><td>Stryker.NET のミューテーションテスト（<code>--break-at 90</code>）</td></tr>
 </table></div>
+<p>最初に C# で作った試作がブランチ <code>csharp-v1</code> に残っていて、.NET でのテスト・カバレッジ・Stryker.NET の組み方の参考になります。ただし、その後の改善（Copilot 対応・差し替え口など）は入っていません。</p>
 <p><code>detailPattern</code> に合う行が、AIに返す「落ちた理由」になります。.NET の見本はコマンドの形を示すもので、このリポジトリでは回していません。</p>
 
 <h2 id="start">小さく始める順番（提案）</h2>

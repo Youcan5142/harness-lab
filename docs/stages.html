@@ -26,32 +26,32 @@
 
 <h2>実際の結果</h2>
 <details open><summary>pr の段</summary><div class="body"><pre><code>▶ gate pr
-  OK  Goのビルド                            0.7s  エラーなし
+  OK  Goのビルド                            0.8s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  OK  禁止パターン（独自Lint）                    0.0s  7 ルールすべてOK
-  OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（12 ファイル）
-  OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.4%（基準 90%）
+  OK  禁止パターン（独自Lint）                    0.1s  7 ルールすべてOK
+  OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（21 ファイル）
+  OK  Goのテスト＋カバレッジ（pr）                  0.5s  成功 37 / 失敗 0、命令カバレッジ 98.4%（基準 90%）
   OK  工場ツール自身のテスト                       0.1s  OK
-  OK  画面の型チェック（tsc）                     0.5s  エラーなし
-  OK  画面の書式（Prettier）                   0.6s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  画面の型チェック（tsc）                     0.4s  エラーなし
+  OK  画面の書式（Prettier）                   0.7s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  2.0s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
 ✔ gate pr 合格</code></pre></div></details>
 <details><summary>nightly の段</summary><div class="body"><pre><code>▶ gate nightly
   OK  Goのビルド                            0.7s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  OK  禁止パターン（独自Lint）                    0.0s  7 ルールすべてOK
-  OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（12 ファイル）
+  OK  禁止パターン（独自Lint）                    0.1s  7 ルールすべてOK
+  OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（21 ファイル）
   OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.4%（基準 90%）
   OK  工場ツール自身のテスト                       0.1s  OK
   OK  画面の型チェック（tsc）                     0.4s  エラーなし
   OK  画面の書式（Prettier）                   0.6s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
-  OK  ファズテスト（ランダム入力）                   21.1s  2 個 × 10 秒、壊れる入力なし
-  OK  ミューテーションテスト（gremlins）             3.5s  有効率 97.7%（基準 90%）、生き残り 1
-  OK  画面のビルド（Vite）                      1.0s  dist に出力
-  --  E2E（Playwright）                   2.1s  この環境にブラウザがないので飛ばした（CIでは必須）
+  OK  画面のテスト＋カバレッジ（pr）                  1.7s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  ファズテスト（ランダム入力）                   20.8s  2 個 × 10 秒、壊れる入力なし
+  OK  ミューテーションテスト（gremlins）             3.4s  有効率 97.7%（基準 90%）、生き残り 1
+  OK  画面のビルド（Vite）                      0.6s  dist に出力
+  --  E2E（Playwright）                   2.0s  この環境にブラウザがないので飛ばした（CIでは必須）
 ✔ gate nightly 合格</code></pre>
 <div class="note warn">E2E は、この環境ではブラウザ（Chromium）のダウンロードが通らず飛ばしました。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
@@ -81,6 +81,6 @@
 <p>残った1件は、変えても動きが変わらない変異（等価ミュータント）でした。100%を目標にしないのはこのためです。</p>
 
 </main>
-<footer class="site">このページはリポジトリの中のファイルです（公開サイトではありません）。数字は 2026-12-30 にこのリポジトリで実際に回した結果。</footer>
+<footer class="site">このページは docs/src/build.sh が工場を実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
 </body>
 </html>
