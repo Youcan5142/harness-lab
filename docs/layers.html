@@ -32,7 +32,7 @@
 <dl class="kv"><dt>このサンプル</dt><dd><code>factory run --ticket T-001</code>。チケットごとに <code>git worktree</code> で作業場所とブランチ（<code>ai/T-001</code>）を分ける</dd>
 <dt>止める仕組み</dt><dd>最大3回まで。<strong>回路ブレーカー</strong>：前回と差分が同じ（進んでいない）か、同じ失敗が2回続いたら打ち切って人に返す</dd>
 <dt>秘密</dt><dd>名前に TOKEN・SECRET などを含む環境変数は外して作業AIを起動する（許可リストだけ通す）</dd>
-<dt>AIのつなぎ方</dt><dd><code>harness/factory.json</code> の <code>agentCommand</code>。既定はモックAI。Copilot CLI・Claude Code の例は <code>harness/agents/README.md</code></dd>
+<dt>AIのつなぎ方</dt><dd><code>./factory.sh run --ticket T-001 --agent copilot</code> のように名前で選ぶ（<code>mock</code>・<code>copilot</code>・<code>claude</code>。定義は <code>harness/factory.json</code> の <code>agents</code>）。シェルを通さず引数の並びで起動するので、指示文の引用符や Windows でも壊れない。既定は台本どおりのモックAI。詳しくは <code>harness/agents/README.md</code></dd>
 <dt>参考</dt><dd><a href="https://github.com/openai/symphony">openai/symphony（チケットごとに隔離して実行）</a>、<a href="https://github.com/frankbria/ralph-claude-code">ralph-claude-code（回路ブレーカー）</a>、<a href="https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents">Stripe Minions（CIは2周まで）</a></dd></dl>
 <div class="note warn">worktree はファイルを分けるだけで、ネットワークや秘密までは分けません。無人で長く動かすなら、コンテナや専用マシンで動かすのが次の一歩です。</div>
 <h2 id="verify" class="layer-head" style="--c: var(--l4)">④ 検証：テストの段・Lint・証拠</h2>

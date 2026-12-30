@@ -26,32 +26,32 @@
 
 <h2>実際の結果</h2>
 <details open><summary>pr の段</summary><div class="body"><pre><code>▶ gate pr
-  OK  Goのビルド                            0.6s  エラーなし
+  OK  Goのビルド                            0.7s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  禁止パターン（独自Lint）                    0.0s  7 ルールすべてOK
-  OK  AGENTS.md（短さ・リンク切れ）               0.0s  OK
+  OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（12 ファイル）
   OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.4%（基準 90%）
   OK  工場ツール自身のテスト                       0.1s  OK
   OK  画面の型チェック（tsc）                     0.5s  エラーなし
   OK  画面の書式（Prettier）                   0.6s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.7s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
 ✔ gate pr 合格</code></pre></div></details>
 <details><summary>nightly の段</summary><div class="body"><pre><code>▶ gate nightly
-  OK  Goのビルド                            0.6s  エラーなし
+  OK  Goのビルド                            0.7s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  禁止パターン（独自Lint）                    0.0s  7 ルールすべてOK
-  OK  AGENTS.md（短さ・リンク切れ）               0.0s  OK
+  OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（12 ファイル）
   OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.4%（基準 90%）
   OK  工場ツール自身のテスト                       0.1s  OK
   OK  画面の型チェック（tsc）                     0.4s  エラーなし
   OK  画面の書式（Prettier）                   0.6s  差分なし
   OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
-  OK  ファズテスト（ランダム入力）                   22.6s  2 個 × 10 秒、壊れる入力なし
-  OK  ミューテーションテスト（gremlins）             6.3s  有効率 97.7%（基準 90%）、生き残り 1
-  OK  画面のビルド（Vite）                      0.6s  dist に出力
-  --  E2E（Playwright）                   2.3s  この環境にブラウザがないので飛ばした（CIでは必須）
+  OK  ファズテスト（ランダム入力）                   21.1s  2 個 × 10 秒、壊れる入力なし
+  OK  ミューテーションテスト（gremlins）             3.5s  有効率 97.7%（基準 90%）、生き残り 1
+  OK  画面のビルド（Vite）                      1.0s  dist に出力
+  --  E2E（Playwright）                   2.1s  この環境にブラウザがないので飛ばした（CIでは必須）
 ✔ gate nightly 合格</code></pre>
 <div class="note warn">E2E は、この環境ではブラウザ（Chromium）のダウンロードが通らず飛ばしました。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
@@ -63,12 +63,13 @@
   鳴った   banned         internal に fmt.Println を書く   → 違反 1 件
   鳴った   banned         テストでエラーを _ で捨てる              → 違反 1 件
   鳴った   docs           AGENTS.md を長くする              → 問題 1 件
+  鳴った   docs           レビュー役の定義を Claude Code 側だけ書き換える → 問題 1 件
   鳴った   go-test-pr     IPv4の読み取りを1つずらす              → 成功 27 / 失敗 10
   鳴った   go-test-pr     テストのない機能を足してカバレッジを下げる        → 成功 37 / 失敗 0、命令カバレッジ 59.6%（基準 90%）
   鳴った   web-typecheck  数値の変数に文字列を入れる                → 型エラー 1 件
   鳴った   web-format     画面のコードの書式を崩す                 → 書式がずれたファイル 1 個
   鳴った   web-test-pr    台数の表示を変える                    → 成功 5 / 失敗 1
-✔ 11 件の壊し方をすべて検出しました</code></pre>
+✔ 12 件の壊し方をすべて検出しました</code></pre>
 <div class="note">作ってすぐ穴が見つかりました。最初は「落ちたら鳴った」と数えていましたが、テストの段が<strong>別の理由（証拠フォルダがない）で</strong>落ちていても鳴ったことになっていました。今は「狙った理由で落ちたか」まで確かめています。</div>
 
 <h2>カバレッジとミューテーション</h2>
