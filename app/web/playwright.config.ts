@@ -4,6 +4,7 @@ import { defineConfig } from "@playwright/test";
 // 通ったテストも含めて、操作の動画・トレース・最後の画面を残す（人は録画を見て判断する。工場が証拠フォルダに写す）。
 // パソコンの幅（desktop）とスマホの幅（phone）の両方で回す。見た目は人がスマホの幅の画面写真で見る。
 // ブラウザを自分で用意した環境では、FACTORY_CHROMIUM にその実行ファイルを入れる。
+declare const process: { env: Record<string, string | undefined> };
 const executablePath = process.env.FACTORY_CHROMIUM;
 export default defineConfig({
   testDir: "./e2e",
