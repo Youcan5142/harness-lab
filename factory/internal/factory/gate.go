@@ -114,8 +114,11 @@ func (g *Gate) writeEvidence(res *GateResult) {
 	_ = os.WriteFile(filepath.Join(g.Evidence, "gate-"+res.Stage+".log"), []byte(b.String()), 0o644)
 }
 
+// plainEnv は色付き出力を止めた環境変数。色の制御文字はAIへのフィードバックでは雑音にしかならない。
+func plainEnv() []string { return append(os.Environ(), "NO_COLOR=1", "FORCE_COLOR=0", "CI_PLAIN=1") }
+
 func (g *Gate) cmd(id, title string, timeout time.Duration, dir string, name string, args ...string) (*Step, Result) {
-	r := Run(dir, timeout, nil, name, args...)
+	r := Run(dir, timeout, plainEnv(), name, args...)
 	s := &Step{ID: id, Title: title, OK: r.OK(), Seconds: r.Duration.Seconds(), Log: r.Output}
 	if r.TimedOut {
 		s.Summary = "時間切れ"
@@ -249,7 +252,10 @@ func summary(s *Step, ok, ng string) string {
 	return ng
 }
 
+var ansi = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+
 func grep(text, pattern string, max int) []string {
+	text = ansi.ReplaceAllString(text, "")
 	re := regexp.MustCompile(pattern)
 	seen := map[string]bool{}
 	var out []string

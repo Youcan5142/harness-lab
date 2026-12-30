@@ -37,7 +37,7 @@ describe("App", () => {
     render(<App fetcher={bad} />);
     const input = screen.getByLabelText("サブネット（CIDR）");
     await userEvent.clear(input);
-    await userEvent.type(input, "nope");
+    await userEvent.type(input, "10.0.0.0/8");
     await userEvent.click(screen.getByRole("button", { name: "調べる" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("読めません: nope");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
