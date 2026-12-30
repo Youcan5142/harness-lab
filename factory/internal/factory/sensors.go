@@ -61,6 +61,15 @@ var sabotages = []sabotage{
 	{"docs", "レビュー役の定義を Claude Code 側だけ書き換える", "ずれています", func(d string) error {
 		return replaceIn(d, ".claude/agents/reviewer.md", "承認やマージはしない", "承認してよい")
 	}},
+	{"tickets", "チケットのサブステータスのタグを2個にする", "ちょうど1個", func(d string) error {
+		return replaceIn(d, "tickets/T-002/ticket.md", "labels: AI-着手可", "labels: AI-着手可, 人-仕様待ち")
+	}},
+	{"tickets", "タグの頭を書き間違える（ai-着手可）", "書き間違い", func(d string) error {
+		return replaceIn(d, "tickets/T-002/ticket.md", "labels: AI-着手可", "labels: ai-着手可")
+	}},
+	{"tickets", "完了のチケットにタグを残す", "タグを付けない", func(d string) error {
+		return replaceIn(d, "tickets/T-002/ticket.md", "status: To Do", "status: 完了")
+	}},
 	{"go-test-pr", "IPv4の読み取りを1つずらす", "FAILED", func(d string) error {
 		return replaceIn(d, "app/api/internal/ipplan/ipv4.go", "return IPv4(v), nil", "return IPv4(v + 1), nil")
 	}},
@@ -132,15 +141,17 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 		_, _ = Git(wt, "checkout", "--", ".")
 		_, _ = Git(wt, "clean", "-fdq", "-e", "node_modules")
 	}
-	// 予算のセンサー：予算をほぼゼロにして T-001 を台本AIで流し、1回目のあとで「予算」で止まるか見る
-	fired, says := budgetSensor(root, cfg, ev)
-	rows = append(rows, row{Sensor: "budget", What: "予算をほぼゼロにして流す", Fired: fired, Says: says})
-	mark := "鳴った  "
-	if !fired {
-		mark = "鳴らない"
-		silent++
+	// 工場の止まり方のセンサー：本当に流して、止まるべきところで止まるかを見る
+	for _, fs := range factorySensors {
+		fired, says := fs.Check(root, cfg, ev)
+		rows = append(rows, row{Sensor: fs.Sensor, What: fs.What, Fired: fired, Says: says})
+		mark := "鳴った  "
+		if !fired {
+			mark = "鳴らない"
+			silent++
+		}
+		fmt.Printf("  %s %-14s %-28s → %s\n", mark, fs.Sensor, fs.What, says)
 	}
-	fmt.Printf("  %s %-14s %-28s → %s\n", mark, "budget", "予算をほぼゼロにして流す", says)
 	_ = writeJSON(filepath.Join(ev, "sensors.json"), rows)
 	if silent > 0 {
 		fmt.Printf("✖ 鳴らないセンサーが %d 個あります。チェックが効いていません。\n", silent)
@@ -161,31 +172,119 @@ func (g *Gate) stepsByID() map[string]stepFunc {
 	}
 }
 
-func budgetSensor(root string, cfg *Config, ev string) (bool, string) {
+// factorySensor は、工場を実際に流して止まり方を確かめる1件。チケットの状態は使い捨てのフォルダに置く。
+type factorySensor struct {
+	Sensor, What string
+	Check        func(root string, cfg *Config, ev string) (bool, string)
+}
+
+var factorySensors = []factorySensor{
+	{"budget", "予算をほぼゼロにして流す", budgetSensor},
+	{"team-owner", "担当でないメンバーが流す", func(root string, cfg *Config, ev string) (bool, string) {
+		if !cfg.Team.Enabled() {
+			return true, "team の設定がないので対象外"
+		}
+		code, out, _ := sensorRun(root, cfg, ev, "owner", "zz-other", nil, Budget{})
+		ok := code == 6 && strings.Contains(out, "のチケットではない")
+		return ok, firstLine(out, "担当", code)
+	}},
+	{"team-taken", "作業中のチケットを別の実行が取る", func(root string, cfg *Config, ev string) (bool, string) {
+		if !cfg.Team.Enabled() {
+			return true, "team の設定がないので対象外"
+		}
+		code, out, _ := sensorRun(root, cfg, ev, "taken", "", func(tr FileTracker, t *Ticket, team TeamConfig) {
+			next, _, _ := team.Apply(t.State, "start")
+			_ = tr.Update(t.ID, t.State, next) // 先にほかの実行が取った状態にする
+		}, Budget{})
+		ok := code == 6 && strings.Contains(out, "取れない")
+		return ok, firstLine(out, "取れない", code)
+	}},
+	{"team-labels", "サブステータスのタグを2個にする", func(root string, cfg *Config, ev string) (bool, string) {
+		if !cfg.Team.Enabled() {
+			return true, "team の設定がないので対象外"
+		}
+		code, out, _ := sensorRun(root, cfg, ev, "labels", "", func(tr FileTracker, t *Ticket, team TeamConfig) {
+			broken := t.State
+			broken.Labels = append(append([]string{}, broken.Labels...), cfg.Team.SubStatus.Tags[0])
+			_ = tr.Update(t.ID, t.State, broken)
+		}, Budget{})
+		ok := code == 6 && strings.Contains(out, "ちょうど1個")
+		return ok, firstLine(out, "ちょうど1個", code)
+	}},
+}
+
+// sensorRun は T-001 を使い捨てのチケットの状態と証拠フォルダで流す。member が空なら担当者で流す。
+func sensorRun(root string, cfg *Config, ev, name, member string, prep func(FileTracker, *Ticket, TeamConfig), budget Budget) (int, string, *RunRecord) {
 	c := *cfg
-	c.EvidenceRoot = filepath.Join(ev, "budget")
+	c.EvidenceRoot = filepath.Join(ev, name)
 	c.AgentCommand = "{factory} mock-agent"
-	devnull, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	trDir := filepath.Join(ev, name, "tracker")
+	_ = os.RemoveAll(filepath.Join(ev, name))
+	c.Team.Tracker.Dir = trDir
+	t, err := LoadTicket(root, "T-001")
 	if err != nil {
-		return false, err.Error()
+		return 1, err.Error(), nil
 	}
+	if member == "" {
+		member = t.State.Assignee
+	}
+	tr := FileTracker{Dir: trDir}
+	if prep != nil {
+		prep(tr, t, c.Team)
+	}
+	prevDir, had := os.LookupEnv("FACTORY_TRACKER_DIR")
+	_ = os.Unsetenv("FACTORY_TRACKER_DIR")
+	defer func() {
+		if had {
+			_ = os.Setenv("FACTORY_TRACKER_DIR", prevDir)
+		}
+	}()
+	out, err := os.CreateTemp("", "sensor-out")
+	if err != nil {
+		return 1, err.Error(), nil
+	}
+	defer os.Remove(out.Name())
 	stdout := os.Stdout
-	os.Stdout = devnull // 工場の途中経過はセンサーの表に要らない
-	code, runErr := (&Runner{Root: root, Config: &c}).RunWith("T-001", "mock", Budget{MaxCostUSD: 0.0001})
+	os.Stdout = out // 工場の途中経過はセンサーの表に要らない
+	code, runErr := (&Runner{Root: root, Config: &c, Member: member}).RunWith("T-001", "mock", budget)
 	os.Stdout = stdout
-	_ = devnull.Close()
-	_, _ = Git(root, "worktree", "remove", "--force", filepath.Join(Abs(root, c.WorkRoot), "T-001"))
-	_, _ = Git(root, "branch", "-D", "ai/T-001")
-	if runErr != nil {
-		return false, runErr.Error()
+	_ = out.Close()
+	b, _ := os.ReadFile(out.Name())
+	for _, wt := range []string{filepath.Join(Abs(root, c.WorkRoot), "T-001"), filepath.Join(Abs(root, c.WorkRoot), member, "T-001")} {
+		_, _ = Git(root, "worktree", "remove", "--force", wt)
 	}
-	runs, _ := filepath.Glob(filepath.Join(c.EvidenceRoot, "T-001", "*", "run.json"))
-	if len(runs) == 0 {
+	_, _ = Git(root, "branch", "-D", "ai/T-001")
+	_, _ = Git(root, "branch", "-D", "ai/"+member+"/T-001")
+	if runErr != nil {
+		return 1, runErr.Error(), nil
+	}
+	var rec *RunRecord
+	runs, _ := filepath.Glob(filepath.Join(c.EvidenceRoot, "*", "T-001", "*", "run.json"))
+	more, _ := filepath.Glob(filepath.Join(c.EvidenceRoot, "T-001", "*", "run.json"))
+	runs = append(runs, more...)
+	if len(runs) > 0 {
+		bb, _ := os.ReadFile(runs[len(runs)-1])
+		rec = &RunRecord{}
+		_ = json.Unmarshal(bb, rec)
+	}
+	return code, string(b), rec
+}
+
+// firstLine は出力から key を含む行（なければ終了コード）。
+func firstLine(out, key string, code int) string {
+	for _, l := range strings.Split(out, "\n") {
+		if strings.Contains(l, key) {
+			return strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(l), "✖"))
+		}
+	}
+	return fmt.Sprintf("止まらなかった（終了コード %d）", code)
+}
+
+func budgetSensor(root string, cfg *Config, ev string) (bool, string) {
+	code, _, rec := sensorRun(root, cfg, ev, "budget", "", nil, Budget{MaxCostUSD: 0.0001})
+	if rec == nil {
 		return false, "記録がない"
 	}
-	b, _ := os.ReadFile(runs[len(runs)-1])
-	var rec RunRecord
-	_ = json.Unmarshal(b, &rec)
 	if code == 2 && rec.StopReason == "budget" && len(rec.Attempts) == 1 {
 		return true, fmt.Sprintf("試行 1 回で予算により停止（%s）", rec.Usage.String())
 	}
