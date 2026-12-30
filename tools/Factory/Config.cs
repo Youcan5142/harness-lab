@@ -27,6 +27,9 @@ internal sealed class FactoryConfig
     /// <summary>作業AIを起動するコマンド。{prompt} はプロンプトファイルのパス、{factory} はこのツール自身。</summary>
     public string AgentCommand { get; set; } = "{factory} mock-agent";
 
+    /// <summary>作業AIに渡してよい秘密っぽい環境変数（AIのCLIが自分のログインに使うものだけ）。それ以外は消して渡す。</summary>
+    public List<string> AgentEnvAllow { get; set; } = [];
+
     public string EvidenceRoot { get; set; } = ".factory/evidence";
 
     public string WorkRoot { get; set; } = ".factory/work";

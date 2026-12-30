@@ -7,7 +7,28 @@ using System.Xml.Linq;
 namespace Factory;
 
 /// <summary>④検証：段（smoke / pr / nightly）ごとに決定論のチェックを順に回す。</summary>
-internal sealed record StepResult(string Id, string Title, bool Ok, double Seconds, string Summary, string Log);
+internal sealed record StepResult(string Id, string Title, bool Ok, double Seconds, string Summary, string Log)
+{
+    /// <summary>
+    /// AIに返すフィードバック。ログ全部ではなく「何が落ちたか」と「どう直すか」だけ。
+    /// 成功は静かに、失敗は具体的に（文脈を無駄に食わせない）。
+    /// </summary>
+    public string Feedback()
+    {
+        var keep = Id switch
+        {
+            "build" or "format" => Gate.Grep(Log, @"\berror\b", 20),
+            "banned" or "docs" => Gate.Grep(Log, ".", 20),
+            _ when Id.StartsWith("test", StringComparison.Ordinal) => Gate.Grep(Log, @"\[FAIL\]|Assert\.|Expected|Actual|Exception|Stack Trace|カバレッジ", 40),
+            _ => Gate.Grep(Log, @"\berror\b|fail", 20),
+        };
+        return $"{Title} で落ちました: {Summary}\n直し方: {Gate.FixHint(Id)}\n```\n{keep}\n```";
+    }
+
+    /// <summary>回路ブレーカー用の「失敗の指紋」。時刻やパスを消して、同じ失敗かどうかを比べられるようにする。</summary>
+    public string Signature() =>
+        Id + ":" + System.Text.RegularExpressions.Regex.Replace(Feedback(), @"[0-9]+(\.[0-9]+)?s|/[^\s:]+/|\[xUnit[^\]]*\]", "");
+}
 
 internal sealed record GateResult(string Stage, bool Ok, IReadOnlyList<StepResult> Steps)
 {
@@ -134,7 +155,8 @@ internal sealed class Gate(string root, FactoryConfig config, string evidenceDir
         var covOk = cov is not null && cov.Value.Line >= config.Coverage.MinLine && cov.Value.Branch >= config.Coverage.MinBranch;
         var covText = cov is null ? "カバレッジを読めません"
             : string.Create(CultureInfo.InvariantCulture, $"行 {cov.Value.Line:0.0}%（基準 {config.Coverage.MinLine}%）・分岐 {cov.Value.Branch:0.0}%（基準 {config.Coverage.MinBranch}%）");
-        return new StepResult($"test-{label}", $"テスト＋カバレッジ（{label}）", covOk, r.Duration.TotalSeconds, $"{text}、{covText}", r.Output);
+        return new StepResult($"test-{label}", $"テスト＋カバレッジ（{label}）", covOk, r.Duration.TotalSeconds, $"{text}、{covText}",
+            r.Output + $"\nカバレッジ: {covText}");
     }
 
     private static (double Line, double Branch)? ReadCoverage(string resultsDir)
@@ -151,6 +173,22 @@ internal sealed class Gate(string root, FactoryConfig config, string evidenceDir
         double Rate(string name) => double.Parse(cov.Attribute(name)!.Value, CultureInfo.InvariantCulture) * 100;
         return (Rate("line-rate"), Rate("branch-rate"));
     }
+
+    internal static string FixHint(string id) => id switch
+    {
+        "build" => "コンパイルエラーを直す。警告もエラー扱いなので警告の原因も直す（#pragma や抑制属性で消さない）。",
+        "format" => "作業場所で `dotnet format` を実行すると直る。",
+        "banned" => "各行の [ルール名] のあとに直し方が書いてある。そのとおり直す。",
+        "docs" => "AGENTS.md は目次。長くなった中身は docs/ や harness/ に移して、リンクだけ残す。",
+        "test-smoke" or "test-pr" or "test-all" => "落ちたテスト名・期待値（Expected）・実際の値（Actual）を見て実装を直す。テストは変更禁止。"
+            + "カバレッジ不足なら、チケットにない機能や通らない分岐を足していないか見直して、不要なコードを消す。",
+        "mutation" => "生き残ったミュータント＝テストが確かめていない振る舞い。人にテストの追加を頼む（AIはテストを変えない）。",
+        _ => "ログを見て直す。",
+    };
+
+    internal static string Grep(string text, string pattern, int max) =>
+        string.Join('\n', text.Split('\n').Select(l => l.TrimEnd()).Where(l => l.Length > 0 && Regex.IsMatch(l, pattern))
+            .Distinct().Take(max));
 
     private static List<string> Lines(string text, string pattern) =>
         text.Split('\n').Where(l => Regex.IsMatch(l, pattern)).Select(l => l.Trim()).Distinct().ToList();

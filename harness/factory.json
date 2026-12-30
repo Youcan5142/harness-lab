@@ -11,6 +11,7 @@
   "coverage": { "minLine": 85, "minBranch": 75 },
   "maxAttempts": 3,
   "agentTimeoutMinutes": 20,
+  "agentEnvAllow": ["COPILOT_GITHUB_TOKEN", "ANTHROPIC_API_KEY"],
   "agentCommand": "{factory} mock-agent",
   "evidenceRoot": ".factory/evidence",
   "workRoot": ".factory/work"

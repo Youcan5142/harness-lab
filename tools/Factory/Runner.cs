@@ -37,8 +37,21 @@ internal sealed class Runner(string root, FactoryConfig config)
         // ①入口：チケットに付いた受け入れテストを工場が入れて、コミットで固定する
         var baseCommit = PinAcceptanceTests(ticketDir, wt, ticketId);
 
+        // Red確認：作業前に受け入れテストが落ちることを確かめる。最初から通るテストは何も証明しない
+        var red = ConfirmRed(wt, ticketId);
+        Json.Write(Path.Combine(evidence, "red.json"), red);
+        Console.WriteLine($"  Red確認: {red.Message}");
+        if (!red.IsRed)
+        {
+            Console.WriteLine("✖ 受け入れテストが作業前から通っています。チケットかテストを人が見直してください。");
+            return 4;
+        }
+
         var attempts = new List<object>();
         string? feedback = null;
+        string? lastDiff = null;
+        string? lastFailure = null;
+        string? stopReason = null;
         var success = false;
         var agentCommand = agentOverride ?? config.AgentCommand;
         for (var n = 1; n <= config.MaxAttempts; n++)
@@ -55,27 +68,55 @@ internal sealed class Runner(string root, FactoryConfig config)
 
             var guard = Guard.Check(wt, baseCommit, config);
             Json.Write(Path.Combine(dir, "guard.json"), guard);
+
+            // 回路ブレーカー①：前回と差分がまったく同じ＝進んでいない。回しても同じ結果なので止める
+            var diff = Proc.GitOut(wt, "diff", "--cached", baseCommit);
+            if (diff == lastDiff)
+            {
+                stopReason = "no-progress";
+                Console.WriteLine("  ■ 回路ブレーカー: 前回から何も変わっていません。打ち切って人に返します。");
+                attempts.Add(new { attempt = n, ok = false, failedAt = "circuit-breaker", reason = "前回と同じ差分（進捗なし）" });
+                break;
+            }
+
+            lastDiff = diff;
+            string failure;
             if (!guard.Ok)
             {
                 Console.WriteLine($"  NG  見張り（guard）: 違反 {guard.Findings.Count} 件");
                 feedback = "見張り（guard）で止まりました:\n" + string.Join('\n', guard.Findings.Select(f => $"- {f.Path}: {f.Message}"));
+                failure = "guard:" + string.Join('|', guard.Findings.Select(f => f.Kind + f.Path));
                 attempts.Add(new { attempt = n, ok = false, failedAt = "guard", guard.Findings });
-                continue;
+            }
+            else
+            {
+                var gate = new Gate(wt, config, dir).Run("pr");
+                if (gate.Ok)
+                {
+                    Proc.GitOut(wt, "-c", $"user.name={GitName}", "-c", $"user.email={GitMail}", "commit", "-q", "-m",
+                        $"{ticketId}: {title}\n\nFactory-Run: {runId}\nFactory-Attempt: {n}");
+                    attempts.Add(new { attempt = n, ok = true });
+                    success = true;
+                    break;
+                }
+
+                var failed = gate.FirstFailure!;
+                feedback = failed.Feedback();
+                failure = failed.Signature();
+                attempts.Add(new { attempt = n, ok = false, failedAt = failed.Id, failed.Summary });
             }
 
-            var gate = new Gate(wt, config, dir).Run("pr");
-            if (gate.Ok)
+            File.WriteAllText(Path.Combine(dir, "feedback.md"), feedback);
+
+            // 回路ブレーカー②：同じ失敗が2回続いた＝同じところで詰まっている
+            if (failure == lastFailure)
             {
-                Proc.GitOut(wt, "-c", $"user.name={GitName}", "-c", $"user.email={GitMail}", "commit", "-q", "-m",
-                    $"{ticketId}: {title}\n\nFactory-Run: {runId}\nFactory-Attempt: {n}");
-                attempts.Add(new { attempt = n, ok = true });
-                success = true;
+                stopReason = "same-failure";
+                Console.WriteLine("  ■ 回路ブレーカー: 同じ失敗が2回続きました。打ち切って人に返します。");
                 break;
             }
 
-            var failed = gate.FirstFailure!;
-            feedback = $"検証（{failed.Title}）で落ちました: {failed.Summary}\n\n```\n{Tail(failed.Log, 60)}\n```";
-            attempts.Add(new { attempt = n, ok = false, failedAt = failed.Id, failed.Summary });
+            lastFailure = failure;
         }
 
         var head = Proc.GitOut(wt, "rev-parse", "HEAD");
@@ -85,6 +126,8 @@ internal sealed class Runner(string root, FactoryConfig config)
             title,
             runId,
             result = success ? "passed" : "gave-up",
+            stopReason,
+            red = red.Message,
             branch,
             baseCommit,
             head,
@@ -101,7 +144,13 @@ internal sealed class Runner(string root, FactoryConfig config)
             return 0;
         }
 
-        Console.WriteLine($"✖ {ticketId} は {config.MaxAttempts} 回で通りませんでした。人に差し戻します。証拠: {Path.GetRelativePath(root, evidence)}");
+        var why = stopReason switch
+        {
+            "no-progress" => "進捗がなくなった",
+            "same-failure" => "同じ失敗をくり返した",
+            _ => $"{config.MaxAttempts} 回で通らなかった",
+        };
+        Console.WriteLine($"✖ {ticketId} は {why}ので、人に差し戻します。証拠: {Path.GetRelativePath(root, evidence)}");
         return 2;
     }
 
@@ -132,6 +181,45 @@ internal sealed class Runner(string root, FactoryConfig config)
         return Proc.GitOut(wt, "rev-parse", "HEAD");
     }
 
+    private sealed record RedCheck(bool IsRed, string Message);
+
+    private RedCheck ConfirmRed(string wt, string ticketId)
+    {
+        var build = Proc.Run("dotnet", ["build", config.Solution, "-nologo", "-v", "q"], wt);
+        if (!build.Ok)
+        {
+            return new RedCheck(true, "受け入れテストがコンパイルできない（APIがまだない）＝Red");
+        }
+
+        var test = Proc.Run("dotnet", ["test", config.TestProject, "--no-build", "-nologo", "-v", "q", "--filter", $"Ticket={ticketId}"], wt);
+        return test.Ok
+            ? new RedCheck(false, "受け入れテストが作業前から全部通る＝何も確かめていない")
+            : new RedCheck(true, "受け入れテストが落ちる＝Red");
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex SecretName =
+        new("TOKEN|SECRET|PASSW|API_?KEY|CREDENTIAL|PRIVATE|SESSION|COOKIE", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>作業AIに渡す環境変数。秘密っぽいものは消す（許可リストにあるものだけ通す）。</summary>
+    private Dictionary<string, string?> AgentEnvironment(out List<string> stripped)
+    {
+        var env = new Dictionary<string, string?>();
+        stripped = [];
+        foreach (System.Collections.DictionaryEntry e in Environment.GetEnvironmentVariables())
+        {
+            var key = (string)e.Key;
+            if (SecretName.IsMatch(key) && !config.AgentEnvAllow.Contains(key))
+            {
+                stripped.Add(key);
+                continue;
+            }
+
+            env[key] = (string?)e.Value;
+        }
+
+        return env;
+    }
+
     private static string BuildPrompt(string ticketText, string? feedback, int attempt)
     {
         var sb = new StringBuilder();
@@ -156,14 +244,18 @@ internal sealed class Runner(string root, FactoryConfig config)
         var self = $"dotnet \"{typeof(Runner).Assembly.Location}\"";
         var command = commandTemplate.Replace("{factory}", self, StringComparison.Ordinal)
             .Replace("{prompt}", $"\"{promptFile}\"", StringComparison.Ordinal);
-        var env = new Dictionary<string, string?>
+        var env = AgentEnvironment(out var stripped);
+        env["FACTORY_REPO_ROOT"] = root;
+        env["FACTORY_TICKET"] = ticketId;
+        env["FACTORY_ATTEMPT"] = attempt.ToString(CultureInfo.InvariantCulture);
+        env["FACTORY_PROMPT_FILE"] = promptFile;
+        if (stripped.Count > 0)
         {
-            ["FACTORY_REPO_ROOT"] = root,
-            ["FACTORY_TICKET"] = ticketId,
-            ["FACTORY_ATTEMPT"] = attempt.ToString(CultureInfo.InvariantCulture),
-            ["FACTORY_PROMPT_FILE"] = promptFile,
-        };
-        return Proc.Shell(command, wt, TimeSpan.FromMinutes(config.AgentTimeoutMinutes), env, clearEnv: false);
+            Console.WriteLine($"  秘密っぽい環境変数 {stripped.Count} 個を外して作業AIを起動（名前は agent-env.json）");
+            Json.Write(Path.Combine(Path.GetDirectoryName(promptFile)!, "agent-env.json"), new { stripped });
+        }
+
+        return Proc.Shell(command, wt, TimeSpan.FromMinutes(config.AgentTimeoutMinutes), env, clearEnv: true);
     }
 
     private static string? FrontMatter(string text, string key)
@@ -181,9 +273,4 @@ internal sealed class Runner(string root, FactoryConfig config)
         return null;
     }
 
-    private static string Tail(string text, int lines)
-    {
-        var all = text.Split('\n');
-        return string.Join('\n', all.Skip(Math.Max(0, all.Length - lines)));
-    }
 }
