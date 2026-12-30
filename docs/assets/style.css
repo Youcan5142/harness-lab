@@ -1,0 +1,98 @@
+/* ソフトウェアファクトリーのサンプル：説明ページ共通のスタイル。スマホ（iPhone）を先に考えて、広い画面で広げる */
+:root {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --text: #1f2328;
+  --muted: #5d6470;
+  --border: #e3e0d8;
+  --accent: #2f6f5e;
+  --accent-soft: #e4f1ec;
+  --warn: #9a5b00;
+  --warn-soft: #fdf1dc;
+  --ng: #a8323a;
+  --ng-soft: #fbe6e7;
+  --code-bg: #f3f1ec;
+  --radius: 12px;
+  --l1: #3b6ea8; --l2: #6a55a8; --l3: #2f6f5e; --l4: #a8632f; --l5: #a8323a; --l6: #5d6470; --l7: #8a7a1f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --surface: #1d2024; --text: #e7e9ec; --muted: #a2a9b3; --border: #33373d;
+    --accent: #6fc2a8; --accent-soft: #1f3530; --warn: #e0a64a; --warn-soft: #3a2f1c;
+    --ng: #e78a90; --ng-soft: #3a2224; --code-bg: #24282d;
+    --l1: #7fa8dc; --l2: #a898e0; --l3: #6fc2a8; --l4: #e0a070; --l5: #e78a90; --l6: #a2a9b3; --l7: #d6c45c;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+}
+a { color: var(--accent); }
+header.site {
+  position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+}
+header.site .bar { max-width: 960px; margin: 0 auto; padding: 10px 16px 0; }
+header.site .brand { font-weight: 700; font-size: 15px; text-decoration: none; color: var(--text); }
+nav.pages { display: flex; gap: 4px; overflow-x: auto; padding: 8px 0 10px; scrollbar-width: none; }
+nav.pages::-webkit-scrollbar { display: none; }
+nav.pages a {
+  flex: none; padding: 6px 12px; border-radius: 999px; font-size: 14px; text-decoration: none;
+  color: var(--muted); border: 1px solid var(--border); background: var(--surface);
+}
+nav.pages a[aria-current="page"] { color: var(--surface); background: var(--accent); border-color: var(--accent); }
+main { max-width: 960px; margin: 0 auto; padding: 20px 16px 64px; }
+h1 { font-size: 26px; line-height: 1.35; margin: 8px 0 8px; }
+h2 { font-size: 20px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+h3 { font-size: 17px; margin: 24px 0 8px; }
+.lead { color: var(--muted); font-size: 17px; margin: 0 0 16px; }
+p, li { overflow-wrap: anywhere; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: var(--radius); overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 12px 0; }
+.grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .grid.two { grid-template-columns: 1fr 1fr; } .grid.three { grid-template-columns: repeat(3, 1fr); } }
+.note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 8px; margin: 14px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-soft); }
+.tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin-right: 4px; white-space: nowrap; }
+.tag.ok { color: var(--accent); border-color: var(--accent); }
+.tag.skip { color: var(--warn); border-color: var(--warn); }
+.tag.ng { color: var(--ng); border-color: var(--ng); }
+.table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+th { background: var(--code-bg); font-weight: 600; white-space: nowrap; }
+details { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin: 10px 0; }
+details > summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: "＋"; float: right; color: var(--muted); }
+details[open] > summary::after { content: "－"; }
+details > .body { padding: 0 16px 12px; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 16px 0; }
+@media (min-width: 720px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.stat .num { font-size: 24px; font-weight: 700; color: var(--accent); line-height: 1.2; }
+.stat .label { font-size: 13px; color: var(--muted); }
+/* 7層の流れ図 */
+.flow { list-style: none; padding: 0; margin: 16px 0; counter-reset: none; }
+.flow li { position: relative; margin: 0 0 26px; }
+.flow li:not(:last-child)::after { content: "↓"; position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); color: var(--muted); }
+.flow a.layer {
+  display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; text-decoration: none; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-left: 6px solid var(--c); border-radius: var(--radius); padding: 10px 14px;
+}
+.flow .no { font-size: 22px; font-weight: 700; color: var(--c); text-align: center; }
+.flow .name { font-weight: 700; }
+.flow .what { font-size: 14px; color: var(--muted); display: block; }
+.flow .files { font-size: 12.5px; display: block; margin-top: 2px; }
+.loop { text-align: center; font-size: 14px; color: var(--l7); margin-top: -8px; }
+.layer-head { border-left: 6px solid var(--c); padding-left: 12px; }
+footer.site { max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); }
+.kv { display: grid; grid-template-columns: 7.5em 1fr; gap: 4px 12px; margin: 8px 0; }
+.kv dt { color: var(--muted); font-size: 14px; }
+.kv dd { margin: 0; }

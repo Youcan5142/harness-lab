@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>ファイル地図｜ソフトウェアファクトリーのサンプル</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+<a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html" aria-current="page">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html">仕事に当てはめる</a></nav>
+</div></header>
+<main>
+
+<h1>ファイル地図</h1>
+<p class="lead">どのファイルが、どの層の部品か。番号は <a href="layers.html">7つの層</a> と同じです。</p>
+<div class="table-wrap"><table><tr><th>ファイル</th><th>層</th><th>役割</th></tr><tr><td><code>tickets/TEMPLATE.md</code></td><td>①</td><td>チケットの型（完了条件・やらないこと・リスク）</td></tr><tr><td><code>tickets/T-00x/ticket.md, acceptance/</code></td><td>①</td><td>デモ用のチケット4枚と受け入れテスト</td></tr><tr><td><code>.github/ISSUE_TEMPLATE/ticket.yml</code></td><td>①</td><td>GitHub Issue 版のチケットの型</td></tr><tr><td><code>AGENTS.md / CLAUDE.md</code></td><td>②</td><td>AI向けの目次（60行まで）</td></tr><tr><td><code>harness/principles.md</code></td><td>②</td><td>判断に迷ったときの順番</td></tr><tr><td><code>harness/goals.md</code></td><td>②</td><td>工場の目標と測り方</td></tr><tr><td><code>harness/factory.json</code></td><td>②③⑤</td><td>工場の設計図：保護する場所、AIが触ってよい場所、基準値、作業AIのコマンド</td></tr><tr><td><code>factory/internal/factory/runner.go</code></td><td>③</td><td>1チケットを流す本体（隔離・固定・Red確認・試行・回路ブレーカー）</td></tr><tr><td><code>harness/agents/README.md, _mock/</code></td><td>③</td><td>作業AIのつなぎ方と、台本どおりのモックAI</td></tr><tr><td><code>factory/internal/factory/gate.go, gotest.go, web.go</code></td><td>④</td><td>検証の段（smoke / pr / nightly）</td></tr><tr><td><code>factory/internal/factory/feedback.go</code></td><td>④</td><td>AIへの返し方（落ちた理由＋直し方）</td></tr><tr><td><code>harness/banned-patterns.json</code></td><td>④⑦</td><td>独自Lint（エラー文に直し方つき）</td></tr><tr><td><code>app/web/vite.config.ts, playwright.config.ts</code></td><td>④</td><td>Vitest のカバレッジ基準と、E2E の設定</td></tr><tr><td><code>harness/hooks/pre-commit</code></td><td>④</td><td>コミット前に smoke 段</td></tr><tr><td><code>.claude/settings.json</code></td><td>②④⑤</td><td>Claude Code のフック（保護ファイルを書く前に止める・終わる前に smoke）と禁止ルール</td></tr><tr><td><code>factory/internal/factory/guard.go</code></td><td>⑤</td><td>見張り：保護ファイル・テストの弱体化・リスクと承認数</td></tr><tr><td><code>harness/review-prompt.md</code></td><td>⑤</td><td>AIレビューの指示（CIはベースブランチから読む）</td></tr><tr><td><code>.github/workflows/factory.yml</code></td><td>④⑤</td><td>CI：smoke・pr・見張り・AIレビュー（任意）・nightly</td></tr><tr><td><code>.github/CODEOWNERS, PULL_REQUEST_TEMPLATE.md</code></td><td>⑤</td><td>人のレビュー必須の場所と、PRの型</td></tr><tr><td><code>factory/internal/factory/prbody.go</code></td><td>⑤⑥</td><td>証拠からPRの説明文を作る</td></tr><tr><td><code>.factory/evidence/</code></td><td>⑥</td><td>証拠フォルダと history.jsonl（git には入れない）</td></tr><tr><td><code>factory/internal/factory/lessons.go</code></td><td>⑦</td><td>履歴からくり返す失敗を数える</td></tr><tr><td><code>factory/internal/factory/sensors.go</code></td><td>⑦</td><td>センサーのテスト（わざと壊す）</td></tr><tr><td><code>harness/lessons.md, review-log.md</code></td><td>⑦</td><td>教訓の段階表と、レビューの記録</td></tr><tr><td><code>app/api/</code></td><td>—</td><td>サンプルアプリの API（Go）</td></tr><tr><td><code>app/web/</code></td><td>—</td><td>サンプルアプリの画面（React）</td></tr></table></div>
+<h2>工場ツールのコマンド</h2>
+<div class="table-wrap"><table>
+<tr><th>コマンド</th><th>すること</th></tr>
+<tr><td><code>run --ticket T-001</code></td><td>1チケットを工場に流す</td></tr>
+<tr><td><code>gate --stage smoke|pr|nightly</code></td><td>検証の段を回す</td></tr>
+<tr><td><code>guard --base origin/main --author ai|human</code></td><td>見張り（CI用）。人のPRは <code>--approved</code> で通す</td></tr>
+<tr><td><code>sensors</code></td><td>センサーのテスト</td></tr>
+<tr><td><code>lessons</code></td><td>くり返す失敗を数える</td></tr>
+<tr><td><code>install-hooks</code></td><td>git のコミット前フックを有効にする</td></tr>
+<tr><td><code>hook-protect</code> / <code>hook-stop</code></td><td>Claude Code のフック用</td></tr>
+</table></div>
+<h2>C#版</h2>
+<p>最初は C#（.NET 8）で組みました。ブランチ <code>csharp-v1</code> に残してあります。考え方は同じで、Go＋React版はそこでの改善点を引き継いでいます。</p>
+
+</main>
+<footer class="site">このページはリポジトリの中のファイルです（公開サイトではありません）。数字は 2026-12-30 にこのリポジトリで実際に回した結果。</footer>
+</body>
+</html>
