@@ -35,6 +35,7 @@ type RunRecord struct {
 	RunID      string    `json:"runId"`
 	Result     string    `json:"result"` // passed / gave-up / not-red
 	StopReason string    `json:"stopReason,omitempty"`
+	WorkerStop string    `json:"workerStop,omitempty"` // 作業役が止まったときに残した理由（人に聞きたいこと）
 	Red        string    `json:"red"`
 	Branch     string    `json:"branch"`
 	BaseCommit string    `json:"baseCommit"`
@@ -243,6 +244,18 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 		rec.Usage.Add(u)
 		fmt.Printf("  使用量: %s\n", u.String())
 
+		// 作業役が「止まって人に聞きたい」と言った（テストやチケットの食い違いなど）。次の試行には進まず、人に返す
+		if b, err := os.ReadFile(filepath.Join(dir, "stop.md")); err == nil && strings.TrimSpace(string(b)) != "" {
+			why := strings.TrimSpace(string(b))
+			rec.StopReason = "worker-stop"
+			rec.WorkerStop = why
+			rec.Tags = append(rec.Tags, "breaker:worker-stop")
+			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "worker-stop", Summary: why})
+			fmt.Printf("  ■ 作業役が止まりました: %s\n", firstLineOf(why))
+			dlog.Add(fmt.Sprintf("attempt-%d", n), "打ち切った（作業役が止まった）", "作業役がテストかチケットの食い違いなどを報告し、人の判断が要るから", fmt.Sprintf("attempt-%d/stop.md", n), "人に聞く")
+			break
+		}
+
 		guard, err := CheckGuard(wt, base, r.Config, "ai", t.Risk)
 		if err != nil {
 			return 1, err
@@ -353,10 +366,14 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 		return 0, nil
 	}
 	rec.Result = "gave-up"
-	r.claim.release("stopped")
+	if rec.StopReason == "worker-stop" {
+		r.claim.release("asked") // 人-回答待ち（flow に asked がなければ止まったまま）
+	} else {
+		r.claim.release("stopped")
+	}
 	r.recordState(rec)
 	r.finish(rec, evidence, started)
-	why := map[string]string{"no-progress": "進捗がなくなった", "same-failure": "同じ失敗をくり返した", "budget": "予算に届いた"}[rec.StopReason]
+	why := map[string]string{"no-progress": "進捗がなくなった", "same-failure": "同じ失敗をくり返した", "budget": "予算に届いた", "worker-stop": "作業役が人に聞きたいことを残して止まった"}[rec.StopReason]
 	if why == "" {
 		why = fmt.Sprintf("%d 回で通らなかった", r.Config.MaxAttempts)
 	}
@@ -471,7 +488,8 @@ func (r *Runner) agentEnv(t *Ticket, n int, prompt string) (env, stripped []stri
 func (r *Runner) runAgent(agent Agent, wt, prompt string, t *Ticket, n int, budgetLeft float64, usageFile string) Result {
 	self, _ := os.Executable()
 	env, stripped := r.agentEnv(t, n, prompt)
-	env = append(env, "FACTORY_USAGE_FILE="+usageFile, "FACTORY_ROLE=worker", "FACTORY_MODEL_SELECTED="+agent.Model)
+	env = append(env, "FACTORY_USAGE_FILE="+usageFile, "FACTORY_ROLE=worker", "FACTORY_MODEL_SELECTED="+agent.Model,
+		"FACTORY_STOP_FILE="+filepath.Join(filepath.Dir(prompt), "stop.md"))
 	if len(stripped) > 0 {
 		fmt.Printf("  秘密っぽい環境変数 %d 個を外して作業AIを起動（名前は agent-env.json）\n", len(stripped))
 		_ = writeJSON(filepath.Join(filepath.Dir(prompt), "agent-env.json"), map[string]any{"stripped": stripped})
@@ -492,12 +510,19 @@ func (r *Runner) runAgent(agent Agent, wt, prompt string, t *Ticket, n int, budg
 	return Shell(wt, timeout, env, cmd)
 }
 
+// firstLineOf は文の1行目。
+func firstLineOf(s string) string {
+	l, _, _ := strings.Cut(s, "\n")
+	return l
+}
+
 func buildPrompt(t *Ticket, feedback string, n int) string {
 	var b strings.Builder
 	b.WriteString("# 作業指示（工場が自動で作成）\n\n")
 	b.WriteString("まず AGENTS.md を読んでください。以下のチケットを実装します。\n")
 	b.WriteString("受け入れテストは固定済みです。テスト・ハーネスの設定・依存関係は変更せず、実装で通してください。\n")
-	b.WriteString("終わったら `./factory.sh gate --stage smoke` で自分で確かめてから終了してください。\n\n")
+	b.WriteString("終わったら `./factory.sh gate --stage smoke` で自分で確かめてから終了してください。\n")
+	b.WriteString("受け入れテストとチケットが食い違うなど、人に決めてもらわないと進めないときは、テストを直さずに、環境変数 FACTORY_STOP_FILE のファイルに理由を書いて終了してください（工場は次の試行に進まず、人に聞きます）。\n\n")
 	b.WriteString(t.Text)
 	if feedback != "" {
 		fmt.Fprintf(&b, "\n\n## 前回（試行 %d）の結果\n%s\n", n-1, feedback)

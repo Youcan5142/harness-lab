@@ -210,6 +210,9 @@
         "notRed": {
           "status": "To Do",
           "tag": "人-仕様待ち"
+        },
+        "asked": {
+          "tag": "人-回答待ち"
         }
       }
     },
@@ -233,6 +236,14 @@
       ],
       "note": "台本どおりのAI。AI代ゼロで流れを確かめる",
       "usage": "file"
+    },
+    "handoff": {
+      "args": [
+        "{factory}",
+        "handoff-agent"
+      ],
+      "note": "外にいる作業者（人や、別に動いているAIのセッション）に1回分の作業を渡して待つ。.factory/handoff/request.json に指示の場所を書き、done ファイルが置かれるまで待つ（agentTimeoutMinutes まで）。使用量は不明。せんちょうごっこ2の試運転で使った",
+      "usage": ""
     },
     "copilot": {
       "args": [
@@ -349,7 +360,8 @@
       "retag",
       "split"
     ],
-    "approvers": []
+    "approvers": [],
+    "_handoffの例": "管理役も外の作業者に渡すなら ./factory.sh manager report --agent \"{factory} handoff-manager\""
   },
   "recordingFor": [
     "app/web/src/**"

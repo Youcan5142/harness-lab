@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"harness-sample/factory/internal/factory"
 )
@@ -74,6 +75,9 @@ func run(args []string) int {
 	}
 	if args[0] == "mock-manager" {
 		return factory.MockManager()
+	}
+	if args[0] == "handoff-agent" || args[0] == "handoff-manager" {
+		return factory.HandoffAgent(2 * time.Second)
 	}
 	root, err := factory.Git(".", "rev-parse", "--show-toplevel")
 	if err != nil {

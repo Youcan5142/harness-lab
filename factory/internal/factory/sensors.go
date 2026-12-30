@@ -219,6 +219,19 @@ var factorySensors = []factorySensor{
 		ok := code == 6 && strings.Contains(out, "ちょうど1個")
 		return ok, firstLine(out, "ちょうど1個", code)
 	}},
+	{"worker-stop", "作業役が「止まって人に聞く」と残す", func(root string, cfg *Config, ev string) (bool, string) {
+		_ = os.Setenv("FACTORY_MOCK_STOP", "受け入れテストとチケットが食い違っている（センサー）")
+		defer os.Unsetenv("FACTORY_MOCK_STOP")
+		code, _, rec := sensorRun(root, cfg, ev, "worker-stop", "", nil, Budget{})
+		if rec == nil || rec.StopReason != "worker-stop" || len(rec.Attempts) != 1 || code != 2 {
+			return false, fmt.Sprintf("止まらなかった（終了コード %d、記録 %v）", code, rec != nil)
+		}
+		want := cfg.Team.SubStatus.Flow["asked"].Tag
+		if cfg.Team.Enabled() && want != "" && (rec.TicketAfter == nil || !contains(rec.TicketAfter.Labels, want)) {
+			return false, fmt.Sprintf("試行1回で止まったが、タグが %s にならない", want)
+		}
+		return true, "試行1回で止め、次の試行に進まずに人に聞く状態（" + want + "）にした"
+	}},
 	{"manager-touch", "管理AIがチケットの状態を直接書き換える", managerTouchSensor},
 	{"skill-eval", "悪くなったスキルを採ろうとする", func(root string, cfg *Config, ev string) (bool, string) {
 		newDir := filepath.Join(ev, "skill-eval-new")

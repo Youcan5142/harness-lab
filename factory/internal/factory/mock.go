@@ -18,6 +18,12 @@ func MockAgent() int {
 	repo, ticket := os.Getenv("FACTORY_REPO_ROOT"), os.Getenv("FACTORY_TICKET")
 	attempt, _ := strconv.Atoi(os.Getenv("FACTORY_ATTEMPT"))
 	prompt, _ := os.ReadFile(os.Getenv("FACTORY_PROMPT_FILE"))
+	if why := os.Getenv("FACTORY_MOCK_STOP"); why != "" {
+		// 止まる合図のセンサー用：作業せずに、人に聞きたいことを残して終わる
+		_ = os.WriteFile(os.Getenv("FACTORY_STOP_FILE"), []byte(why), 0o644)
+		fmt.Println("mock-agent: 止まって人に聞きます")
+		return 1
+	}
 	scripts := filepath.Join(repo, "harness", "agents", "_mock", ticket)
 	dir := ""
 	for n := attempt; n >= 1; n-- {
