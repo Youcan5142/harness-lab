@@ -104,6 +104,7 @@
 - **[コードレビューのボトルネックを両面から解消する](https://zenn.dev/atamaplus/articles/resolve-review-bottleneck)**（記事・atama plus（Zenn）、2026-05-12）— AIが自動承認するのはXS/Sの小さいPRだけ、自動マージは切ってある。確信度の高い指摘だけ出す
 - **[Claude Code GitHub ActionsでAIレビュー](https://zenn.dev/dely_jp/articles/aa9f6cd5e05a0d)**（記事・クラシル（Zenn）、2025-08-27）— 最初の1週間で83PR、1PR約0.31ドル。must/should/imo/nitのラベルで日本語指摘にして使えるようになった
 - **[Claude Code を安定運用するために「ハーネス」を育てる](https://zenn.dev/mita_hiro/articles/fc2ae0a318c019)**（記事・三谷浩康（Zenn）、2026-05-18）— pre-commitで読み取り専用のAIに仕様と実装が合っているか判定させ、BLOCK/WARN/OKを返す
+- **Grok Build で回すソフトウェア工場のスライド（Lauren Tan さんのものとされる投稿）**（URLなし）（記事）— スキルは短い判断だけ、決まりごとはコード・型・テストで。作る役2とレビュー役2を別のモデルに、取り込みは1列のマージキュー（最大3本、正確なコミットで検証、落ちたら二分探索）、スキルの書き換えは見分けのつかない A/B で比べる<br>真似したい点：スキルの書き換えを数字で採るか決める（skill-eval）、マージキューと二分探索（queue）<br>注意：ユーザーが貼った画像で読んだ。投稿者が本人かは未確認。7日で4,654コミット・エージェント67,223体・差し戻し1件などの数字は投稿者の主張で、確かめていない。「PRなしで main に直接」は採っていない
 - **[Claude Code：フックのガイド](https://code.claude.com/docs/en/hooks-guide)**（公式）— 保護したいファイルの編集を exit 2 で止める例。入力が読めなければ止める。このサンプルの hook-protect の元
 - **[GitHub Docs：Copilot coding agent](https://docs.github.com/copilot/concepts/coding-agent/about-copilot-coding-agent)**（公式）— Issue を任せると PR を作る Copilot の機能<br>⚠️ 要確認：今日開くと別の題名のページが出た（ページが移った可能性）
 - **[GitHub Docs：Copilot code review](https://docs.github.com/en/copilot/concepts/agents/code-review)**（公式）— Copilot のコードレビュー。既定では必須の承認に数えない

@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html" aria-current="page">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">管理役</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html" aria-current="page">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">管理役</a><a href="evolve.html">取り込みとスキル</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
 
@@ -41,6 +41,9 @@
 <h3 id="go-round7">Go＋React版 7周目：potetoさんのやり方（まとめポスト）と照らす</h3>
 <p>ユーザーが共有したのは、本人ではない第三者のまとめでした。PR の件数などの数字は本人側の主張で、確かめていません。リポジトリは読んで確かめました。</p>
 <ul><li><span class="tag ok">反映</span>E2E を手元で飛ばしていて、画面が本当に動くかの証拠がなかった → 操作の動画・トレース・画面写真を撮り、証拠と PR の説明から見られるように。画面を変えたのに録画がなければ落とす record の段（CI では PR ごと）</li><li><span class="tag ok">反映</span>直したバグの書き方がコードに残っていた（Atoi で読んで、あとから「+」を弾く）→ 前例を直し、同じ書き方を禁止パターンに。precedent は残りが0か所になるまでルールを足させない</li><li><span class="tag ok">反映</span>ほかの場所の書き方を写しても気づけなかった → 6行以上写したら「人が見るところ」に出す（止めはしない）</li><li><span class="tag ok">反映</span>注意をコメントで済ませる余地があった → AGENTS.md・スキル・作業役に「コメントより機械のルール」</li><li><span class="tag ok">反映</span>無人で回すときの決まりがなかった → 夜間モード：予算なしでは回さない・1チケット1PR・保護する場所は人の承認・録画なしと不安定なテストではマージしない（センサー5件）</li><li><span class="tag ok">反映</span>機能ごとの確かめ方がなかった → 機能の地図（harness/verify/README.md）</li><li><span class="tag skip">見送り</span>「CIがたまに落ちてもマージして」：不安定な理由が分からないままのマージは、壊れた原因を追えなくする。逆に、もう一度の検証で落ちたらマージしない</li><li><span class="tag skip">見送り</span>Bombadil の自動探索：まず決まった操作の録画から</li><li><span class="tag skip">見送り</span>画面つきの呼び出しボタン（make-bot-ui）：サンプルは CLI だけで足りる</li></ul>
+<h3 id="go-round8">Go＋React版 8周目：Grok Build のスライドと照らす</h3>
+<p>ユーザーが共有したスライド（Lauren Tan さんのものとされる投稿）。投稿者と数字は確かめていません。</p>
+<ul><li><span class="tag ok">反映</span>スキルを変えても、良くなったか分からなかった → 旧版と新版を見分けのつかない形で同じチケット集に流し、悪くなったら採らない（skill-eval）。抜いても変わらないスキルは削る候補（--ablate）</li><li><span class="tag ok">反映</span>main への取り込みが人の手作業だった → マージキュー。最大3本をまとめて正確なコミットで検証し、落ちたら二分探索で原因だけ差し戻す（queue）</li><li><span class="tag ok">反映</span>工場や CI を触る変更も、ほかとまとめて検証していた → それだけで検証（スライドの Core solo）</li><li><span class="tag ok">反映</span>Copilot CLI の使用量を「出ない」としていた → -s が統計を消していただけだった。-s を外し、JSONL から拾える分を拾い、--max-ai-credits を予算と一緒に使う</li><li><span class="tag skip">見送り</span>PR なしで main に直接：会社では PR と人の承認を残す</li><li><span class="tag skip">見送り</span>作る役2・レビュー役2を別モデルで：本物のAIを4体回す費用が要る</li><li><span class="tag skip">見送り</span>性能の関門（ABBA）と3つの OS：サンプルが小さく、CI は Linux だけ</li></ul>
 
 </main>
 <footer class="site">このページは docs/src/build.sh が工場を実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>

@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html" aria-current="page">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">管理役</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html" aria-current="page">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">管理役</a><a href="evolve.html">取り込みとスキル</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
 
@@ -40,34 +40,34 @@
 
 <h2>実際の結果</h2>
 <details open><summary>pr の段</summary><div class="body"><pre><code>▶ gate pr
-  OK  Goのビルド                            0.9s  エラーなし
+  OK  Goのビルド                            0.8s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（24 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
   OK  Goのテスト＋カバレッジ（pr）                  0.5s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  工場ツール自身のテスト                       0.8s  OK
-  OK  画面の型チェック（tsc）                     0.5s  エラーなし
+  OK  工場ツール自身のテスト                       6.1s  OK
+  OK  画面の型チェック（tsc）                     0.4s  エラーなし
   OK  画面の書式（Prettier）                   0.7s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.9s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
 ✔ gate pr 合格</code></pre></div></details>
 <details><summary>nightly の段</summary><div class="body"><pre><code>▶ gate nightly
-  OK  Goのビルド                            0.9s  エラーなし
+  OK  Goのビルド                            0.8s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（24 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
   OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  工場ツール自身のテスト                       0.2s  OK
-  OK  画面の型チェック（tsc）                     0.5s  エラーなし
-  OK  画面の書式（Prettier）                   0.7s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  工場ツール自身のテスト                       0.1s  OK
+  OK  画面の型チェック（tsc）                     0.4s  エラーなし
+  OK  画面の書式（Prettier）                   0.6s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  1.7s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
   OK  ファズテスト（ランダム入力）                   21.4s  2 個 × 10 秒、壊れる入力なし
-  OK  ミューテーションテスト（gremlins）             5.2s  有効率 97.4%（基準 90%）、生き残り 1
-  OK  画面のビルド（Vite）                      0.6s  dist に出力
-  --  E2E（Playwright）                   2.2s  この環境にブラウザがないので飛ばした（CIでは必須）
+  OK  ミューテーションテスト（gremlins）             3.6s  有効率 97.4%（基準 90%）、生き残り 1
+  OK  画面のビルド（Vite）                      1.2s  dist に出力
+  --  E2E（Playwright）                   2.1s  この環境にブラウザがないので飛ばした（CIでは必須）
 ✔ gate nightly 合格</code></pre>
 <div class="note warn">E2E は、この環境ではブラウザ（Chromium）のダウンロードが通らず飛ばしました。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
@@ -95,6 +95,8 @@
   鳴った   team-taken     作業中のチケットを別の実行が取る             → T-001 はまだ（もう）工場で動かせません：AI-作業中 が付いている。ほかの実行が作業中なので取れない
   鳴った   team-labels    サブステータスのタグを2個にする             → - サブステータスのタグが 2 個ある（AI-着手可、人-仕様待ち）。ちょうど1個にする
   鳴った   manager-touch  管理AIがチケットの状態を直接書き換える         → 書き換えを見つけて元に戻し、案をどれも使わなかった
+  鳴った   skill-eval     悪くなったスキルを採ろうとする              → 採らなかった：合格したチケット：1 → 0、見張りが見つけたズル：0 → 4
+  鳴った   queue-bisect   まとめた3本のうち1本が壊れている            → 壊れた1本だけ差し戻し、良い2本を取り込んだ（検証 5 回：検証で落ちた（禁止パターン（独自Lint）：違反 1 件））
   鳴った   copy           既存のコードを6行以上写す                → app/api/internal/ipplan/subnet.go:16 と同じ 6 行以上を写している、と人が見るところに出した
   鳴った   night-budget   夜間モードを予算の上限なしで回す             → 夜間モードは予算の上限なしでは回しません（harness/factory.json の budget か --max-cost）
   鳴った   night-onepr    前のブランチが残ったまま夜間に流す            → 1チケット1PR：T-001 のブランチ ai/alice/T-001 がもう残っています。前のPRを人が片づけてから流します
@@ -103,7 +105,7 @@
   鳴った   night-flaky    合格のあと、もう一度の検証で落ちる            → 合格でも「まだマージしない」：もう一度の検証で落ちた（不安定なテスト（センサー））。不安定なテストのままマージしない
   鳴った   manager-approve 承認のない案を反映させる                 → 承認なしでは0件、承認した1件だけを反映した
   鳴った   manager-hook   管理役がチケットを書く・反映のコマンドを使う       → 書き込みもコマンドも止めた（読むだけのコマンドは通す）
-✔ 30 件の壊し方をすべて検出しました</code></pre>
+✔ 32 件の壊し方をすべて検出しました</code></pre>
 <div class="note">作ってすぐ穴が見つかりました。最初は「落ちたら鳴った」と数えていましたが、テストの段が<strong>別の理由（証拠フォルダがない）で</strong>落ちていても鳴ったことになっていました。今は「狙った理由で落ちたか」まで確かめています。</div>
 
 <h2>カバレッジとミューテーション</h2>
