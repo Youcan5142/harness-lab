@@ -334,7 +334,7 @@ var (
 func tagsOf(s *Step) []string {
 	tags := []string{"gate:" + s.ID}
 	for _, d := range s.Details {
-		if m := ruleTag.FindStringSubmatch(d); m != nil {
+		if m := ruleTag.FindStringSubmatch(d); m != nil && s.ID == "banned" {
 			tags = append(tags, "rule:"+m[1])
 		}
 		if m := testTag.FindStringSubmatch(d); m != nil {
