@@ -74,6 +74,8 @@ type Runner struct {
 	Member string
 	// Mode は "night"（人が見ていない間に回す）か空。空なら FACTORY_MODE
 	Mode string
+	// BranchPrefix はブランチ名の頭（空なら "ai/"）。スキルの比べのように、ほかの実行とぶつけたくないときに変える
+	BranchPrefix string
 	// claim はチケットの状態の付け替え（チームで使うときだけ）
 	claim *claim
 }
@@ -151,10 +153,11 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 		return 1, err
 	}
 	runID := time.Now().Format("20060102-150405")
-	evRoot, workRoot, branch := Abs(r.Root, r.Config.EvidenceRoot), Abs(r.Root, r.Config.WorkRoot), "ai/"+id
+	prefix := firstNonEmpty(r.BranchPrefix, "ai/")
+	evRoot, workRoot, branch := Abs(r.Root, r.Config.EvidenceRoot), Abs(r.Root, r.Config.WorkRoot), prefix+id
 	if team.Enabled() {
 		// メンバーごとに分ける：作業場所・ブランチ・証拠
-		evRoot, workRoot, branch = filepath.Join(evRoot, member), filepath.Join(workRoot, member), "ai/"+member+"/"+id
+		evRoot, workRoot, branch = filepath.Join(evRoot, member), filepath.Join(workRoot, member), prefix+member+"/"+id
 	}
 	mode := firstNonEmpty(r.Mode, os.Getenv("FACTORY_MODE"))
 	if mode != "" && mode != "night" {

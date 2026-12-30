@@ -206,7 +206,7 @@ func runVariant(root string, cfg *Config, o SkillEvalOptions, label, kind, newDi
 		stdout := os.Stdout
 		devnull, _ := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
 		os.Stdout = devnull
-		_, runErr := (&Runner{Root: tree, Config: &c, Member: t.State.Assignee}).RunWith(id, o.Agent, c.Budget)
+		_, runErr := (&Runner{Root: tree, Config: &c, Member: t.State.Assignee, BranchPrefix: "eval-" + label + "/"}).RunWith(id, o.Agent, c.Budget)
 		os.Stdout = stdout
 		_ = devnull.Close()
 		if runErr != nil {
@@ -243,8 +243,8 @@ func runVariant(root string, cfg *Config, o SkillEvalOptions, label, kind, newDi
 		wt := filepath.Join(Abs(tree, c.WorkRoot), t.State.Assignee, id)
 		_, _ = Git(tree, "worktree", "remove", "--force", wt)
 		_, _ = Git(tree, "worktree", "remove", "--force", filepath.Join(Abs(tree, c.WorkRoot), id))
-		_, _ = Git(root, "branch", "-D", "ai/"+t.State.Assignee+"/"+id)
-		_, _ = Git(root, "branch", "-D", "ai/"+id)
+		_, _ = Git(root, "branch", "-D", "eval-"+label+"/"+t.State.Assignee+"/"+id)
+		_, _ = Git(root, "branch", "-D", "eval-"+label+"/"+id)
 	}
 	return sc, nil
 }
