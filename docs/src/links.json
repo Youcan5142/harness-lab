@@ -869,9 +869,18 @@
   "title": "poteto/verification-skill-example",
   "url": "https://github.com/poteto/verification-skill-example",
   "desc": "プロジェクト専用の「確かめ方スキル」と、機能ごとの短い地図の見本（架空のアプリ）",
-  "tip": "変えた機能の1ファイルだけ読ませ、利用者と同じ操作で確かめて証拠を残す",
+  "tip": "機能ごとの地図は「何がある・利用者はどう着く・どう動かす・何がよくウソをつくか」の4つ。変えた機能の1ファイルだけ読ませ、操作して証拠を残す",
   "caution": "ライセンスの表示がない",
   "meta": "★397"
+ },
+ {
+  "layer": "L45",
+  "kind": "repo",
+  "title": "antithesishq/bombadil",
+  "url": "https://github.com/antithesishq/bombadil",
+  "desc": "Web と端末の画面を、性質（プロパティ）を決めて自動で歩き回り、壊れ方を探すテスト",
+  "tip": "決まった手順の E2E では見つからない操作の組み合わせを探す役。このサンプルでは使っていない",
+  "meta": "★4.5k・MIT"
  },
  {
   "layer": "L3",
@@ -888,8 +897,8 @@
   "title": "poteto/brainmaxxing",
   "url": "https://github.com/poteto/brainmaxxing",
   "desc": "Claude Code 向けの持ち越しメモ。会話のあとに学びを書き、定期的に見直してスキルを直す",
-  "tip": "reflect（直されたら書く）→ meditate（見直して削る）の回し方",
-  "meta": "★682・MIT"
+  "tip": "reflect（直されたら書く）→ meditate（見直して削る）の回し方。原則「Encode Lessons in Structure」：くり返す注意は文書でなく Lint や仕組みにする",
+  "meta": "★693・MIT"
  },
  {
   "layer": "L12",
@@ -897,7 +906,8 @@
   "title": "poteto/how",
   "url": "https://github.com/poteto/how",
   "desc": "コードベースの仕組みを説明させるスキル。複雑な質問は2〜4の観点に分けて並行に調べる",
-  "meta": "★1.4k・MIT"
+  "meta": "★1.4k・MIT",
+  "tip": "見慣れないコードを変える前に、まず仕組みを説明させる（概要・用語・流れ・置き場所・落とし穴）"
  },
  {
   "layer": "overview",

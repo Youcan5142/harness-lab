@@ -14,6 +14,7 @@ tools: ["read", "search", "edit", "execute"]
 1. 受け入れテストを読む（固定済み。直さない）
 2. `app/api/internal/**` か `app/web/src/**`（テストファイルを除く）だけを変えて、テストを通す
 3. `./factory.sh gate --stage smoke` を回し、出力の要点を報告（PRならその説明）に貼る
+4. バグを直したら、同じ書き方がほかにないか `./factory.sh precedent --pattern '…'` で探し、見つかった場所を報告に書く（直すかどうかは人が決める）
 
 ## やらないこと
 - テスト・`tickets/`・`harness/`・`factory/`・`.github/`・`go.mod`・`package.json` の変更（フックと guard が止める）
@@ -24,3 +25,4 @@ tools: ["read", "search", "edit", "execute"]
 - 通ったか・落ちたか、と smoke の出力
 - 直せなかった点と、その理由（テストの食い違いなど）
 - 気づいたが直さなかったこと
+- 注意書きのコメントで済ませたくなった箇所（禁止パターンかテストにする案として書く）

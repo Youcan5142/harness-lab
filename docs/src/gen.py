@@ -255,7 +255,21 @@ page("stages.html", "検証の段", f"""
 <tr><td><strong>smoke</strong></td><td>コミット前のフック・AIが終わる前（Claude Code の Stop フック）・push</td><td>Goのビルド、go vet、禁止パターン、<code>TestSmoke</code> で始まるGoのテスト、画面の smoke テスト</td><td>約5秒</td></tr>
 <tr><td><strong>pr</strong></td><td>工場の毎回の試行・PR</td><td>smoke に加えて gofmt、AGENTS.md の長さとリンク、Goの全テスト＋カバレッジ（90%以上）、工場ツール自身のテスト、tsc、Prettier、Vitest＋カバレッジ（行85%・分岐75%以上）</td><td>約6秒</td></tr>
 <tr><td><strong>nightly</strong></td><td>毎日3時（CI）</td><td>pr に加えてファズ（各10秒）、ミューテーション（gremlins、有効率90%以上）、画面のビルド、E2E（Playwright）、センサーのテスト</td><td>約35秒（E2E抜き）</td></tr>
+<tr><td><strong>record</strong></td><td>PRごと（CI）・夜間モードの合格後</td><td>画面のビルド、E2E で操作して動画・トレース・画面写真を撮る、画面を変えたのに録画がなければ落とす</td><td>ブラウザが要る（この環境では撮れない）</td></tr>
 </table></div>
+<p>録画は証拠フォルダの <code>recordings/</code>（CI なら成果物「recordings」）に残ります。人はコードを1行ずつ読む代わりに、録画を見て「本当に押せるか・表示されるか」を判断します。変えた機能の確かめ方は <code>harness/verify/README.md</code>（機能の地図）。</p>
+
+<h2>夜間モード（人が見ていない間に回すとき）</h2>
+<p><code>./factory.sh run --ticket T-001 --member alice --mode night</code>。工場はマージしません。代わりに <code>run.json</code> の <code>merge.ready</code> と PR の説明文に「マージしてよいか」を書き、朝に人と自動化が見ます。値は <code>harness/factory.json</code> の <code>night</code>（案）。</p>
+<div class="table-wrap"><table>
+<tr><th>安全線</th><th>どう止めるか</th><th>確かめ方</th></tr>
+<tr><td>予算の上限なしでは回さない</td><td>始める前に止める</td><td>センサー night-budget</td></tr>
+<tr><td>1チケット1PR</td><td>前のブランチが残っていたら始めない</td><td>センサー night-onepr</td></tr>
+<tr><td>ログイン・決済・CI設定・工場のルールは人の承認</td><td>触ったら「まだマージしない」</td><td>センサー night-human</td></tr>
+<tr><td>録画のない画面の変更はマージしない</td><td>合格のあと record の段を回し、録画がなければ「まだマージしない」</td><td>センサー night-recording・recording</td></tr>
+<tr><td>不安定なテストのままマージしない</td><td>合格のあともう一度検証し、落ちたら「まだマージしない」</td><td>センサー night-flaky</td></tr>
+</table></div>
+<p>紹介のポストには「CIがたまに落ちてもマージして」という夜の指示がありましたが、採っていません。落ちる理由が分からないままマージすると、朝に何が壊れたのか追えないからです（<a href="knowhow.html#go-round7">7周目</a>）。</p>
 
 <h2>実際の結果</h2>
 <details open><summary>pr の段</summary><div class="body">{pre(F+"pr.txt")}</div></details>
@@ -280,6 +294,8 @@ page("stages.html", "検証の段", f"""
 rows = [
  ("tickets/TEMPLATE.md","①","チケットの型（完了条件・やらないこと・リスク）"),
  ("tickets/T-00x/ticket.md, acceptance/","①","デモ用のチケット4枚と受け入れテスト。T-005 は分け方の案を出してもらう親チケット"),
+ ("factory/internal/factory/record.go, precedent.go","④⑥","録画（record の段・録画のない画面の変更を落とす）、悪い前例を探して禁止パターンにする、写した書き方の見つけ方"),
+ ("harness/verify/README.md","④","機能の地図：変えた機能の確かめ方（何がある・どう着く・どう動かす・何がよくウソをつくか）"),
  ("factory/internal/factory/manager.go","⑥","管理役：割り振り・ぶつかり・詰まり・崩れ・日報の案、承認と反映、管理AIの書き換えの見張り"),
  (".claude/agents/manager.md, .github/agents/manager.agent.md","⑥","管理役の役割定義（案を出すだけ）"),
  (".github/ISSUE_TEMPLATE/ticket.yml","①","GitHub Issue 版のチケットの型"),
@@ -368,7 +384,13 @@ K = [
  ("pstack（Lauren Tan）", [
    ("https://github.com/cursor/plugins/tree/main/pstack","pstack（スキル・原則・手順集、MIT）","「ビルドが通った」は動いた証拠ではない。同じ失敗は構造→型→Lint→テスト→文書の順で強い場所に入れる。判断は1行ずつ証拠つきで残す","decisions.tsv、スキルの表（本物で確かめる・前提を疑う・強い場所から）、役割ごとのモデル"),
    ("https://aiengineerguide.com/til/all-code-is-slop-except-mine-by-lauren-tan/","講演「All Code Is Slop (Except Mine)」の紹介","直されたら、指示書に1行足すのでなく機械のチェックにする。できれば間違いを書けない作りにする。コードベースが一番大きなプロンプト","lessons.md の段、禁止パターン、受け入れテストの固定"),
-   ("https://github.com/poteto/verification-skill-example","poteto/verification-skill-example","機能ごとの短い地図で、AIが読む量を絞りつつ、利用者と同じ操作で確かめる","見送り：サンプルが小さいので E2E 1本。大きいアプリでは最初に作る"),
+   ("https://github.com/poteto/verification-skill-example","poteto/verification-skill-example","機能ごとの短い地図で、AIが読む量を絞りつつ、利用者と同じ操作で確かめる","harness/verify/README.md（機能の地図。何がある・どう着く・どう動かす・何がよくウソをつくか）"),
+ ]),
+ ("potetoさんのやり方（ユーザーが共有した第三者のまとめポスト）", [
+   ("https://github.com/poteto/noodle","poteto/noodle","コードを書かない管理役が割り振り、ほかの役が開発・検証・整理をする","管理役（manager）。案を出すだけで、反映は人の承認のあと"),
+   ("https://github.com/poteto/brainmaxxing","poteto/brainmaxxing","くり返す注意は文書でなく仕組みにする（Encode Lessons in Structure）。新しい形が決まったら古い呼び方を消す","「注意書きのコメントより機械のルール」、precedent（悪い前例を消してから禁止パターンに）"),
+   ("https://github.com/poteto/how","poteto/how","見慣れないコードを変える前に、まず仕組みを説明させる","作業役の報告とレビューの見方（大きい変更では先に説明を求めるのが案）"),
+   ("https://github.com/antithesishq/bombadil","antithesishq/bombadil","性質を決めて画面を自動で歩き回り、壊れ方を探す","見送り：まず決まった操作の録画から。大きいアプリで足す候補"),
  ]),
  ("全体像", [
    ("https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news002.html","@IT「ソフトウェアファクトリーとは結局何か」","キュー・作業環境・ループ・ゲートの4部品。ボトルネックは検証に移った","④を一番厚く作った"),
@@ -394,6 +416,12 @@ WHY = {
  "Qiita「Agent Harness 落とし穴」": "使ってもいない仕組みのルールは、文脈を食うだけで効かないから。複数のAIを並べる前に、1体で回るのを確かめる。",
  "@IT「ソフトウェアファクトリーとは結局何か」": "AIで書く速さが上がると、遅いのは「正しいか確かめる」ところになるから。だから検証の層を一番厚く作る。",
 }
+WHY.update({
+ "poteto/noodle": "役ごとに分けると、1つのAIが全部を抱えて文脈があふれるのを防げるから。管理役が自分で書き換えないのは、割り振りの外れを人が止められるようにするため。",
+ "poteto/brainmaxxing": "注意書きは読まれないことがあり、守るかどうかは読む側しだいだから。機械のルールなら、守る気がなくても止まる。",
+ "poteto/how": "仕組みを知らずに直すと、同じ穴を別の場所に開けやすいから。先に説明させると、思い込みを人が見つけられる。",
+ "antithesishq/bombadil": "決まった手順のテストは、書いた人が思いついた操作しか確かめないから。自動で歩き回ると、思いつかなかった組み合わせが見つかる。",
+})
 WHY.update({
  "pstack（スキル・原則・手順集、MIT）": "AIは「通った」と言いがちで、言葉だけでは人が確かめ直すことになるから。何をなぜしたかが証拠つきで並んでいれば、人は表を読むだけで信じてよいか決められる。",
  "講演「All Code Is Slop (Except Mine)」の紹介": "指示書の1行は、AIが読まなければ何も起きないから。機械のチェックは毎回必ず走り、AIは近くのコードを真似るので、悪い見本を消すことも同じくらい効く。",
@@ -430,6 +458,11 @@ page("knowhow.html", "ノウハウと改善", f"""
 {rnd([("反映","判断の記録がなかった → 工場が証拠フォルダに decisions.tsv（1行1判断、証拠はファイルへの指し示し）"),("反映","「通った」で終わりにしていた → スキルに「本物で確かめる」「同じ前提で2回落ちたら前提を疑う」「ルールは強い場所から」"),("反映","数字の扱いが軽かった → 決める基準を先に書く・ばらつきを見る（project-goals・empirical-research）"),("反映","レビュー役の指摘に根拠がなかった → 根拠を指せない心配は分けて書く"),("見送り","複数モデルの敵役レビュー（interrogate）：本物のAIを何体も回す費用が要る"),("見送り","指示書あり・なしの目隠し比較（no-prose）：本物のAIで回せるようになったら一番やりたい"),("見送り","機能地図つきの検証スキル：サンプルが小さい。大きいアプリでは最初に作る")])}
 <h3 id="go-round5">Go＋React版 5周目：お金と文脈を見る</h3>
 {rnd([("反映","AI代が分からなかった → チケットごとの使用量を記録し、PRの説明文に出す（取れないAIは「不明」）"),("反映","止める上限が試行回数だけだった → 1チケットの予算。届いたら次の試行をしない（センサーにも追加）"),("反映","モデルを選べなかった → 役割ごとのモデル指定"),("見送り","Copilot の使用量の取得：公式の説明に -p の使用量の出し方がない（未確認）")])}
+<h3 id="go-round6">Go＋React版 6周目：チームで分担する</h3>
+{rnd([("反映","1人で回す前提だった → 担当者・ステータス・サブステータスのタグ（1個・日本語）と、メンバーごとの作業場所・ブランチ・証拠・履歴"),("反映","同じチケットを2つの実行が取れた → 今の値を確かめてから書く。20本同時でも1本だけ勝つ"),("反映","管理は人の手作業だった → 案を出すだけの管理役。人が承認した案だけを反映"),("見送り","管理役の自動の反映：外れの少なさを記録で見てから段階的に（manager.html の表）"),("見送り","Jira 本体への接続：差し替え口（Tracker）だけ作った")])}
+<h3 id="go-round7">Go＋React版 7周目：potetoさんのやり方（まとめポスト）と照らす</h3>
+<p>ユーザーが共有したのは、本人ではない第三者のまとめでした。PR の件数などの数字は本人側の主張で、確かめていません。リポジトリは読んで確かめました。</p>
+{rnd([("反映","E2E を手元で飛ばしていて、画面が本当に動くかの証拠がなかった → 操作の動画・トレース・画面写真を撮り、証拠と PR の説明から見られるように。画面を変えたのに録画がなければ落とす record の段（CI では PR ごと）"),("反映","直したバグの書き方がコードに残っていた（Atoi で読んで、あとから「+」を弾く）→ 前例を直し、同じ書き方を禁止パターンに。precedent は残りが0か所になるまでルールを足させない"),("反映","ほかの場所の書き方を写しても気づけなかった → 6行以上写したら「人が見るところ」に出す（止めはしない）"),("反映","注意をコメントで済ませる余地があった → AGENTS.md・スキル・作業役に「コメントより機械のルール」"),("反映","無人で回すときの決まりがなかった → 夜間モード：予算なしでは回さない・1チケット1PR・保護する場所は人の承認・録画なしと不安定なテストではマージしない（センサー5件）"),("反映","機能ごとの確かめ方がなかった → 機能の地図（harness/verify/README.md）"),("見送り","「CIがたまに落ちてもマージして」：不安定な理由が分からないままのマージは、壊れた原因を追えなくする。逆に、もう一度の検証で落ちたらマージしない"),("見送り","Bombadil の自動探索：まず決まった操作の録画から"),("見送り","画面つきの呼び出しボタン（make-bot-ui）：サンプルは CLI だけで足りる")])}
 """)
 
 # ---------------- adapt

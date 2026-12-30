@@ -51,6 +51,31 @@ jobs:
         if: always()
         with: { name: evidence-pr, path: "${{ runner.temp }}/evidence" }
 
+  # 録画：画面を変えたPRは、E2E（Playwright）で操作した動画とトレースを撮る。録画のない画面の変更はここで落ちる。
+  # 撮った録画は Actions の成果物「recordings」に残るので、人はコードの代わりに録画を見て判断できる。
+  record:
+    if: github.event_name == 'pull_request'
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: app/web
+      - run: ./factory.sh gate --stage record --base "origin/${{ github.base_ref }}" --evidence "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: recordings, path: "${{ runner.temp }}/evidence/recordings", if-no-files-found: ignore }
+
   # 見張り：テスト・ルール・CI設定・依存関係の変更と、テストの弱体化を差分で探す。
   # AIのPR（工場の ai/ ブランチ、Copilot cloud agent の copilot/ ブランチ、作ったのがbot）は全ルール。
   # 人のPRは「human-reviewed」ラベルが付けば通す。
@@ -113,6 +138,4 @@ jobs:
         if: always()
         with:
           name: evidence-nightly
-          path: |
-            ${{ runner.temp }}/evidence
-            app/web/test-results
+          path: ${{ runner.temp }}/evidence # 録画は evidence/recordings/

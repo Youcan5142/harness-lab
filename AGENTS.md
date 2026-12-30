@@ -14,6 +14,7 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
    - チケットの状態（担当・ステータス・サブステータスのタグ）は工場と人が変える。AIは変えない（[docs/jira.html](docs/jira.html)）
 4. 1チケット＝1つの振る舞い。頼まれていない機能は足さない
 5. 整理（名前変更・移動）と振る舞いの変更は混ぜない。整理が要るなら先に別でやる
+6. バグを直したら、同じ書き方がほかにないか探す（`./factory.sh precedent --pattern '…'`）。見つけたら報告に書く
 
 ## 触っていい場所 / だめな場所
 - 触っていい：`app/api/internal/**`、`app/web/src/**`（テストファイルを除く）
@@ -24,11 +25,12 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 - Go：internal は画面に出力しない・プロセスを止めない。エラーは `fmt.Errorf` で返し、文に入力値を入れる
 - React：`any` を使わない。`console.log` を残さない。サーバーとの型は `src/api.ts` に集める
 - 決まりの正本は [harness/banned-patterns.json](harness/banned-patterns.json)（エラー文に直し方が書いてある）
+- 注意書きのコメントで済ませない。くり返す注意は禁止パターンかテストにする（[harness/lessons.md](harness/lessons.md)）
 
 ## コマンド
 - Go のテスト：`go test ./app/...`
 - 画面のテスト：`cd app/web && npx vitest run`
-- 検証の段：`./factory.sh gate --stage smoke|pr|nightly`
+- 検証の段：`./factory.sh gate --stage smoke|pr|nightly|record`（record は画面の操作を録画する。ブラウザが要る）
 
 ## 方針と目標
 - 判断に迷ったら [harness/principles.md](harness/principles.md)
