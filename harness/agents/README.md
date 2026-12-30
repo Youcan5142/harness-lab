@@ -43,7 +43,8 @@
 - 今工場が使う役割は `worker` だけ。`reviewer`・`summary` は CI のAIレビューなどから使うための置き場所
 - その場だけモデルを変えるなら環境変数 `FACTORY_MODEL`
 - 使用量と費用は `run.json` の `usage` と PR の説明文に出る。数字は道具が出す見積もりで、請求額とずれることがある
-- **Copilot CLI の使用量は不明：** 公式の説明では `-p` の出力に使用量が出ない。Copilot では予算で止まらないので、試行回数の上限と時間切れが歯止めになる（`stopWhenUnknown: true` にすると、不明なら1回目で止める）
+- **Copilot CLI の使用量：** `-p` は既定で終わりに統計を出す（`-s` を付けると消える。このサンプルは付けない）。`--output-format=json` の JSONL にトークンの項目があれば拾い、なければ「不明」（項目名は公式に未記載・未確認）
+- **Copilot CLI の上限：** `budget.maxAICreditsPerAttempt` に30以上を書くと `--max-ai-credits` を渡し、1回の試行の中で Copilot 自身が止まる。工場の予算（試行のあいだで止める）と一緒に使う。不明のまま止めたいときは `stopWhenUnknown: true`
 - 台本AI（`mock`）は擬似の使用量を出すので、予算で止まる流れを AI代ゼロで確かめられる（`./factory.sh run --ticket T-001 --member alice --max-cost 0.1`）
 
 ## Copilot と Claude Code で何が効くか

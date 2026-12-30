@@ -15,6 +15,7 @@ type Agent struct {
 	Model      string
 	ModelArgs  []string
 	BudgetArgs []string
+	CreditArgs []string
 	Usage      string
 }
 
@@ -32,7 +33,7 @@ func (c *Config) ResolveAgent(override string) (Agent, error) {
 		if len(p.Args) == 0 {
 			return Agent{}, fmt.Errorf("harness/factory.json の agents.%s に args がありません", name)
 		}
-		a := Agent{Label: name, Args: p.Args, Model: p.Models["worker"], ModelArgs: p.ModelArgs, BudgetArgs: p.BudgetArgs, Usage: p.Usage}
+		a := Agent{Label: name, Args: p.Args, Model: p.Models["worker"], ModelArgs: p.ModelArgs, BudgetArgs: p.BudgetArgs, CreditArgs: p.CreditArgs, Usage: p.Usage}
 		if m := os.Getenv("FACTORY_MODEL"); m != "" {
 			a.Model = m // その場だけ別のモデルで試したいとき
 		}
@@ -53,13 +54,16 @@ func (c *Config) ResolveAgent(override string) (Agent, error) {
 }
 
 // FullArgs は1回の試行の引数。モデルと残りの予算は、決まっているときだけ足す。
-func (a Agent) FullArgs(budgetLeft float64) []string {
+func (a Agent) FullArgs(budgetLeft float64, credits ...int) []string {
 	args := append([]string{}, a.Args...)
 	if a.Model != "" {
 		args = append(args, a.ModelArgs...)
 	}
 	if budgetLeft > 0 {
 		args = append(args, a.BudgetArgs...)
+	}
+	if len(credits) > 0 && credits[0] >= 30 { // Copilot CLI の AIクレジットの上限は30以上
+		args = append(args, a.CreditArgs...)
 	}
 	return args
 }

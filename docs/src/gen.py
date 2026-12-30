@@ -26,6 +26,7 @@ PAGES = [
     ("topics.html", "実践の4つの話題"),
     ("jira.html", "Jiraでの運用案"),
     ("manager.html", "管理役"),
+    ("evolve.html", "取り込みとスキル"),
     ("adapt.html", "ほかの道具に読み替える"),
     ("links.html", "参考リンク"),
 ]
@@ -122,6 +123,7 @@ page("index.html", "全体像", f"""
   <a class="card" href="knowhow.html"><strong>ノウハウと改善</strong><br>参考にした記事と、反映した点・見送った点</a>
   <a class="card" href="jira.html"><strong>Jiraでの運用案</strong><br>メンバーで分担・隔離、サブステータスのタグ（仮）</a>
   <a class="card" href="manager.html"><strong>管理役</strong><br>案はAI、決めるのは人。段階的に任せる</a>
+  <a class="card" href="evolve.html"><strong>取り込みとスキル</strong><br>マージキューと二分探索、スキルの A/B</a>
   <a class="card" href="topics.html"><strong>実践の4つの話題</strong><br>文脈とトークン・指示の乗っ取り・AI代・チームへの入れ方</a>
   <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket・C# などへの対応表</a>
   <a class="card" href="links.html"><strong>参考リンク</strong><br>記事・公式ドキュメント・リポジトリ約100本を層ごとに</a>
@@ -295,6 +297,7 @@ rows = [
  ("tickets/TEMPLATE.md","①","チケットの型（完了条件・やらないこと・リスク）"),
  ("tickets/T-00x/ticket.md, acceptance/","①","デモ用のチケット4枚と受け入れテスト。T-005 は分け方の案を出してもらう親チケット"),
  ("factory/internal/factory/record.go, precedent.go","④⑥","録画（record の段・録画のない画面の変更を落とす）、悪い前例を探して禁止パターンにする、写した書き方の見つけ方"),
+ ("factory/internal/factory/queue.go, skilleval.go","④⑥","マージキュー（まとめて正確なコミットで検証、落ちたら二分探索で原因だけ差し戻す）、スキルの見分けのつかない A/B と抜いた版との比べ"),
  ("harness/verify/README.md","④","機能の地図：変えた機能の確かめ方（何がある・どう着く・どう動かす・何がよくウソをつくか）"),
  ("factory/internal/factory/manager.go","⑥","管理役：割り振り・ぶつかり・詰まり・崩れ・日報の案、承認と反映、管理AIの書き換えの見張り"),
  (".claude/agents/manager.md, .github/agents/manager.agent.md","⑥","管理役の役割定義（案を出すだけ）"),
@@ -348,6 +351,9 @@ page("files.html", "ファイル地図", f"""
 <tr><td><code>gate --stage smoke|pr|nightly</code></td><td>検証の段を回す</td></tr>
 <tr><td><code>guard --base origin/main --author ai|human</code></td><td>見張り（CI用）。人のPRは <code>--approved</code> で通す</td></tr>
 <tr><td><code>sensors</code></td><td>センサーのテスト</td></tr>
+<tr><td><code>queue add|run</code></td><td>マージキュー：人が承認したブランチをまとめて検証し、原因だけ差し戻す</td></tr>
+<tr><td><code>skill-eval</code></td><td>スキルの旧版と新版を見分けのつかない形で比べる（<code>--ablate</code> で抜いた版と）</td></tr>
+<tr><td><code>precedent</code></td><td>悪い前例を探し、残りが0か所なら禁止パターンに足す</td></tr>
 <tr><td><code>lessons</code></td><td>くり返す失敗を数える</td></tr>
 <tr><td><code>install-hooks</code></td><td>git のコミット前フックを有効にする</td></tr>
 <tr><td><code>hook-protect</code> / <code>hook-stop</code></td><td>Claude Code のフック用</td></tr>
@@ -463,6 +469,9 @@ page("knowhow.html", "ノウハウと改善", f"""
 <h3 id="go-round7">Go＋React版 7周目：potetoさんのやり方（まとめポスト）と照らす</h3>
 <p>ユーザーが共有したのは、本人ではない第三者のまとめでした。PR の件数などの数字は本人側の主張で、確かめていません。リポジトリは読んで確かめました。</p>
 {rnd([("反映","E2E を手元で飛ばしていて、画面が本当に動くかの証拠がなかった → 操作の動画・トレース・画面写真を撮り、証拠と PR の説明から見られるように。画面を変えたのに録画がなければ落とす record の段（CI では PR ごと）"),("反映","直したバグの書き方がコードに残っていた（Atoi で読んで、あとから「+」を弾く）→ 前例を直し、同じ書き方を禁止パターンに。precedent は残りが0か所になるまでルールを足させない"),("反映","ほかの場所の書き方を写しても気づけなかった → 6行以上写したら「人が見るところ」に出す（止めはしない）"),("反映","注意をコメントで済ませる余地があった → AGENTS.md・スキル・作業役に「コメントより機械のルール」"),("反映","無人で回すときの決まりがなかった → 夜間モード：予算なしでは回さない・1チケット1PR・保護する場所は人の承認・録画なしと不安定なテストではマージしない（センサー5件）"),("反映","機能ごとの確かめ方がなかった → 機能の地図（harness/verify/README.md）"),("見送り","「CIがたまに落ちてもマージして」：不安定な理由が分からないままのマージは、壊れた原因を追えなくする。逆に、もう一度の検証で落ちたらマージしない"),("見送り","Bombadil の自動探索：まず決まった操作の録画から"),("見送り","画面つきの呼び出しボタン（make-bot-ui）：サンプルは CLI だけで足りる")])}
+<h3 id="go-round8">Go＋React版 8周目：Grok Build のスライドと照らす</h3>
+<p>ユーザーが共有したスライド（Lauren Tan さんのものとされる投稿）。投稿者と数字は確かめていません。</p>
+{rnd([("反映","スキルを変えても、良くなったか分からなかった → 旧版と新版を見分けのつかない形で同じチケット集に流し、悪くなったら採らない（skill-eval）。抜いても変わらないスキルは削る候補（--ablate）"),("反映","main への取り込みが人の手作業だった → マージキュー。最大3本をまとめて正確なコミットで検証し、落ちたら二分探索で原因だけ差し戻す（queue）"),("反映","工場や CI を触る変更も、ほかとまとめて検証していた → それだけで検証（スライドの Core solo）"),("反映","Copilot CLI の使用量を「出ない」としていた → -s が統計を消していただけだった。-s を外し、JSONL から拾える分を拾い、--max-ai-credits を予算と一緒に使う"),("見送り","PR なしで main に直接：会社では PR と人の承認を残す"),("見送り","作る役2・レビュー役2を別モデルで：本物のAIを4体回す費用が要る"),("見送り","性能の関門（ABBA）と3つの OS：サンプルが小さく、CI は Linux だけ")])}
 """)
 
 # ---------------- adapt
@@ -470,5 +479,6 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"adapt_part.py
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"topics_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"jira_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"manager_part.py"),encoding="utf-8").read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"evolve_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"links_part.py"),encoding="utf-8").read())
 print("ok")

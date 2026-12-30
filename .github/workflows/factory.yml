@@ -7,6 +7,7 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  merge_group: # GitHub のマージキューを使うとき、まとめたコミットでも同じ段を回す
   schedule:
     - cron: "0 18 * * *" # 毎日 03:00（日本時間）に夜間の段
   workflow_dispatch:
@@ -34,7 +35,7 @@ jobs:
       - run: ./factory.sh gate --stage smoke
 
   pr:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     needs: smoke
     runs-on: ubuntu-latest
     timeout-minutes: 20

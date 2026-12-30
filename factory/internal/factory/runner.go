@@ -479,8 +479,8 @@ func (r *Runner) runAgent(agent Agent, wt, prompt string, t *Ticket, n int, budg
 		if err != nil {
 			return Result{Code: -1, Output: err.Error()}
 		}
-		args := ExpandAgentArgs(agent.FullArgs(budgetLeft), self, prompt, string(text), filepath.Dir(prompt),
-			"{model}", agent.Model, "{budget_left}", fmt.Sprintf("%.4f", budgetLeft))
+		args := ExpandAgentArgs(agent.FullArgs(budgetLeft, r.Config.Budget.MaxAICredits), self, prompt, string(text), filepath.Dir(prompt),
+			"{model}", agent.Model, "{budget_left}", fmt.Sprintf("%.4f", budgetLeft), "{ai_credits}", strconv.Itoa(r.Config.Budget.MaxAICredits))
 		return Run(wt, timeout, env, args[0], args[1:]...)
 	}
 	cmd := strings.ReplaceAll(agent.Command, "{factory}", `"`+self+`"`)

@@ -45,6 +45,14 @@ rm -rf .factory/manager
   FACTORY_MOCK_MANAGER=naughty ./factory.sh manager report 2>&1 | tail -1 || true
 } > "$out/manager.txt"
 unset FACTORY_TRACKER_DIR
+# スキルの比べ方：わざと悪くしたスキル（台本AIにズルをさせる印）を、今のスキルと比べる
+worse="$out/worse-skills"
+cp -r .claude/skills "$worse"
+printf '\n<!-- mock-skill-effect: weaken-tests -->\n' >> "$worse/design-principles/SKILL.md"
+{
+  echo '$ ./factory.sh skill-eval --tickets T-004 --new <わざと悪くしたスキル>'
+  ./factory.sh skill-eval --tickets T-004 --new "$worse" 2>&1 || true
+} > "$out/skill-eval.txt"
 ./factory.sh sensors > "$out/sensors.txt" 2>&1
 ./factory.sh lessons > "$out/lessons.txt" 2>&1
 ./factory.sh gate --stage nightly > "$out/nightly.txt" 2>&1

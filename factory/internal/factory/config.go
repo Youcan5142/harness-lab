@@ -96,6 +96,8 @@ type AgentPreset struct {
 	ModelArgs []string `json:"modelArgs"`
 	// BudgetArgs は残りの予算を道具自身の上限として渡す引数（{budget_left}）。予算がなければ付けない
 	BudgetArgs []string `json:"budgetArgs"`
+	// CreditArgs は AIクレジットの上限を渡す引数（{ai_credits}。Copilot CLI の --max-ai-credits）
+	CreditArgs []string `json:"creditArgs"`
 	// Usage は使用量の読み方：claude-json / file / 空（不明）
 	Usage string `json:"usage"`
 	Note  string `json:"note"`

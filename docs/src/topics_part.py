@@ -94,21 +94,30 @@ page("cost.html", "AI代を管理する", f"""
 <div class="table-wrap"><table>
 <tr><th>しくみ</th><th>場所</th><th>Claude Code</th><th>Copilot CLI</th></tr>
 <tr><td>役割ごとのモデル</td><td><code>agents.*.models</code></td><td><code>--model sonnet</code> など</td><td><code>--model</code>（空なら既定）</td></tr>
-<tr><td>使用量の記録</td><td><code>run.json</code> の <code>usage</code>、PRの説明文</td><td><code>--output-format json</code> の費用とトークン（見積もり）</td><td><span class="tag skip">不明</span> 出し方が公式にない</td></tr>
-<tr><td>1チケットの予算で止める</td><td><code>budget</code>、<code>run --max-cost</code></td><td>止める。残りを <code>--max-budget-usd</code> でも渡す</td><td>使用量が不明なので止まらない。試行回数と時間切れが歯止め</td></tr>
+<tr><td>使用量の記録</td><td><code>run.json</code> の <code>usage</code>、PRの説明文</td><td><code>--output-format json</code> の費用とトークン（見積もり）</td><td><code>-s</code> を付けなければ終わりに統計が出る（agent.log に残る）。<code>--output-format=json</code> の JSONL にトークンの項目があれば拾う。項目名は公式に書かれていないので、なければ「不明」</td></tr>
+<tr><td>1チケットの予算で止める</td><td><code>budget</code>、<code>run --max-cost</code></td><td>止める。残りを <code>--max-budget-usd</code> でも渡す</td><td><code>--max-ai-credits</code>（30以上）で1回の試行の中で Copilot 自身が止まる（<code>budget.maxAICreditsPerAttempt</code>）。工場の予算は使用量が読めたときだけ効く</td></tr>
 <tr><td>暴走を止める</td><td>試行回数・回路ブレーカー</td><td colspan="2">どちらでも効く</td></tr>
 </table></div>
 <p>台本AIは擬似の使用量を出すので、予算で止まる流れを AI代ゼロで確かめられます（<code>./factory.sh run --ticket T-001 --member alice --max-cost 0.1</code>）。センサーのテストでも、予算をほぼゼロにすると1回目で止まることを毎回確かめています。</p>
+<h2>Copilot CLI の使用量を見る3つの場所</h2>
+<ul>
+  <li><strong>1回ごと：</strong> <code>-p</code> は既定で終わりに統計（stats）を出し、<code>-s</code>（<code>--silent</code>）がそれを消す。以前のこのサンプルは <code>-s</code> を付けていたので消えていた。今は付けていない。<span class="tag skip">未確認</span> 統計にどの項目が出るかは公式に書かれていない</li>
+  <li><strong>1回の上限：</strong> <code>--max-ai-credits 数</code>（無人のとき）か <code>/limits set max-ai-credits 数</code>（対話のとき）。30以上。上限に届くと止まり、90%を超えると次は道具を使わない最後の返事になる。少し超えることがある（柔らかい上限）</li>
+  <li><strong>月ごと・人ごと：</strong> 自分の分は GitHub の Copilot の設定の「Usage」（個人のプランは課金の「AI usage」）。組織は Copilot の usage metrics（IDE・Copilot CLI などをまとめた利用状況。API と NDJSON の書き出しあり、2日ほど遅れる）。<span class="tag skip">未確認</span> 人ごとに CLI の分をどこまで分けて見られるかは公式の説明にない</li>
+</ul>
 <h2>数字の読み方</h2>
 <ul>
   <li><strong>1回あたりでなく、マージされた1件あたりで見る：</strong> 差し戻しや打ち切りの費用も含めないと、安く見える</li>
   <li><strong>見積もりと請求はずれる：</strong> Claude Code の費用は手元の見積もりで、請求額と違うことがある（公式の説明）</li>
   <li><strong>使い道を見る：</strong> Lauren Tan は、トークンの多くが「確かめる」ことに使われていると話している。検証に払うのは無駄ではない</li>
 </ul>
-<div class="note warn"><span class="tag skip">未確認</span> 本物のAIで回していないので、1チケットいくらかかるかの実績はありません。Copilot の課金（プレミアムリクエスト）がこの使い方でどう数えられるかも確かめていません。</div>
+<div class="note warn"><span class="tag skip">未確認</span> 本物のAIで回していないので、1チケットいくらかかるかの実績はありません。Copilot の課金（AIクレジット）がこの使い方でどう数えられるか、統計や JSONL にどの項目が出るかも、本物の CLI を回していないので確かめていません。</div>
 {srcs([("https://code.claude.com/docs/en/cli-reference","Claude Code「CLI reference」","--model、--max-budget-usd（見積もりで止める）、--output-format"),
        ("https://code.claude.com/docs/en/headless","Claude Code「Run Claude Code programmatically」","JSON 出力に費用（total_cost_usd）。見積もりで請求とずれることがある"),
-       ("https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference","GitHub Docs：Copilot CLI programmatic reference","-p・--model・--output-format。使用量の項目はない"),
+       ("https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference","GitHub Docs：Copilot CLI programmatic reference","-p は既定で統計を出し、-s で消える。--output-format=json は JSONL。使用量の項目名は書かれていない"),
+       ("https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/set-session-limit","GitHub Docs：Copilot CLI の AIクレジットの上限","--max-ai-credits（30以上）、/limits set。90%を超えると道具なしの最後の返事"),
+       ("https://docs.github.com/en/copilot/how-tos/manage-and-track-spending/monitor-ai-usage","GitHub Docs：AIクレジットの使用量を見る","Copilot の設定の Usage、個人は課金の AI usage"),
+       ("https://docs.github.com/en/copilot/concepts/billing-and-usage/copilot-usage-metrics/copilot-metrics","GitHub Docs：Copilot usage metrics","IDE と Copilot CLI などの利用をまとめる。API と NDJSON、2日ほど遅れる"),
        ("https://github.com/cursor/plugins/tree/main/pstack","pstack「setup-pstack」","役割ごとにモデルと考える深さを決める"),
        ("https://github.com/frankbria/ralph-claude-code","frankbria/ralph-claude-code","進まない・同じ失敗で止めるブレーカーと回数制限"),
        ("https://www.teamday.ai/ai/lauren-tan-spacexsi-grok-bot-11000-agent-prs-lint-rules","講演の紹介（Teamday）","トークンの多くは検証に使われている")])}

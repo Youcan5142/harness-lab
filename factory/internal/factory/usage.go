@@ -86,6 +86,31 @@ func ReadUsage(how, output, usageFile string) Usage {
 			}
 		}
 		return Usage{Note: "Claude Code の JSON 出力から読めなかった"}
+	case "jsonl":
+		// Copilot CLI の --output-format=json（JSONL）。使用量の項目名は公式の説明にないので、
+		// どこかに inputTokens / outputTokens（か input_tokens / output_tokens）があれば足し、なければ「不明」
+		var in, out int64
+		found := false
+		for _, l := range strings.Split(output, "\n") {
+			var v any
+			if json.Unmarshal([]byte(strings.TrimSpace(l)), &v) != nil {
+				continue
+			}
+			walkJSON(v, func(k string, n float64) {
+				switch strings.ToLower(strings.ReplaceAll(k, "_", "")) {
+				case "inputtokens":
+					in += int64(n)
+					found = true
+				case "outputtokens":
+					out += int64(n)
+					found = true
+				}
+			})
+		}
+		if !found {
+			return Usage{Note: "Copilot CLI の出力に使用量の項目が見つからなかった（項目名は公式に未記載）。終わりの統計は agent.log に残る"}
+		}
+		return Usage{Known: true, Source: how, InputTokens: in, OutputTokens: out, Note: "費用はAIクレジットで数えるため、金額は不明"}
 	case "file":
 		b, err := os.ReadFile(usageFile)
 		if err != nil {
@@ -114,6 +139,9 @@ type Budget struct {
 	MaxCostUSD      float64 `json:"maxCostUSDPerTicket"`
 	MaxTokens       int64   `json:"maxTokensPerTicket"`
 	StopWhenUnknown bool    `json:"stopWhenUnknown"`
+	// MaxAICredits は Copilot CLI に渡す AIクレジットの上限（--max-ai-credits、30以上。0なら渡さない）。
+	// 工場の予算（費用・トークン）は試行のあいだで止め、こちらは1回の試行の中で Copilot 自身が止める
+	MaxAICredits int `json:"maxAICreditsPerAttempt"`
 }
 
 // Over は合計が予算を超えたかと、その理由。
@@ -143,4 +171,22 @@ func (b Budget) Left(total Usage) float64 {
 		used = *total.CostUSD
 	}
 	return b.MaxCostUSD - used
+}
+
+// walkJSON は JSON の数値の項目を全部たどる。
+func walkJSON(v any, f func(key string, n float64)) {
+	switch x := v.(type) {
+	case map[string]any:
+		for k, c := range x {
+			if n, ok := c.(float64); ok {
+				f(k, n)
+			} else {
+				walkJSON(c, f)
+			}
+		}
+	case []any:
+		for _, c := range x {
+			walkJSON(c, f)
+		}
+	}
 }

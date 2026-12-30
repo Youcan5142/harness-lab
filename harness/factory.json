@@ -42,7 +42,9 @@
   "budget": {
     "maxCostUSDPerTicket": 2.0,
     "maxTokensPerTicket": 3000000,
-    "stopWhenUnknown": false
+    "stopWhenUnknown": false,
+    "maxAICreditsPerAttempt": 0,
+    "_maxAICreditsPerAttemptの説明": "Copilot CLI の AIクレジットの上限（1回の試行ごと、30以上）。0なら渡さない。工場の予算と一緒に使う"
   },
   "team": {
     "_説明": "チーム開発の設定。サブステータスのタグ名・対応表・遷移はすべて仮の値。名前が決まったらここだけ差し替える",
@@ -247,10 +249,10 @@
         "--deny-tool=shell(npm install)",
         "--deny-tool=shell(go get)",
         "--no-ask-user",
-        "-s",
+        "--output-format=json",
         "--share={evidence}/transcript.md"
       ],
-      "note": "GitHub Copilot CLI。models は空ならツールの既定。使用量は -p の出力に出ないので「不明」。使う前に copilot --help でフラグを確かめる",
+      "note": "GitHub Copilot CLI。-s（統計を消す）は付けない：終わりの統計が agent.log に残る。--output-format=json の JSONL に使用量の項目があれば拾い、なければ「不明」（項目名は公式に未記載）。budget.maxAICreditsPerAttempt（30以上）を書くと --max-ai-credits で1回の試行の中でも止まる。使う前に copilot --help でフラグを確かめる",
       "models": {
         "worker": "",
         "reviewer": "",
@@ -260,7 +262,11 @@
         "--model",
         "{model}"
       ],
-      "usage": ""
+      "usage": "jsonl",
+      "creditArgs": [
+        "--max-ai-credits",
+        "{ai_credits}"
+      ]
     },
     "claude": {
       "args": [

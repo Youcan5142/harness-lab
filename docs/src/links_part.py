@@ -21,7 +21,7 @@ def link_li(x):
     if x.get("note"):
         moved = x["note"].endswith("から移った")
         extra += f'<br><span class="tag {"ok" if moved else "skip"}">{"移転" if moved else "要確認"}</span>{e(x["note"])}'
-    return (f'<li><span class="tag kind">{KIND[x["kind"]]}</span><a href="{e(x["url"])}">{e(x["title"])}</a> {m}'
+    return (f'<li><span class="tag kind">{KIND[x["kind"]]}</span>{(f'<a href="{e(x["url"])}">{e(x["title"])}</a>' if x["url"] else f'<strong>{e(x["title"])}</strong>（URLなし）')} {m}'
             f'<br>{e(x["desc"])}{extra}</li>')
 firsts = sorted([x for x in LINKS if x.get("first")], key=lambda x: x["first"])
 body = ['<h1>参考リンク</h1>',
@@ -40,7 +40,8 @@ page("links.html", "参考リンク", "\n".join(body))
 # REFERENCES.md (written next to docs/)
 def md_line(x):
     meta = [v for v in (x.get("who"), x.get("meta"), "このサンプルで使用" if x.get("used") else None) if v]
-    s = f'- **[{x["title"]}]({x["url"]})**（{KIND[x["kind"]]}{"・" + "・".join(meta) if meta else ""}）— {x["desc"]}'
+    head = f'**[{x["title"]}]({x["url"]})**' if x["url"] else f'**{x["title"]}**（URLなし）'
+    s = f'- {head}（{KIND[x["kind"]]}{"・" + "・".join(meta) if meta else ""}）— {x["desc"]}'
     if x.get("tip"): s += f'<br>真似したい点：{x["tip"]}'
     if x.get("caution"): s += f'<br>注意：{x["caution"]}'
     if x.get("note"): s += (f'<br>↪️ {x["note"]}' if x["note"].endswith("から移った") else f'<br>⚠️ 要確認：{x["note"]}')

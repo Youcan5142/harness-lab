@@ -65,3 +65,24 @@ func TestBudget(t *testing.T) {
 		t.Fatal("上限なしなら負の値")
 	}
 }
+
+func TestReadUsageJSONL(t *testing.T) {
+	out := "{\"type\":\"assistant.message\",\"data\":{\"content\":\"done\"}}\n{\"type\":\"result\",\"usage\":{\"input_tokens\":1200,\"output_tokens\":300}}\n"
+	u := ReadUsage("jsonl", out, "")
+	if !u.Known || u.InputTokens != 1200 || u.OutputTokens != 300 || u.CostUSD != nil {
+		t.Fatalf("%+v", u)
+	}
+	if u := ReadUsage("jsonl", "{\"type\":\"assistant.message\"}\nplain text\n", ""); u.Known {
+		t.Fatalf("項目がなければ不明: %+v", u)
+	}
+}
+
+func TestCreditArgsOnlyFrom30(t *testing.T) {
+	a := Agent{Args: []string{"copilot"}, CreditArgs: []string{"--max-ai-credits", "{ai_credits}"}}
+	if got := a.FullArgs(0, 29); len(got) != 1 {
+		t.Fatalf("30未満は渡さない: %v", got)
+	}
+	if got := ExpandAgentArgs(a.FullArgs(0, 30), "", "", "", "", "{ai_credits}", "30"); len(got) != 3 || got[2] != "30" {
+		t.Fatalf("%v", got)
+	}
+}

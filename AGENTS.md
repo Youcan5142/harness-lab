@@ -40,3 +40,4 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 - スキル：[判断ルール](.claude/skills/design-principles/SKILL.md)・[目標と測り方](.claude/skills/project-goals/SKILL.md)・[小さく試す手順](.claude/skills/empirical-research/SKILL.md)
 - 役割：[作業役](.claude/agents/worker.md)・[レビュー役](.claude/agents/reviewer.md)・[管理役](.claude/agents/manager.md)（案を出すだけ。反映は人の承認のあと）（Copilot 用は [.github/agents](.github/agents/worker.agent.md) に同じ本文。ずれると検証で落ちる）
 - これらはお願い。守らせたいことはテスト・guard・フックの側にある
+- スキルは短い判断だけ。書き換えたら `./factory.sh skill-eval` で旧版と比べ、悪くなったら採らない（人が決める）
