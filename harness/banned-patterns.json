@@ -2,39 +2,59 @@
   {
     "id": "go-no-print-in-internal",
     "pattern": "\\bfmt\\.Print|\\bprintln\\(",
-    "files": ["app/api/internal/**/*.go"],
-    "except": ["**/*_test.go"],
+    "files": [
+      "app/api/internal/**/*.go"
+    ],
+    "except": [
+      "**/*_test.go"
+    ],
     "message": "internal のパッケージは画面に出力しない。結果は戻り値か error で返す。ログが必要なら cmd 側で log/slog を使う。",
     "origin": "最初から入れたルール"
   },
   {
     "id": "go-no-log-fatal-in-internal",
     "pattern": "\\blog\\.Fatal|\\bos\\.Exit\\(",
-    "files": ["app/api/internal/**/*.go"],
-    "except": ["**/*_test.go"],
+    "files": [
+      "app/api/internal/**/*.go"
+    ],
+    "except": [
+      "**/*_test.go"
+    ],
     "message": "internal のパッケージでプロセスを止めない。error を返して、止めるかどうかは main で決める。",
     "origin": "最初から入れたルール"
   },
   {
     "id": "go-no-sleep",
     "pattern": "\\btime\\.Sleep\\(",
-    "files": ["app/**/*.go"],
-    "except": ["**/*_test.go"],
+    "files": [
+      "app/**/*.go"
+    ],
+    "except": [
+      "**/*_test.go"
+    ],
     "message": "time.Sleep で待たない。待つなら context と select、テストならチャネルで合図する。",
     "origin": "最初から入れたルール"
   },
   {
     "id": "web-no-console",
     "pattern": "\\bconsole\\.(log|debug|info)\\(",
-    "files": ["app/web/src/**/*.ts", "app/web/src/**/*.tsx"],
-    "except": ["**/*.test.*"],
+    "files": [
+      "app/web/src/**/*.ts",
+      "app/web/src/**/*.tsx"
+    ],
+    "except": [
+      "**/*.test.*"
+    ],
     "message": "画面のコードに console.log を残さない。利用者に見せたい内容は画面に出し、調べ物が終わったら消す。",
     "origin": "最初から入れたルール"
   },
   {
     "id": "web-no-any",
     "pattern": ":\\s*any\\b|\\bas any\\b|<any>",
-    "files": ["app/web/src/**/*.ts", "app/web/src/**/*.tsx"],
+    "files": [
+      "app/web/src/**/*.ts",
+      "app/web/src/**/*.tsx"
+    ],
     "except": [],
     "message": "any で型チェックを黙らせない。unknown で受けて中身を確かめるか、正しい型を書く。",
     "origin": "最初から入れたルール"
@@ -42,9 +62,21 @@
   {
     "id": "web-no-inner-html",
     "pattern": "dangerouslySetInnerHTML",
-    "files": ["app/web/src/**/*.tsx"],
+    "files": [
+      "app/web/src/**/*.tsx"
+    ],
     "except": [],
     "message": "HTMLを文字列で差し込まない（XSSの原因）。Reactの要素として組み立てる。",
     "origin": "最初から入れたルール"
+  },
+  {
+    "id": "go-test-no-ignored-error",
+    "pattern": ",\\s*_\\s*:?=\\s*[A-Za-z.]*(Parse|Add|Allocate|New)\\w*\\(",
+    "files": [
+      "app/**/*_test.go"
+    ],
+    "except": [],
+    "message": "テストでエラーを _ で捨てない。捨てると「エラーなのにたまたま通る」テストになる。err を確かめるか、t.Fatal する小さな関数（mustSubnet など）を使う。",
+    "origin": "2026-12-30 gremlins（ミューテーション）で TestPrefixZeroCoversEverything がエラーを捨てていたため、境界の変異が生き残った"
   }
 ]

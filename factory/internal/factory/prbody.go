@@ -28,8 +28,9 @@ func BuildPRBody(t *Ticket, rec *RunRecord, guard *GuardResult, gate *GateResult
 	fmt.Fprintf(&b, "\n### リスクと承認\n- リスク: **%s**（%s）\n- 必要な人の承認: **%d 人**\n", guard.Risk.Level,
 		strings.Join(guard.Risk.Reasons, "、"), guard.Risk.RequiredApprovals)
 	b.WriteString("\n### 変更したファイル\n")
+	fmt.Fprintf(&b, "- 受け入れテスト（チケット %s から工場が固定。人が書いたもの）: `%s/`\n", t.ID, t.AcceptanceDir)
 	for _, c := range guard.Changed {
-		fmt.Fprintf(&b, "- `%s`\n", c)
+		fmt.Fprintf(&b, "- AIの変更: `%s`\n", c)
 	}
 	b.WriteString("\n### 人が見るところ（機械では確かめられないこと）\n" +
 		"- [ ] チケットの「やらないこと」に手を出していない\n" +

@@ -17,6 +17,7 @@ const usage = `使い方:
   factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
                                                   保護ファイル・テストの弱体化・リスクを調べる（CI用）
   factory lessons [--threshold 3]                 記録から、くり返している失敗とルール化の候補を出す
+  factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に鳴るか確かめる
   factory install-hooks                           git のコミット前フック（smoke段）を有効にする
   factory hook-protect / hook-stop                Claude Code のフック用（.claude/settings.json から呼ぶ）
 `
@@ -126,6 +127,13 @@ func run(args []string) int {
 			return 1
 		}
 		return 0
+
+	case "sensors":
+		code, err := factory.SensorsCheck(root, cfg)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
+		return code
 
 	case "install-hooks":
 		if _, err := factory.Git(root, "config", "core.hooksPath", "harness/hooks"); err != nil {

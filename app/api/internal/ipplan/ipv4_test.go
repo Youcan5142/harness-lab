@@ -36,11 +36,11 @@ func TestMustParseIPv4Panics(t *testing.T) {
 
 func TestAdd(t *testing.T) {
 	ip := MustParseIPv4("10.0.0.255")
-	if got, _ := ip.Add(1); got.String() != "10.0.1.0" {
-		t.Errorf("+1 = %s", got)
+	if got, err := ip.Add(1); err != nil || got.String() != "10.0.1.0" {
+		t.Errorf("+1 = %s, err %v", got, err)
 	}
-	if got, _ := ip.Add(-1); got.String() != "10.0.0.254" {
-		t.Errorf("-1 = %s", got)
+	if got, err := ip.Add(-1); err != nil || got.String() != "10.0.0.254" {
+		t.Errorf("-1 = %s, err %v", got, err)
 	}
 }
 
