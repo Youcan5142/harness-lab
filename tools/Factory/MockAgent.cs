@@ -31,6 +31,7 @@ internal static class MockAgent
             var dest = Path.Combine(Directory.GetCurrentDirectory(), rel);
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             File.Copy(file, dest, overwrite: true);
+            File.SetLastWriteTimeUtc(dest, DateTime.UtcNow); // 本物のエディタと同じく「今変更した」ことにする
             Console.WriteLine($"mock-agent: 書き込み {rel.Replace('\\', '/')}");
         }
 

@@ -47,7 +47,9 @@ internal sealed class Gate(string root, FactoryConfig config, string evidenceDir
 
     private StepResult Build()
     {
-        var r = Proc.Run("dotnet", ["build", config.Solution, "-nologo", "-v", "q", "-warnaserror"], root);
+        // --no-incremental：前回のビルド結果を信じない。ファイルの更新時刻が古いまま書き換わると、
+        // 差分ビルドは古いDLLのままテストしてしまう（v1で実際に起きた）
+        var r = Proc.Run("dotnet", ["build", config.Solution, "-nologo", "-v", "q", "-warnaserror", "--no-incremental"], root);
         var errors = Lines(r.Output, @"error [A-Z]+\d+");
         return new StepResult("build", "ビルド（警告もエラー扱い）", r.Ok, r.Duration.TotalSeconds,
             r.Ok ? "警告0" : $"エラー {errors.Count} 件", r.Output);
