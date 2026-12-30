@@ -24,3 +24,6 @@ Windows は `./factory.ps1`。必要なもの：Go 1.24 以上、Node.js 22 以�
 | `tickets/` | チケット（完了条件つき）と受け入れテスト |
 | `.github/` | CI・PRとチケットの型・CODEOWNERS |
 | `.claude/` | Claude Code のフックと禁止ルール |
+
+## ライセンス
+MIT（[LICENSE](LICENSE)）
