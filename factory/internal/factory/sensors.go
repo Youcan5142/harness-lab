@@ -456,6 +456,10 @@ func budgetSensor(root string, cfg *Config, ev string) (bool, string) {
 func nightRun(root string, cfg *Config, ev, name, ticket string, tweak func(*Config), budget Budget, before func(member string)) (int, string, *RunRecord) {
 	c := *cfg
 	c.Night.HumanOnly = append([]string{}, cfg.Night.HumanOnly...)
+	if ticket != "T-001" {
+		// 1チケット1PR は night-onepr だけで見る（ほかのセンサーは、手元に前のブランチが残っていても回す）
+		c.Night.OnePRPerTicket = false
+	}
 	if tweak != nil {
 		tweak(&c)
 	}
