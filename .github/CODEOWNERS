@@ -1,0 +1,12 @@
+# テスト・ルール・CI設定・依存関係は人（リポジトリの持ち主）のレビュー必須
+# 下の @owner は自分のGitHubユーザー名に書き換える
+*_test.go            @owner
+/app/web/src/**/*.test.*  @owner
+/app/web/e2e/        @owner
+/tickets/            @owner
+/harness/            @owner
+/factory/            @owner
+/.github/            @owner
+/go.mod              @owner
+/app/web/package.json @owner
+/AGENTS.md           @owner

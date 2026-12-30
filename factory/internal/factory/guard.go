@@ -42,12 +42,18 @@ func (g *GuardResult) OnlyNeedsHumanReview() bool {
 
 var levels = []string{"low", "medium", "high"}
 
-// CheckGuard は base と作業ツリー（未コミット含む）を比べる。author が "ai" なら作業範囲の外も違反にする。
+// CheckGuard は差分を調べる。author が "ai" なら工場の作業場所の「未コミット含む全部」を base と比べ、作業範囲の外も違反にする。
+// "human"（CIでの人のPR）なら、コミット済みの base...HEAD だけを見る（手元の作業中の変更やインデックスには触らない）。
 func CheckGuard(dir, base string, cfg *Config, author, ticketRisk string) (*GuardResult, error) {
-	if _, err := Git(dir, "add", "-A"); err != nil {
-		return nil, err
+	rng := []string{base + "...HEAD"}
+	if author == "ai" {
+		if _, err := Git(dir, "add", "-A"); err != nil {
+			return nil, err
+		}
+		rng = []string{"--cached", base}
 	}
-	nameStatus, err := Git(dir, "diff", "--cached", "--name-status", "--no-renames", base)
+	diffArgs := func(extra ...string) []string { return append(append([]string{"diff"}, extra...), rng...) }
+	nameStatus, err := Git(dir, diffArgs("--name-status", "--no-renames")...)
 	if err != nil {
 		return nil, err
 	}
@@ -75,12 +81,12 @@ func CheckGuard(dir, base string, cfg *Config, author, ticketRisk string) (*Guar
 			res.Findings = append(res.Findings, Finding{path, "test-weakening", "テストファイルが削除されています。"})
 		}
 	}
-	diff, err := Git(dir, "diff", "--cached", "-U0", "--no-renames", base)
+	diff, err := Git(dir, diffArgs("-U0", "--no-renames")...)
 	if err != nil {
 		return nil, err
 	}
 	res.Findings = append(res.Findings, ScanWeakening(diff)...)
-	numstat, _ := Git(dir, "diff", "--cached", "--numstat", base)
+	numstat, _ := Git(dir, diffArgs("--numstat")...)
 	res.ChangedLines = countLines(numstat)
 	res.Risk = decideRisk(ticketRisk, res.Findings, res.ChangedLines, cfg)
 	res.OK = len(res.Findings) == 0

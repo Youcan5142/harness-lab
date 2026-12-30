@@ -1,0 +1,117 @@
+# 工場のCI。手元の ./factory.sh と同じ段を回す（人もAIもCIも、同じチェックを通る）。
+# 会社のJira＋Bitbucketなら、Issue＝Jiraチケット、PR＝Bitbucketのプルリク、ラベル＝承認、に読み替える。
+name: factory
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  schedule:
+    - cron: "0 18 * * *" # 毎日 03:00（日本時間）に夜間の段
+  workflow_dispatch:
+
+permissions:
+  contents: read # 既定は読むだけ。書く権限が要るジョブだけ個別に足す
+
+concurrency:
+  group: factory-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/web
+      - run: ./factory.sh gate --stage smoke
+
+  pr:
+    if: github.event_name == 'pull_request'
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/web
+      - run: ./factory.sh gate --stage pr --evidence "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evidence-pr, path: "${{ runner.temp }}/evidence" }
+
+  # 見張り：テスト・ルール・CI設定・依存関係の変更と、テストの弱体化を差分で探す。
+  # ai/ で始まるブランチ（工場のPR）は全ルール。人のPRは「human-reviewed」ラベルが付けば通す。
+  guard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - name: guard
+        env:
+          AUTHOR: ${{ startsWith(github.head_ref, 'ai/') && 'ai' || 'human' }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'human-reviewed') && '--approved' || '' }}
+        run: ./factory.sh guard --base "origin/${{ github.base_ref }}" --author "$AUTHOR" $APPROVED --json "$RUNNER_TEMP/guard.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: guard, path: "${{ runner.temp }}/guard.json" }
+
+  # AIレビュー（任意）：コメントするだけ。承認やマージはしない。
+  # レビューの指示はPR側ではなく「ベースブランチ」から読む（PRで指示を書き換えて甘くするのを防ぐ）。
+  ai-review:
+    if: github.event_name == 'pull_request' && vars.ENABLE_AI_REVIEW == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: レビューの指示をベースブランチから取り出す
+        run: git show "origin/${{ github.base_ref }}:harness/review-prompt.md" > "$RUNNER_TEMP/review-prompt.md"
+      - name: AIレビューを呼ぶ（ここは使うツールに合わせて差し替える）
+        run: |
+          echo "例：claude-code-action / codex-action / Copilot code review などに $RUNNER_TEMP/review-prompt.md を渡す"
+          echo "このサンプルでは本物のAIは呼ばない（APIキーと費用が要るため）"
+
+  nightly:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: "true" # E2E のブラウザがなければ「飛ばす」ではなく失敗にする
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: app/web
+      - run: ./factory.sh gate --stage nightly --evidence "$RUNNER_TEMP/evidence"
+      - run: ./factory.sh sensors
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-nightly
+          path: |
+            ${{ runner.temp }}/evidence
+            app/web/test-results
