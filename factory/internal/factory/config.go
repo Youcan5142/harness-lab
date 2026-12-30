@@ -15,6 +15,9 @@ import (
 type Config struct {
 	// Protected はAIが変えてはいけない場所（glob）。テスト・ルール・CI設定・依存関係など。
 	Protected []string `json:"protected"`
+	// AgentNewTests は、作業AIが「新しく足す」だけなら許すテストのファイル（glob）。作業範囲の中に限る。
+	// 前からあるテストの書き換え・削除はいつも保護のまま。自分の書いたエラーの枝を自分でテストできるようにするため
+	AgentNewTests []string `json:"agentNewTests"`
 	// AgentWritable はAIが変えてよい場所（glob）。ここ以外は「作業範囲の外」として止める。
 	AgentWritable []string `json:"agentWritable"`
 	Coverage      struct {
@@ -28,6 +31,8 @@ type Config struct {
 		// 基準を下回ったら落とさずに「まだマージしない」にする（夜間まで待たずに、テストの弱さに気づくため）
 		PerTicket bool `json:"perTicket"`
 	} `json:"mutation"`
+	// Visual は見た目の確かめ（見本・スマホの幅の画面写真・人の OK）
+	Visual VisualConfig `json:"visual"`
 	// Sensors は自己点検（わざと壊す）に使う題材。写した先では、ここだけ自分のコードに合わせればよい
 	Sensors SensorConfig `json:"sensors"`
 	// DataFiles はデータだけのファイル（表・座標・文言など）。変更の大きさに数えず、ミューテーションからも外す

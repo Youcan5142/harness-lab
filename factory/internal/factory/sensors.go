@@ -255,6 +255,54 @@ var factorySensors = []factorySensor{
 		ok := code == 6 && strings.Contains(out, "ちょうど1個")
 		return ok, firstLine(out, "ちょうど1個", code)
 	}},
+	{"acceptance-format", "人が書いた受け入れテストの書式がずれている", func(root string, cfg *Config, ev string) (bool, string) {
+		t, err := LoadTicket(root, sc.GoTicket)
+		if err != nil {
+			return false, err.Error()
+		}
+		files, _ := filepath.Glob(filepath.Join(t.Dir, "acceptance", "*.go"))
+		if len(files) == 0 {
+			return false, sc.GoTicket + " に Go の受け入れテストがない"
+		}
+		orig, err := os.ReadFile(files[0])
+		if err != nil {
+			return false, err.Error()
+		}
+		defer os.WriteFile(files[0], orig, 0o644)
+		if err := os.WriteFile(files[0], append(orig, []byte("\nfunc   zzFormatSensor( ) {}\n")...), 0o644); err != nil {
+			return false, err.Error()
+		}
+		code, _, rec := sensorRun(root, cfg, ev, "acceptance-format", "", nil, Budget{})
+		if rec == nil || rec.Result != "not-formatted" || len(rec.Attempts) != 0 || code != 4 {
+			return false, fmt.Sprintf("止まらなかった（終了コード %d）", code)
+		}
+		return true, "作業AIを動かす前に止めて、人に返した（" + rec.Red + "）"
+	}},
+	{"visual", "画面を変えたのに、人の見た目の OK なしで通そうとする", func(root string, cfg *Config, ev string) (bool, string) {
+		d := filepath.Join(ev, "visual-repo")
+		_ = os.RemoveAll(d)
+		git := func(args ...string) error { _, err := Git(d, args...); return err }
+		if err := os.MkdirAll(filepath.Join(d, "app/web/src"), 0o755); err != nil {
+			return false, err.Error()
+		}
+		_ = os.WriteFile(filepath.Join(d, "app/web/src/View.tsx"), []byte("export const a = 1;\n"), 0o644)
+		for _, a := range [][]string{{"init", "-q", "-b", "main"}, {"config", "user.name", "s"}, {"config", "user.email", "s@localhost"}, {"add", "-A"}, {"commit", "-q", "-m", "x"}} {
+			if err := git(a...); err != nil {
+				return false, err.Error()
+			}
+		}
+		_ = os.WriteFile(filepath.Join(d, "app/web/src/View.tsx"), []byte("export const a = 2;\n"), 0o644)
+		c := *cfg
+		c.RecordingFor = []string{"app/web/src/**"}
+		ok, msg := VisualCheck(d, "HEAD", &c, false)
+		if ok {
+			return false, "OK なしで通した"
+		}
+		if ok2, _ := VisualCheck(d, "HEAD", &c, true); !ok2 {
+			return false, "OK があっても落とした"
+		}
+		return true, msg[:strings.Index(msg, "。")+len("。")] + "人の OK まで落とす"
+	}},
 	{"worker-stop", "作業役が「止まって人に聞く」と残す", func(root string, cfg *Config, ev string) (bool, string) {
 		_ = os.Setenv("FACTORY_MOCK_STOP", "受け入れテストとチケットが食い違っている（センサー）")
 		defer os.Unsetenv("FACTORY_MOCK_STOP")

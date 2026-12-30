@@ -120,7 +120,14 @@ func (g *Gate) recording() *Step {
 		s.Details = append([]string{"録画のない画面の変更はマージしません。E2E（Playwright）が動く環境（CI の record）で撮ってください"}, ui...)
 		return s
 	}
-	s.Summary = fmt.Sprintf("画面の変更 %d ファイル・録画 %d 本", len(ui), len(vids))
-	s.Details = vids
+	phones := PhoneShots(g.recordings, g.Config.Visual.phone())
+	if len(phones) == 0 {
+		s.OK = false
+		s.Summary = fmt.Sprintf("画面を %d ファイル変えたのに、スマホの幅の画面写真がない", len(ui))
+		s.Details = []string{"Playwright の設定に、スマホの幅のプロジェクト（" + g.Config.Visual.phone() + "）を入れてください。遊ぶ・使うのがスマホなら、その幅で人が見ます"}
+		return s
+	}
+	s.Summary = fmt.Sprintf("画面の変更 %d ファイル・録画 %d 本・スマホの幅の画面写真 %d 枚", len(ui), len(vids), len(phones))
+	s.Details = append(append([]string{}, vids...), phones...)
 	return s
 }

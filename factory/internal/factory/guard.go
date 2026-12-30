@@ -70,6 +70,9 @@ func CheckGuard(dir, base string, cfg *Config, author, ticketRisk string) (*Guar
 		status, path := parts[0], parts[len(parts)-1]
 		res.Changed = append(res.Changed, status+" "+path)
 		switch {
+		case author == "ai" && status == "A" && MatchAny(cfg.AgentNewTests, path) && MatchAny(cfg.AgentWritable, path):
+			// 作業AIが新しく足したテスト（前からあるテストには触れていない）。止めずに人が見るところに出す
+			res.Notices = append(res.Notices, Finding{path, "new-test", "作業AIが新しく足したテストです。中身が実装に合わせただけになっていないか、人が見てください。"})
 		case MatchAny(cfg.Protected, path):
 			msg := "保護されたファイルの変更です。人のレビュー（承認ラベル）が必要です。"
 			if author == "ai" {
@@ -90,7 +93,7 @@ func CheckGuard(dir, base string, cfg *Config, author, ticketRisk string) (*Guar
 		return nil, err
 	}
 	res.Findings = append(res.Findings, ScanWeakening(diff)...)
-	res.Notices = CopyNotices(dir, diff, []string{"app/**"})
+	res.Notices = append(res.Notices, CopyNotices(dir, diff, []string{"app/**"})...)
 	numstat, _ := Git(dir, diffArgs("--numstat")...)
 	res.ChangedLines, res.DataLines = countLines(numstat, cfg.DataFiles)
 	res.Risk = decideRisk(ticketRisk, res.Findings, res.ChangedLines, cfg)

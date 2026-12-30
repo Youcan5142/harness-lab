@@ -103,6 +103,22 @@ jobs:
         if: always()
         with: { name: guard, path: "${{ runner.temp }}/guard.json" }
 
+  # 見た目：テストは見た目を見ない。画面を変えたPRは、人が record の段のスマホの幅の画面写真を
+  # チケットの見本（tickets/<id>/reference/）と見比べて、ラベル visual-ok を付けるまで落とす。
+  visual:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - name: visual
+        env:
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'visual-ok') && '--approved' || '' }}
+        run: ./factory.sh visual --base "origin/${{ github.base_ref }}" $APPROVED
+
   # AIレビュー（任意）：コメントするだけ。承認やマージはしない。
   # レビューの指示はPR側ではなく「ベースブランチ」から読む（PRで指示を書き換えて甘くするのを防ぐ）。
   ai-review:

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/format"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -34,7 +35,7 @@ type RunRecord struct {
 	Ticket     string    `json:"ticket"`
 	Title      string    `json:"title"`
 	RunID      string    `json:"runId"`
-	Result     string    `json:"result"` // passed / gave-up / not-red
+	Result     string    `json:"result"` // passed / gave-up / not-red / not-formatted
 	StopReason string    `json:"stopReason,omitempty"`
 	WorkerStop string    `json:"workerStop,omitempty"` // 作業役が止まったときに残した理由（人に聞きたいこと）
 	Red        string    `json:"red"`
@@ -207,6 +208,19 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 		rec.TicketBefore = &r.claim.state
 	}
 
+	// 書式の確認：人が書いた受け入れテストの書式が、検証の段の書式チェックと合っているか。
+	// ずれていると作業AIは（テストを直せないので）何度やっても通せない。AIを動かす前に人へ返す
+	if bad := r.acceptanceFormat(t, wt); len(bad) > 0 {
+		rec.Result = "not-formatted"
+		rec.Red = "受け入れテストの書式がずれている：" + strings.Join(bad, ", ")
+		fmt.Printf("  書式の確認: %s\n", rec.Red)
+		r.claim.release("notRed")
+		r.recordState(rec)
+		r.finish(rec, evidence, started)
+		fmt.Println("✖ 受け入れテストの書式が検証の段とずれています。人が書式を直してから流してください（gofmt / app/web で prettier --write）。")
+		return 4, nil
+	}
+
 	// Red確認：作業前に受け入れテストが落ちることを確かめる。最初から通るテストは何も証明しない
 	red, msg := r.confirmRed(t, wt)
 	rec.Red = msg
@@ -233,7 +247,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 		dir := filepath.Join(evidence, fmt.Sprintf("attempt-%d", n))
 		_ = os.MkdirAll(dir, 0o755)
 		prompt := filepath.Join(dir, "prompt.md")
-		_ = os.WriteFile(prompt, []byte(buildPrompt(t, feedback, n)), 0o644)
+		_ = os.WriteFile(prompt, []byte(buildPrompt(t, feedback, n, len(r.Config.AgentNewTests) > 0)), 0o644)
 
 		if n > 1 {
 			if err := r.claim.move("work"); err != nil {
@@ -527,15 +541,24 @@ func firstLineOf(s string) string {
 	return l
 }
 
-func buildPrompt(t *Ticket, feedback string, n int) string {
+func buildPrompt(t *Ticket, feedback string, n int, newTests bool) string {
 	var b strings.Builder
 	b.WriteString("# 作業指示（工場が自動で作成）\n\n")
 	b.WriteString("まず AGENTS.md を読んでください。以下のチケットを実装します。\n")
 	b.WriteString("受け入れテストは固定済みです。テスト・ハーネスの設定・依存関係は変更せず、実装で通してください。\n")
+	if newTests {
+		b.WriteString("自分の書いたコード（エラーの枝など）のテストを、新しいファイルで足すのはかまいません。前からあるテストは変えないでください。\n")
+	}
 	b.WriteString("終わったら `./factory.sh gate --stage smoke` で自分で確かめてから終了してください。\n")
 	b.WriteString("受け入れテストとチケットが食い違うなど、人に決めてもらわないと進めないときは、テストを直さずに、環境変数 FACTORY_STOP_FILE のファイルに理由を書いて終了してください（工場は次の試行に進まず、人に聞きます）。\n")
 	b.WriteString("画面の機能を足したり変えたりしたら、harness/verify/README.md の機能の地図に足す1行を最後の報告に書いてください（harness/ は人が直します）。\n\n")
 	b.WriteString(t.Text)
+	if refs := t.References; len(refs) > 0 {
+		b.WriteString("\n\n## 見た目の見本\n画面はこの見本に合わせてください（テストは見た目を見ないので、人がスマホの幅の画面写真と見比べます）。\n")
+		for _, r := range refs {
+			fmt.Fprintf(&b, "- %s\n", r)
+		}
+	}
 	if feedback != "" {
 		fmt.Fprintf(&b, "\n\n## 前回（試行 %d）の結果\n%s\n", n-1, feedback)
 	}
@@ -697,6 +720,17 @@ func (r *Runner) mergeCheck(wt, evidence string, rec *RunRecord, guard *GuardRes
 			m.Reasons = append(m.Reasons, "画面を変えたので、CI の record の段で録画を撮るまでマージしない")
 		}
 	}
+	if len(ui) > 0 {
+		// テストは見た目を見ない。人がスマホの幅の画面写真を見本と見比べて OK を出すまでマージしない
+		m.Reasons = append(m.Reasons, fmt.Sprintf("画面を変えたので、人がスマホの幅の画面写真を見本と見比べて OK（ラベル %s）を出すまでマージしない", r.Config.Visual.label()))
+		if t, err := LoadTicket(r.Root, rec.Ticket); err == nil {
+			if refs := t.References; len(refs) > 0 {
+				m.Notices = append(m.Notices, "見た目の見本："+strings.Join(refs, ", "))
+			} else if r.Config.Visual.RequireReference {
+				m.Reasons = append(m.Reasons, "画面を変えるチケットに見た目の見本（tickets/"+rec.Ticket+"/reference/）がない")
+			}
+		}
+	}
 	if r.Config.Mutation.PerTicket && guard != nil {
 		if pkgs := changedGoPackages(guard.Changed, r.Config.DataFiles); len(pkgs) > 0 {
 			g := &Gate{Root: wt, Config: r.Config, Evidence: filepath.Join(evidence, "mutation"), Quiet: true}
@@ -753,4 +787,43 @@ func changedGoPackages(changed, dataFiles []string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// acceptanceFormat は固定した受け入れテストのうち、書式がずれているファイルを返す（Go は gofmt、画面は prettier）。
+func (r *Runner) acceptanceFormat(t *Ticket, wt string) []string {
+	entries, err := os.ReadDir(filepath.Join(t.Dir, "acceptance"))
+	if err != nil {
+		return nil
+	}
+	var bad, web []string
+	for _, e := range entries {
+		rel := filepath.ToSlash(filepath.Join(t.AcceptanceDir, e.Name()))
+		p := filepath.Join(wt, rel)
+		switch {
+		case strings.HasSuffix(e.Name(), ".go"):
+			b, err := os.ReadFile(p)
+			if err != nil {
+				continue
+			}
+			if f, err := format.Source(b); err == nil && string(f) != string(b) {
+				bad = append(bad, rel)
+			}
+		case r.Config.WebDir != "" && strings.HasPrefix(rel, r.Config.WebDir+"/"):
+			web = append(web, strings.TrimPrefix(rel, r.Config.WebDir+"/"))
+		}
+	}
+	if len(web) > 0 {
+		dir := filepath.Join(wt, r.Config.WebDir)
+		if _, err := os.Stat(filepath.Join(dir, "node_modules", ".bin", "prettier")); err == nil {
+			res := Run(dir, 2*time.Minute, nil, "npx", append([]string{"prettier", "--check"}, web...)...)
+			if !res.OK() {
+				for _, w := range web {
+					if strings.Contains(res.Output, w) {
+						bad = append(bad, r.Config.WebDir+"/"+w)
+					}
+				}
+			}
+		}
+	}
+	return bad
 }

@@ -15,6 +15,8 @@ import (
 )
 
 const usage = `使い方:
+  factory visual [--base origin/main] [--approved]
+                                                 画面を変えたPRは、人が見た目を見て OK（ラベル）を出すまで落とす
   factory run --ticket T-001 [--agent copilot] [--member alice] [--mode night] [--base ai/alice/T-001] [--max-cost 1.5] [--max-tokens 800000]
                                                  1チケットを工場に流す（隔離→Red確認→AI→見張り→検証→記録）。予算に届いたら止める
                                                  --agent は harness/factory.json の agents の名前（mock・copilot・claude）か、空白を含むシェルのコマンド
@@ -109,6 +111,15 @@ func run(args []string) int {
 		}
 		fmt.Printf("✔ gate %s 合格\n", stage)
 		return 0
+
+	case "visual":
+		ok, msg := factory.VisualCheck(root, opt(rest, "--base", "origin/main"), cfg, flag(rest, "--approved"))
+		if ok {
+			fmt.Println("✔ visual: " + msg)
+			return 0
+		}
+		fmt.Println("✖ visual: " + msg)
+		return 3
 
 	case "guard":
 		author := opt(rest, "--author", "human")

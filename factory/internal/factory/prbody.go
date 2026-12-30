@@ -55,6 +55,12 @@ func BuildPRBody(t *Ticket, rec *RunRecord, guard *GuardResult, gate *GateResult
 		for _, x := range m.Checked {
 			fmt.Fprintf(&b, "- ✔ %s\n", x)
 		}
+		if len(t.References) > 0 {
+			b.WriteString("\n### 見た目の見本（スマホの幅の画面写真と見比べて、よければラベルで OK を出す）\n")
+			for _, r := range t.References {
+				fmt.Fprintf(&b, "- `%s`\n", r)
+			}
+		}
 		if len(m.Recordings) > 0 {
 			b.WriteString("\n### 録画（これを見て、画面が本当に動くか判断する）\n")
 			for _, v := range m.Recordings {
@@ -69,7 +75,7 @@ func BuildPRBody(t *Ticket, rec *RunRecord, guard *GuardResult, gate *GateResult
 		"- [ ] 夜間の段（ファズ・ミューテーション・E2E）の結果を次の朝に確認する\n")
 	if rec.Merge != nil {
 		for _, n := range rec.Merge.Notices {
-			fmt.Fprintf(&b, "- [ ] 写した書き方：%s\n", n)
+			fmt.Fprintf(&b, "- [ ] %s\n", n)
 		}
 	}
 	return b.String()

@@ -23,6 +23,7 @@ type Ticket struct {
 	AcceptanceDir string // 受け入れテストを入れる場所（Goはパッケージのフォルダ）
 	Text          string
 	Dir           string
+	References    []string // 見た目の見本（tickets/<id>/reference/ のファイル、リポジトリからの相対パス）
 	// State は担当者・優先度・ステータス・タグ（チケット管理の写し。最初の値）
 	State TicketState
 	// Touches は触りそうな場所（管理役がぶつかりを見つけるのに使う。なければ acceptance_dir）
@@ -88,6 +89,7 @@ func LoadTicket(root, id string) (*Ticket, error) {
 	if t.AcceptanceDir == "" {
 		return nil, fmt.Errorf("%s に acceptance_dir（受け入れテストを置く場所）がありません", id)
 	}
+	t.References = References(root, t)
 	return t, nil
 }
 

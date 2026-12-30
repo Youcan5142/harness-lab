@@ -24,6 +24,12 @@
     "factory.ps1",
     ".gitignore"
   ],
+  "agentNewTests": [
+    "**/*_test.go",
+    "app/web/src/**/*.test.ts",
+    "app/web/src/**/*.test.tsx"
+  ],
+  "_agentNewTests": "作業AIが「新しく足す」だけなら許すテスト（作業範囲の中）。前からあるテストの書き換え・削除は保護のまま",
   "agentWritable": [
     "app/api/internal/**",
     "app/web/src/**"
@@ -42,6 +48,12 @@
   },
   "dataFiles": [],
   "_dataFiles": "データだけのファイル（座標・表・文言など）。変更の大きさに数えず、ミューテーションからも外す。例：app/api/internal/**/data_*.go",
+  "visual": {
+    "label": "visual-ok",
+    "requireReference": true,
+    "phoneProject": "phone",
+    "_": "画面を変えたら、人がスマホの幅の画面写真を見本（tickets/<id>/reference/）と見比べてラベルで OK を出す"
+  },
   "sensors": {
     "_": "自己点検（./factory.sh sensors）がわざと壊す場所。写した先では、ここを自分のコードに合わせる",
     "goTicket": "T-001",
