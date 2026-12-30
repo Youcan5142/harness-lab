@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html" aria-current="page">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html" aria-current="page">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">管理役</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
 
@@ -19,7 +19,7 @@
 
 <div class="stats">
   <div class="stat"><div class="num">4/4</div><div class="label">チケットが設計どおりに動いた（合格2・ズル検出1・Red確認で停止1）</div></div>
-  <div class="stat"><div class="num">13/13</div><div class="label">わざと壊したものをセンサーが検出</div></div>
+  <div class="stat"><div class="num">22/22</div><div class="label">わざと壊したものをセンサーが検出</div></div>
   <div class="stat"><div class="num">97.7%</div><div class="label">Goのミューテーション有効率（基準90%）</div></div>
   <div class="stat"><div class="num">98.4%</div><div class="label">Goの命令カバレッジ（基準90%）</div></div>
 </div>
@@ -48,7 +48,7 @@
 <h2>まず動かす</h2>
 <pre><code>cd app/web &amp;&amp; npm ci &amp;&amp; cd ../..   # 画面の依存（最初の1回）
 ./factory.sh gate --stage pr        # 普段の検証の段
-./factory.sh run --ticket T-001     # チケットを工場に流す
+./factory.sh run --ticket T-001 --member alice   # 担当の alice がチケットを工場に流す
 ./factory.sh sensors                # センサーが本当に鳴るか確かめる</code></pre>
 <p>Windows は <code>./factory.ps1</code>。必要なもの：Go 1.24 以上、Node.js 22 以上、git。</p>
 
@@ -67,6 +67,8 @@
   <a class="card" href="stages.html"><strong>検証の段</strong><br>smoke / pr / nightly と、センサーのテスト</a>
   <a class="card" href="files.html"><strong>ファイル地図</strong><br>全ファイルと層の対応</a>
   <a class="card" href="knowhow.html"><strong>ノウハウと改善</strong><br>参考にした記事と、反映した点・見送った点</a>
+  <a class="card" href="jira.html"><strong>Jiraでの運用案</strong><br>メンバーで分担・隔離、サブステータスのタグ（仮）</a>
+  <a class="card" href="manager.html"><strong>管理役</strong><br>案はAI、決めるのは人。段階的に任せる</a>
   <a class="card" href="topics.html"><strong>実践の4つの話題</strong><br>文脈とトークン・指示の乗っ取り・AI代・チームへの入れ方</a>
   <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket・C# などへの対応表</a>
   <a class="card" href="links.html"><strong>参考リンク</strong><br>記事・公式ドキュメント・リポジトリ約100本を層ごとに</a>
