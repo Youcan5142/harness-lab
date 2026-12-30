@@ -414,8 +414,8 @@ func sensorRunTicket(root string, cfg *Config, ev, name, ticket, member string, 
 	for _, wt := range []string{filepath.Join(Abs(root, c.WorkRoot), ticket), filepath.Join(Abs(root, c.WorkRoot), member, ticket)} {
 		_, _ = Git(root, "worktree", "remove", "--force", wt)
 	}
-	_, _ = Git(root, "branch", "-D", "ai/T-001")
-	_, _ = Git(root, "branch", "-D", "ai/"+member+"/T-001")
+	_, _ = Git(root, "branch", "-D", "ai/"+ticket)
+	_, _ = Git(root, "branch", "-D", "ai/"+member+"/"+ticket)
 	if runErr != nil {
 		return 1, runErr.Error(), nil
 	}
