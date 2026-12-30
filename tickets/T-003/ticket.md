@@ -3,6 +3,10 @@ id: T-003
 title: サブネットをCIDR表記で表示する
 risk: low
 lang: go
+assignee: bob
+priority: 低
+status: To Do
+labels: AI-着手可
 acceptance_dir: app/api/internal/ipplan
 ---
 

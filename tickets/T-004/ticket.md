@@ -3,6 +3,10 @@ id: T-004
 title: 画面でCIDRの書き間違いをその場で知らせる
 risk: low
 lang: web
+assignee: bob
+priority: 中
+status: To Do
+labels: AI-着手可
 acceptance_dir: app/web/src
 ---
 

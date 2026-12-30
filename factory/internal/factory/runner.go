@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -43,6 +44,11 @@ type RunRecord struct {
 	Tags       []string  `json:"tags"`
 	Seconds    float64   `json:"seconds"`
 	Agent      string    `json:"agent,omitempty"`
+	// Member は担当したメンバー、AIAccount はAIのアカウントの種類（秘密は残さない）
+	Member       string       `json:"member,omitempty"`
+	AIAccount    string       `json:"aiAccount,omitempty"`
+	TicketBefore *TicketState `json:"ticketBefore,omitempty"`
+	TicketAfter  *TicketState `json:"ticketAfter,omitempty"`
 	// Usage は全試行の合計。UsageByAttempt は試行ごと（取れないAIは known=false）
 	Usage          Usage   `json:"usage"`
 	UsageByAttempt []Usage `json:"usageByAttempt,omitempty"`
@@ -52,6 +58,52 @@ type RunRecord struct {
 type Runner struct {
 	Root   string
 	Config *Config
+	// Member はチームで使うときのメンバー（--member）。空なら FACTORY_MEMBER、設定の team.member の順
+	Member string
+	// claim はチケットの状態の付け替え（チームで使うときだけ）
+	claim *claim
+}
+
+// claim は、このメンバーが取ったチケットの状態。取ったら必ず「止まった」か「合格」に付け替えて返す。
+type claim struct {
+	tracker Tracker
+	team    TeamConfig
+	id      string
+	state   TicketState
+	done    bool
+}
+
+// move は flow の1段を当てはめる。ほかの人が先に変えていたら止める。
+func (c *claim) move(step string) error {
+	if c == nil {
+		return nil
+	}
+	next, ok, err := c.team.Apply(c.state, step)
+	if err != nil || !ok {
+		return err
+	}
+	if err := c.tracker.Update(c.id, c.state, next); err != nil {
+		return err
+	}
+	if tag := c.team.SubTag(next); tag != c.team.SubTag(c.state) || next.Status != c.state.Status {
+		fmt.Printf("  チケットの状態: %s %s → %s %s\n", c.state.Status, c.team.SubTag(c.state), next.Status, tag)
+	}
+	c.state = next
+	return nil
+}
+
+// release は最後の付け替え。step がなければ stopped にする。
+func (c *claim) release(step string) {
+	if c == nil || c.done {
+		return
+	}
+	if _, ok := c.team.SubStatus.Flow[step]; !ok {
+		step = "stopped"
+	}
+	if err := c.move(step); err != nil {
+		fmt.Printf("  ⚠ チケットの状態を戻せませんでした（%v）。人が直してください\n", err)
+	}
+	c.done = true
 }
 
 // Run は終了コードを返す（0=合格、2=差し戻し、4=Redにならない）。
@@ -61,18 +113,36 @@ func (r *Runner) Run(id, agentOverride string) (int, error) {
 
 // RunWith は予算を指定して流す（--max-cost・センサーのテスト用）。
 func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
-	// 作業AIの名前の打ち間違いは、作業場所を作る前に止める
-	agent, err := r.Config.ResolveAgent(agentOverride)
-	if err != nil {
-		return 1, err
-	}
 	started := time.Now()
 	t, err := LoadTicket(r.Root, id)
 	if err != nil {
 		return 1, err
 	}
+	// チーム：担当者・サブステータスを確かめて、このメンバーがチケットを取る（取り合いは片方だけが勝つ）
+	team := r.Config.Team
+	member := team.ResolveMember(r.Member)
+	if team.Enabled() {
+		code, err := r.take(t, member)
+		if err != nil || code != 0 {
+			return code, err
+		}
+		defer r.claim.release("stopped") // 途中でエラーになっても「作業中」のまま残さない
+		if agentOverride == "" {
+			agentOverride = team.Members[member].Agent
+		}
+	}
+	// 作業AIの名前の打ち間違いは、作業場所を作る前に止める
+	agent, err := r.Config.ResolveAgent(agentOverride)
+	if err != nil {
+		return 1, err
+	}
 	runID := time.Now().Format("20060102-150405")
-	evidence := filepath.Join(Abs(r.Root, r.Config.EvidenceRoot), id, runID)
+	evRoot, workRoot, branch := Abs(r.Root, r.Config.EvidenceRoot), Abs(r.Root, r.Config.WorkRoot), "ai/"+id
+	if team.Enabled() {
+		// メンバーごとに分ける：作業場所・ブランチ・証拠
+		evRoot, workRoot, branch = filepath.Join(evRoot, member), filepath.Join(workRoot, member), "ai/"+member+"/"+id
+	}
+	evidence := filepath.Join(evRoot, id, runID)
 	if err := os.MkdirAll(evidence, 0o755); err != nil {
 		return 1, err
 	}
@@ -80,8 +150,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	fmt.Printf("▶ %s「%s」 証拠フォルダ: %s\n", id, t.Title, rel)
 
 	// ③実行：チケットごとに git worktree で作業場所とブランチを分ける
-	branch := "ai/" + id
-	wt := filepath.Join(Abs(r.Root, r.Config.WorkRoot), id)
+	wt := filepath.Join(workRoot, id)
 	if err := r.prepareWorktree(wt, branch); err != nil {
 		return 1, err
 	}
@@ -90,7 +159,11 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	rec := &RunRecord{Ticket: id, Title: t.Title, RunID: runID, Branch: branch, BaseCommit: base, Tags: []string{}}
+	rec := &RunRecord{Ticket: id, Title: t.Title, RunID: runID, Branch: branch, BaseCommit: base, Tags: []string{}, Member: member}
+	if team.Enabled() {
+		rec.AIAccount = team.Members[member].AIAccount
+		rec.TicketBefore = &r.claim.state
+	}
 
 	// Red確認：作業前に受け入れテストが落ちることを確かめる。最初から通るテストは何も証明しない
 	red, msg := r.confirmRed(t, wt)
@@ -100,6 +173,8 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	dlog.Add("red", "作業前に受け入れテストを回した", "最初から通るテストは何も確かめていないから", "受け入れテスト "+t.AcceptanceDir, map[bool]string{true: "Red（落ちた）", false: "通ってしまった"}[red])
 	if !red {
 		rec.Result = "not-red"
+		r.claim.release("notRed")
+		r.recordState(rec)
 		r.finish(rec, evidence, started)
 		fmt.Println("✖ 受け入れテストが作業前から通っています。チケットかテストを人が見直してください。")
 		return 4, nil
@@ -118,6 +193,11 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 		prompt := filepath.Join(dir, "prompt.md")
 		_ = os.WriteFile(prompt, []byte(buildPrompt(t, feedback, n)), 0o644)
 
+		if n > 1 {
+			if err := r.claim.move("work"); err != nil {
+				return 1, err
+			}
+		}
 		usageFile := filepath.Join(dir, "usage.json")
 		res := r.runAgent(agent, wt, prompt, t, n, budget.Left(rec.Usage), usageFile)
 		_ = os.WriteFile(filepath.Join(dir, "agent.log"), []byte(res.Output), 0o644)
@@ -166,6 +246,9 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "guard", Findings: guard.Findings})
 			dlog.Add(fmt.Sprintf("attempt-%d", n), "見張りで止めた", "保護ファイルの変更かテストの弱体化があったから", fmt.Sprintf("attempt-%d/guard.json", n), fmt.Sprintf("違反 %d 件", len(guard.Findings)))
 		} else {
+			if err := r.claim.move("verify"); err != nil {
+				return 1, err
+			}
 			gate := &Gate{Root: wt, Config: r.Config, Evidence: dir}
 			gr, err := gate.Run("pr")
 			if err != nil {
@@ -216,6 +299,8 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	}
 	if success {
 		rec.Result = "passed"
+		r.claim.release("passed")
+		r.recordState(rec)
 		body := BuildPRBody(t, rec, lastGuard, lastGate, rel)
 		_ = os.WriteFile(filepath.Join(evidence, "pr-body.md"), []byte(body), 0o644)
 		r.finish(rec, evidence, started)
@@ -226,6 +311,8 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 		return 0, nil
 	}
 	rec.Result = "gave-up"
+	r.claim.release("stopped")
+	r.recordState(rec)
 	r.finish(rec, evidence, started)
 	why := map[string]string{"no-progress": "進捗がなくなった", "same-failure": "同じ失敗をくり返した", "budget": "予算に届いた"}[rec.StopReason]
 	if why == "" {
@@ -240,7 +327,11 @@ func (r *Runner) finish(rec *RunRecord, evidence string, started time.Time) {
 	rec.Seconds = time.Since(started).Round(100 * time.Millisecond).Seconds()
 	_ = writeJSON(filepath.Join(evidence, "run.json"), rec)
 	b, _ := json.Marshal(rec)
-	f, err := os.OpenFile(filepath.Join(Abs(r.Root, r.Config.EvidenceRoot), "history.jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	name := "history.jsonl"
+	if rec.Member != "" {
+		name = "history-" + rec.Member + ".jsonl" // メンバーごとのファイル：共有フォルダで同時に書いても混ざらない
+	}
+	f, err := os.OpenFile(filepath.Join(Abs(r.Root, r.Config.EvidenceRoot), name), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err == nil {
 		_, _ = f.Write(append(b, '\n'))
 		_ = f.Close()
@@ -395,4 +486,89 @@ func relPath(root, p string) string {
 		return filepath.ToSlash(r)
 	}
 	return p
+}
+
+func (r *Runner) recordState(rec *RunRecord) {
+	if r.claim != nil {
+		st := r.claim.state
+		rec.TicketAfter = &st
+	}
+}
+
+// take はチームのルールを確かめてチケットを取る。止めるときは終了コード 6。
+func (r *Runner) take(t *Ticket, member string) (int, error) {
+	team := r.Config.Team
+	if member == "" {
+		fmt.Println("✖ メンバーが決まっていません。--member alice のように指定するか、FACTORY_MEMBER を設定してください。")
+		return 6, nil
+	}
+	if !ValidMember(member) {
+		fmt.Printf("✖ メンバー名 %q は使えません（英小文字で始まる英小文字・数字・- _ の32文字まで。フォルダ名とブランチ名に使うため）\n", member)
+		return 6, nil
+	}
+	if p := team.CheckScheme(); len(p) > 0 {
+		fmt.Println("✖ サブステータスの規約（harness/factory.json の team.subStatus）が崩れています:")
+		for _, x := range p {
+			fmt.Println("  - " + x)
+		}
+		return 6, nil
+	}
+	tr := r.tracker()
+	st, err := tr.Get(t.ID, t.State)
+	if err != nil {
+		return 1, err
+	}
+	if probs := team.CheckLabels(st); len(probs) > 0 {
+		fmt.Printf("✖ %s のチケットの状態が崩れているので動かしません:\n", t.ID)
+		for _, p := range probs {
+			fmt.Println("  - " + p)
+		}
+		return 6, nil
+	}
+	if !team.MemberMatches(st.Assignee, member) {
+		fmt.Printf("✖ %s の担当は %q です。%s のチケットではないので動かしません。\n", t.ID, st.Assignee, member)
+		return 6, nil
+	}
+	if why := team.RunnableProblem(st); why != "" {
+		fmt.Printf("✖ %s はまだ（もう）工場で動かせません：%s\n", t.ID, why)
+		return 6, nil
+	}
+	c := &claim{tracker: tr, team: team, id: t.ID, state: st}
+	if err := c.move("start"); err != nil {
+		if errors.Is(err, ErrConflict) {
+			fmt.Printf("✖ %s はほかの実行が先に取りました。\n", t.ID)
+			return 6, nil
+		}
+		fmt.Printf("✖ %s を取れませんでした：%v\n", t.ID, err)
+		return 6, nil
+	}
+	r.claim = c
+	fmt.Printf("  担当 %s（%s）が取りました\n", member, firstNonEmpty(team.Members[member].AIAccount, "AIのアカウントの種類は未設定"))
+	return 0, nil
+}
+
+// TrackerFor はこのリポジトリのチケット管理の写し（FACTORY_TRACKER_DIR か team.tracker.dir）。
+func TrackerFor(root string, cfg *Config) FileTracker {
+	r := &Runner{Root: root, Config: cfg}
+	return r.tracker().(FileTracker)
+}
+
+func (r *Runner) tracker() Tracker {
+	dir := r.Config.Team.Tracker.Dir
+	if d := os.Getenv("FACTORY_TRACKER_DIR"); d != "" {
+		dir = d
+	}
+	if dir == "" {
+		dir = ".factory/tracker"
+	}
+	return FileTracker{Dir: Abs(r.Root, dir)}
+}
+
+func firstNonEmpty(xs ...string) string {
+	for _, x := range xs {
+		if x != "" {
+			return x
+		}
+	}
+	return ""
 }

@@ -12,9 +12,10 @@ import (
 )
 
 const usage = `使い方:
-  factory run --ticket T-001 [--agent copilot] [--max-cost 1.5] [--max-tokens 800000]
+  factory run --ticket T-001 [--agent copilot] [--member alice] [--max-cost 1.5] [--max-tokens 800000]
                                                  1チケットを工場に流す（隔離→Red確認→AI→見張り→検証→記録）。予算に届いたら止める
                                                  --agent は harness/factory.json の agents の名前（mock・copilot・claude）か、空白を含むシェルのコマンド
+  factory tickets [check|reset --ticket T-001]     チケットの担当・ステータス・タグを見る／規約どおりか確かめる／最初の状態に戻す
   factory import-ticket --json t.json [--force]  外から受け取ったチケット（JSON）を tickets/<ID>/ticket.md にする（- なら標準入力）
   factory gate --stage smoke|pr|nightly           決定論のチェックを段ごとに回す
   factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
@@ -35,6 +36,13 @@ func opt(args []string, name, def string) string {
 		}
 	}
 	return def
+}
+
+func first(args []string) string {
+	if len(args) > 0 {
+		return args[0]
+	}
+	return ""
 }
 
 func flag(args []string, name string) bool {
@@ -133,7 +141,7 @@ func run(args []string) int {
 				return 1
 			}
 		}
-		code, err := (&factory.Runner{Root: root, Config: cfg}).RunWith(id, opt(rest, "--agent", ""), budget)
+		code, err := (&factory.Runner{Root: root, Config: cfg, Member: opt(rest, "--member", "")}).RunWith(id, opt(rest, "--agent", ""), budget)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "エラー:", err)
 		}
@@ -150,13 +158,56 @@ func run(args []string) int {
 			fmt.Fprintln(os.Stderr, "チケットの JSON を読めません:", err)
 			return 1
 		}
-		path, err := factory.ImportTicket(root, data, flag(rest, "--force"))
+		path, err := factory.ImportTicketWith(root, data, flag(rest, "--force"), cfg.Team)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "✖", err)
 			return 1
 		}
+		if t, err := factory.LoadTicket(root, filepath.Base(filepath.Dir(path))); err == nil {
+			for _, p := range cfg.Team.CheckLabels(t.State) {
+				fmt.Printf("⚠ %s（検証の段の tickets の手で落ちます）\n", p)
+			}
+		}
 		fmt.Printf("✔ %s を作りました。受け入れテストを acceptance/ に人が書いてから run してください\n", path)
 		return 0
+
+	case "tickets":
+		tr := factory.TrackerFor(root, cfg)
+		switch first(rest) {
+		case "check":
+			probs, err := factory.TicketProblems(root, cfg, tr)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 1
+			}
+			if len(probs) == 0 {
+				fmt.Println("✔ チケットの担当・ステータス・タグはすべて規約どおりです")
+				return 0
+			}
+			for _, p := range probs {
+				fmt.Println("  - " + p)
+			}
+			fmt.Printf("✖ 崩れ %d 件\n", len(probs))
+			return 3
+		case "reset":
+			id := opt(rest, "--ticket", "")
+			if id == "" {
+				fmt.Fprintln(os.Stderr, "--ticket T-001 のように指定してください")
+				return 1
+			}
+			if err := factory.TicketReset(root, cfg, tr.Dir, id); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 1
+			}
+			fmt.Printf("✔ %s をチケットに書いた最初の状態に戻しました\n", id)
+			return 0
+		default:
+			if err := factory.TicketsList(root, cfg, tr); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 1
+			}
+			return 0
+		}
 
 	case "lessons":
 		th, _ := strconv.Atoi(opt(rest, "--threshold", "3"))

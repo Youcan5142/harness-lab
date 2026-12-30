@@ -3,6 +3,10 @@ id: T-000              # チケット番号（Jiraならキー、GitHubならIss
 title: ここに一言で
 risk: medium           # low / medium / high（人の承認の数が決まる）
 lang: go               # go / web（Red確認と受け入れテストの回し方が変わる）
+assignee: alice         # 担当（チーム開発。harness/factory.json の team.members の名前か trackerIds）
+priority: 中            # 優先度（チケット管理の値のまま）
+status: To Do          # ステータス（team.subStatus.statuses のどれか）
+labels: AI-着手可       # サブステータスのタグはちょうど1個（名前は仮。team.subStatus.tags のどれか）
 acceptance_dir: app/api/internal/ipplan   # 受け入れテストを置く場所（Goはパッケージのフォルダ）
 ---
 

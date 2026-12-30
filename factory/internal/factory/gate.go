@@ -63,7 +63,7 @@ func (g *Gate) Run(stage string) (*GateResult, error) {
 	smoke := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"banned", g.banned},
 		{"go-test-smoke", func() *Step { return g.goTest("smoke", "^TestSmoke", false) }},
 		{"web-test-smoke", func() *Step { return g.webTest("smoke", false) }}}
-	pr := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"gofmt", g.gofmt}, {"banned", g.banned}, {"docs", g.docs},
+	pr := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"gofmt", g.gofmt}, {"banned", g.banned}, {"docs", g.docs}, {"tickets", g.tickets},
 		{"go-test-pr", func() *Step { return g.goTest("pr", "", true) }}, {"factory-test", g.factoryTest},
 		{"web-typecheck", g.webTypecheck}, {"web-format", g.webFormat},
 		{"web-test-pr", func() *Step { return g.webTest("pr", true) }}}

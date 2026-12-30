@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -22,6 +23,8 @@ type Ticket struct {
 	AcceptanceDir string // 受け入れテストを入れる場所（Goはパッケージのフォルダ）
 	Text          string
 	Dir           string
+	// State は担当者・優先度・ステータス・タグ（チケット管理の写し。最初の値）
+	State TicketState
 }
 
 // LoadTicket はチケットを読む。
@@ -53,6 +56,14 @@ func LoadTicket(root, id string) (*Ticket, error) {
 			t.Lang = v
 		case "acceptance_dir":
 			t.AcceptanceDir = v
+		case "assignee":
+			t.State.Assignee = v
+		case "priority":
+			t.State.Priority = v
+		case "status":
+			t.State.Status = v
+		case "labels":
+			t.State.Labels = splitLabels(v)
 		}
 	}
 	if t.AcceptanceDir == "" {
@@ -80,6 +91,18 @@ func (t *Ticket) AcceptanceCriteria() []string {
 	return out
 }
 
+// splitLabels は「a, b, c」をタグの一覧にする。
+func splitLabels(v string) []string {
+	var out []string
+	for _, l := range strings.Split(v, ",") {
+		if l = strings.TrimSpace(l); l != "" {
+			out = append(out, l)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 // frontmatter は先頭の --- と --- の間の行。本文に「title: …」と書いてあっても設定として読まない
 func frontmatter(text string) []string {
 	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
@@ -97,13 +120,17 @@ func frontmatter(text string) []string {
 // TicketInput は外のチケット管理（Jira・GitHub Issues など）から受け取る形。
 // 変換するのは外側の小さな部品の役目で、工場はこの形だけを知っている。
 type TicketInput struct {
-	ID            string `json:"id"`
-	Title         string `json:"title"`
-	Risk          string `json:"risk"`
-	Lang          string `json:"lang"`
-	AcceptanceDir string `json:"acceptanceDir"`
-	Body          string `json:"body"`
-	Source        string `json:"source"`
+	ID            string   `json:"id"`
+	Title         string   `json:"title"`
+	Risk          string   `json:"risk"`
+	Lang          string   `json:"lang"`
+	AcceptanceDir string   `json:"acceptanceDir"`
+	Body          string   `json:"body"`
+	Source        string   `json:"source"`
+	Assignee      string   `json:"assignee"`
+	Priority      string   `json:"priority"`
+	Status        string   `json:"status"`
+	Labels        []string `json:"labels"`
 }
 
 // ErrTicketExists は同じIDのチケットがもうあるとき。
@@ -111,9 +138,19 @@ var ErrTicketExists = errors.New("同じIDのチケットがもうあります")
 
 // ImportTicket は JSON から tickets/<ID>/ticket.md を作る。受け入れテストは作らない（人が書いて固定する）。
 func ImportTicket(root string, data []byte, force bool) (string, error) {
-	var in TicketInput
-	if err := json.Unmarshal(data, &in); err != nil {
-		return "", fmt.Errorf("チケットの JSON を読めません: %w", err)
+	return ImportTicketWith(root, data, force, TeamConfig{})
+}
+
+// ImportTicketWith は Jira の課題の JSON（key と fields）も受け付ける。
+func ImportTicketWith(root string, data []byte, force bool, team TeamConfig) (string, error) {
+	in, isJira, err := FromJira(data, team)
+	if err != nil {
+		return "", err
+	}
+	if !isJira {
+		if err := json.Unmarshal(data, &in); err != nil {
+			return "", fmt.Errorf("チケットの JSON を読めません: %w", err)
+		}
 	}
 	if !ticketID.MatchString(in.ID) {
 		return "", fmt.Errorf("id %q の形が違います（例：T-001、PROJ-123）", in.ID)
@@ -146,8 +183,23 @@ func ImportTicket(root string, data []byte, force bool) (string, error) {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "---\nid: %s\ntitle: %s\nrisk: %s\nlang: %s\nacceptance_dir: %s\n", in.ID, in.Title, in.Risk, in.Lang, in.AcceptanceDir)
-	if in.Source != "" && !strings.ContainsAny(in.Source, "\r\n") {
-		fmt.Fprintf(&b, "source: %s\n", in.Source)
+	for _, kv := range [][2]string{{"source", in.Source}, {"assignee", in.Assignee}, {"priority", in.Priority}, {"status", in.Status}} {
+		if strings.ContainsAny(kv[1], "\r\n,") && kv[0] != "source" {
+			return "", fmt.Errorf("%s: %s に改行かカンマが入っています", in.ID, kv[0])
+		}
+		if kv[1] != "" && !strings.ContainsAny(kv[1], "\r\n") {
+			fmt.Fprintf(&b, "%s: %s\n", kv[0], kv[1])
+		}
+	}
+	if len(in.Labels) > 0 {
+		for _, l := range in.Labels {
+			if strings.ContainsAny(l, "\r\n,") || strings.TrimSpace(l) == "" {
+				return "", fmt.Errorf("%s: タグ %q に改行かカンマが入っているか、空です", in.ID, l)
+			}
+		}
+		ls := append([]string{}, in.Labels...)
+		sort.Strings(ls)
+		fmt.Fprintf(&b, "labels: %s\n", strings.Join(ls, ", "))
 	}
 	b.WriteString("---\n\n")
 	b.WriteString(strings.TrimSpace(strings.ReplaceAll(in.Body, "\r\n", "\n")))

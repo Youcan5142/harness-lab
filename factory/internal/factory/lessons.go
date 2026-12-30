@@ -13,33 +13,79 @@ import (
 // Lessons は⑦改善：記録（history.jsonl）から「何度も起きている失敗」を数えて、ルール化の候補を出す。
 // 同じ失敗が threshold 回たまったら、強制の段階を1つ上げる（文書 → AIレビュー → ツール → 構造テスト）。
 func Lessons(root string, cfg *Config, threshold int) error {
-	path := filepath.Join(Abs(root, cfg.EvidenceRoot), "history.jsonl")
-	f, err := os.Open(path)
-	if err != nil {
+	// メンバーごとの history-<名前>.jsonl と、チームを使わないときの history.jsonl を全部読む
+	paths, _ := filepath.Glob(filepath.Join(Abs(root, cfg.EvidenceRoot), "history*.jsonl"))
+	if len(paths) == 0 {
 		fmt.Println("記録がまだありません。factory run を回すと history.jsonl にたまります。")
 		return nil
 	}
-	defer f.Close()
+	sort.Strings(paths)
 	counts := map[string]int{}
+	type mstat struct {
+		runs, passed, unknown int
+		cost                  float64
+		tokens                int64
+	}
+	byMember := map[string]*mstat{}
 	runs, passed := 0, 0
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 1024*1024), 1024*1024)
-	for sc.Scan() {
-		var rec RunRecord
-		if json.Unmarshal(sc.Bytes(), &rec) != nil {
-			continue
+	for _, path := range paths {
+		f, err := os.Open(path)
+		if err != nil {
+			return err
 		}
-		runs++
-		if rec.Result == "passed" {
-			passed++
-		}
-		seen := map[string]bool{}
-		for _, t := range rec.Tags {
-			if !seen[t] { // 1回の実行の中の重複は1回と数える
-				counts[t]++
-				seen[t] = true
+		sc := bufio.NewScanner(f)
+		sc.Buffer(make([]byte, 1024*1024), 1024*1024)
+		for sc.Scan() {
+			var rec RunRecord
+			if json.Unmarshal(sc.Bytes(), &rec) != nil {
+				continue
+			}
+			runs++
+			m := rec.Member
+			if m == "" {
+				m = "（チームなし）"
+			}
+			if byMember[m] == nil {
+				byMember[m] = &mstat{}
+			}
+			st := byMember[m]
+			st.runs++
+			if rec.Result == "passed" {
+				passed++
+				st.passed++
+			}
+			if rec.Usage.Known && rec.Usage.CostUSD != nil {
+				st.cost += *rec.Usage.CostUSD
+				st.tokens += rec.Usage.Tokens()
+			} else if rec.Result != "not-red" {
+				st.unknown++
+			}
+			seen := map[string]bool{}
+			for _, t := range rec.Tags {
+				if !seen[t] { // 1回の実行の中の重複は1回と数える
+					counts[t]++
+					seen[t] = true
+				}
 			}
 		}
+		_ = f.Close()
+	}
+	if len(byMember) > 0 {
+		fmt.Println("メンバー        実行  合格  費用（見積もり）  トークン")
+		names := make([]string, 0, len(byMember))
+		for k := range byMember {
+			names = append(names, k)
+		}
+		sort.Strings(names)
+		for _, k := range names {
+			st := byMember[k]
+			note := ""
+			if st.unknown > 0 {
+				note = fmt.Sprintf("（使用量が不明な実行 %d 件）", st.unknown)
+			}
+			fmt.Printf("%-14s %4d  %4d  $%-14.4f %d%s\n", k, st.runs, st.passed, st.cost, st.tokens, note)
+		}
+		fmt.Println()
 	}
 	fmt.Printf("記録 %d 件（合格 %d / それ以外 %d）\n\n回数  失敗の種類\n", runs, passed, runs-passed)
 	keys := make([]string, 0, len(counts))

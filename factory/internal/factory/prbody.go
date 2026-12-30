@@ -25,6 +25,12 @@ func BuildPRBody(t *Ticket, rec *RunRecord, guard *GuardResult, gate *GateResult
 		}
 	}
 	fmt.Fprintf(&b, "\n試行 %d 回で合格（実行ID `%s`、証拠フォルダ `%s`）。工場が下した判断と証拠の場所は `decisions.tsv` に1行ずつある。\n", len(rec.Attempts), rec.RunID, evidence)
+	if rec.Member != "" {
+		fmt.Fprintf(&b, "\n### 担当\n- 担当: %s\n- AIのアカウント: %s\n", rec.Member, firstNonEmpty(rec.AIAccount, "未設定"))
+		if rec.TicketAfter != nil {
+			fmt.Fprintf(&b, "- チケットの状態: %s／%s\n", rec.TicketAfter.Status, strings.Join(rec.TicketAfter.Labels, "、"))
+		}
+	}
 	b.WriteString("\n### AIの使用量（見積もり）\n")
 	fmt.Fprintf(&b, "- 作業AI: %s\n- 合計: %s\n", rec.Agent, rec.Usage.String())
 	for i, u := range rec.UsageByAttempt {

@@ -154,7 +154,7 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 func (g *Gate) stepsByID() map[string]stepFunc {
 	return map[string]stepFunc{
-		"go-build": g.goBuild, "go-vet": g.goVet, "gofmt": g.gofmt, "banned": g.banned, "docs": g.docs,
+		"go-build": g.goBuild, "go-vet": g.goVet, "gofmt": g.gofmt, "banned": g.banned, "docs": g.docs, "tickets": g.tickets,
 		"go-test-pr":    func() *Step { return g.goTest("pr", "", true) },
 		"web-typecheck": g.webTypecheck, "web-format": g.webFormat,
 		"web-test-pr": func() *Step { return g.webTest("pr", true) },

@@ -44,6 +44,183 @@
     "maxTokensPerTicket": 3000000,
     "stopWhenUnknown": false
   },
+  "team": {
+    "_説明": "チーム開発の設定。サブステータスのタグ名・対応表・遷移はすべて仮の値。名前が決まったらここだけ差し替える",
+    "member": "",
+    "members": {
+      "alice": {
+        "trackerIds": [
+          "Alice Example",
+          "alice@example.com"
+        ],
+        "agent": "mock",
+        "aiAccount": "Copilot（本人のアカウント・例）"
+      },
+      "bob": {
+        "trackerIds": [
+          "Bob Example",
+          "bob@example.com"
+        ],
+        "agent": "mock",
+        "aiAccount": "Copilot（本人のアカウント・例）"
+      }
+    },
+    "subStatus": {
+      "prefixes": [
+        "AI-",
+        "人-"
+      ],
+      "tags": [
+        "人-仕様待ち",
+        "AI-着手可",
+        "AI-作業中",
+        "AI-検証中",
+        "AI-停止",
+        "人-回答待ち",
+        "AI-レビュー中",
+        "人-レビュー待ち",
+        "人-修正依頼"
+      ],
+      "transitions": {
+        "人-仕様待ち": [
+          "AI-着手可"
+        ],
+        "AI-着手可": [
+          "AI-作業中",
+          "人-仕様待ち"
+        ],
+        "AI-作業中": [
+          "AI-検証中",
+          "AI-停止",
+          "人-回答待ち",
+          "人-仕様待ち"
+        ],
+        "AI-検証中": [
+          "AI-作業中",
+          "AI-停止",
+          "AI-レビュー中",
+          "人-レビュー待ち"
+        ],
+        "AI-停止": [
+          "人-仕様待ち",
+          "AI-着手可"
+        ],
+        "人-回答待ち": [
+          "AI-着手可",
+          "AI-作業中"
+        ],
+        "AI-レビュー中": [
+          "人-レビュー待ち",
+          "人-修正依頼"
+        ],
+        "人-レビュー待ち": [
+          "人-修正依頼"
+        ],
+        "人-修正依頼": [
+          "AI-着手可",
+          "AI-作業中"
+        ]
+      },
+      "statuses": [
+        "バックログ",
+        "To Do",
+        "進行中",
+        "レビュー中",
+        "完了",
+        "キャンセル"
+      ],
+      "statusTransitions": {
+        "バックログ": [
+          "To Do",
+          "キャンセル"
+        ],
+        "To Do": [
+          "進行中",
+          "バックログ",
+          "キャンセル"
+        ],
+        "進行中": [
+          "レビュー中",
+          "To Do",
+          "キャンセル"
+        ],
+        "レビュー中": [
+          "完了",
+          "進行中",
+          "キャンセル"
+        ],
+        "完了": [
+          "進行中"
+        ],
+        "キャンセル": [
+          "バックログ"
+        ]
+      },
+      "byStatus": {
+        "バックログ": [],
+        "To Do": [
+          "人-仕様待ち",
+          "AI-着手可"
+        ],
+        "進行中": [
+          "AI-着手可",
+          "AI-作業中",
+          "AI-検証中",
+          "AI-停止",
+          "人-回答待ち",
+          "人-修正依頼"
+        ],
+        "レビュー中": [
+          "AI-レビュー中",
+          "人-レビュー待ち",
+          "人-修正依頼"
+        ],
+        "完了": [],
+        "キャンセル": []
+      },
+      "runnable": {
+        "status": [
+          "To Do",
+          "進行中"
+        ],
+        "tags": [
+          "AI-着手可"
+        ]
+      },
+      "flow": {
+        "start": {
+          "status": "進行中",
+          "tag": "AI-作業中"
+        },
+        "verify": {
+          "tag": "AI-検証中"
+        },
+        "work": {
+          "tag": "AI-作業中"
+        },
+        "passed": {
+          "status": "レビュー中",
+          "tag": "人-レビュー待ち"
+        },
+        "stopped": {
+          "tag": "AI-停止"
+        },
+        "notRed": {
+          "status": "To Do",
+          "tag": "人-仕様待ち"
+        }
+      }
+    },
+    "tracker": {
+      "kind": "file",
+      "dir": ".factory/tracker"
+    },
+    "jiraFields": {
+      "acceptanceDir": "customfield_10101",
+      "lang": "customfield_10102",
+      "risk": "customfield_10103"
+    }
+  },
   "agentTimeoutMinutes": 20,
   "agentCommand": "{factory} mock-agent",
   "agents": {

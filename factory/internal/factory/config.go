@@ -40,7 +40,9 @@ type Config struct {
 	Gate              GateConfig `json:"gate"`
 	// Budget は1チケットの予算。超えたら次の試行をせずに止める
 	Budget Budget `json:"budget"`
-	WebDir string `json:"webDir"`
+	// Team はチーム開発（担当者・サブステータスのタグ・メンバーごとの隔離）
+	Team   TeamConfig `json:"team"`
+	WebDir string     `json:"webDir"`
 }
 
 // LoadConfig は root/harness/factory.json を読む。

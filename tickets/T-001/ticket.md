@@ -3,6 +3,10 @@ id: T-001
 title: 機器用IPアドレスの一括割り当て
 risk: medium
 lang: go
+assignee: alice
+priority: 高
+status: To Do
+labels: AI-着手可
 acceptance_dir: app/api/internal/ipplan
 ---
 

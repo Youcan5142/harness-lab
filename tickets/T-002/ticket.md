@@ -3,6 +3,10 @@ id: T-002
 title: 機器名の連番づけ
 risk: low
 lang: go
+assignee: alice
+priority: 中
+status: To Do
+labels: AI-着手可
 acceptance_dir: app/api/internal/naming
 ---
 
