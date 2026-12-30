@@ -15,4 +15,4 @@
   → 段ごとに「何が落ちたか＋直し方」だけを返す。テストはTRXから期待値と実際の値を抜く
 - [反映] 作業AIに全部の環境変数を渡していた（openai/symphony SPEC：秘密は親プロセスに置いて子から外す）
   → TOKEN・SECRET などを含む名前は外し、許可リストだけ通す
-- [見送り] コンテナでの隔離（dagger/container-use、Stripe devbox）：家のMacと会社のWindowsで同じに動かすため worktree のみ。ネットと秘密は分けられない点を docs に明記
+- [見送り] コンテナでの隔離（dagger/container-use、Stripe devbox）：Mac と Windows で同じに動かすため worktree のみ。ネットと秘密は分けられない点を docs に明記
