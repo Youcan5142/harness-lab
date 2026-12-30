@@ -112,6 +112,7 @@
 - **[Claude Code：Code Review](https://code.claude.com/docs/en/code-review)**（公式）— レビューの指示はベースブランチから読み、PR 側の変更からは読まない。レビュー自体は承認もブロックもしない
 - **[Atlassian：Rovo Code Reviewer](https://support.atlassian.com/rovo/docs/activate-code-reviews-in-your-repository/)**（公式）— Bitbucket の AI レビュー。有料プランと Rovo クレジットが要る
 - **[GitHub Docs：Copilot のフック](https://docs.github.com/en/copilot/reference/hooks-reference)**（公式）— .github/hooks/*.json。preToolUse で道具の実行を止められる。時間切れは通してしまう
+- **[The Bombadil Manual](https://antithesishq.github.io/bombadil/)**（公式）— Bombadil の公式マニュアル。性質は always・eventually・next で書き、操作は既定のもの（クリック・入力・戻る）に自分の操作を足す。破れたら --reproduce でくり返し、inspect で1手ずつ見る<br>真似したい点：終了コードは 0＝時間まで何もなし、2＝性質が破れた、1＝それ以外。工場はこの3つで合否を分ける
 - **[Claude Code「Run Claude Code programmatically」](https://code.claude.com/docs/en/headless)**（公式）— -p の無人実行。JSON 出力に費用とトークン（見積もり）。信頼していないフォルダでもプロジェクトのフックが動く注意
 - **[anthropics/claude-code-action](https://github.com/anthropics/claude-code-action)**（リポジトリ・★11.3k・MIT）— IssueやPRで@claudeと呼ぶとレビュー・修正・実装をするGitHub Action<br>真似したい点：進み具合をチェックボックスのコメントで出す。結果をJSONで次の段に渡せる<br>注意：Issue本文からの指示の乗っ取りに注意。呼べる人と権限を絞る
 - **[anthropics/claude-code-security-review](https://github.com/anthropics/claude-code-security-review)**（リポジトリ・★7.5k・MIT）— PRの差分だけをセキュリティ観点でレビュー<br>真似したい点：「出さない指摘」の一覧を決めてノイズを減らす<br>注意：README自身が指示の乗っ取りに強くないと明記。信頼できるPRだけに使う
@@ -125,7 +126,7 @@
 - **[SWE-bench/SWE-bench](https://github.com/SWE-bench/SWE-bench)**（リポジトリ・★6.4k・MIT）— 実際のIssueを直させて隠しテストで採点するベンチマーク<br>真似したい点：「Issueを入れてパッチを出し、隠したテストで判定」を自分たちの評価の型に<br>注意：約120GBのディスクが要る
 - **[harbor-framework/terminal-bench](https://github.com/harbor-framework/terminal-bench)**（リポジトリ・★1.4k・Apache-2.0）— ターミナル作業のベンチマーク<br>真似したい点：課題ごとに正解例を付けて課題自体が正しいか確かめる<br>注意：版で課題が変わるので点数を比べにくい
 - **[poteto/verification-skill-example](https://github.com/poteto/verification-skill-example)**（リポジトリ・★397）— プロジェクト専用の「確かめ方スキル」と、機能ごとの短い地図の見本（架空のアプリ）<br>真似したい点：機能ごとの地図は「何がある・利用者はどう着く・どう動かす・何がよくウソをつくか」の4つ。変えた機能の1ファイルだけ読ませ、操作して証拠を残す<br>注意：ライセンスの表示がない
-- **[antithesishq/bombadil](https://github.com/antithesishq/bombadil)**（リポジトリ・★4.5k・MIT）— Web と端末の画面を、性質（プロパティ）を決めて自動で歩き回り、壊れ方を探すテスト<br>真似したい点：決まった手順の E2E では見つからない操作の組み合わせを探す役。このサンプルでは使っていない
+- **[antithesishq/bombadil](https://github.com/antithesishq/bombadil)**（リポジトリ・★4.5k・MIT）— Web と端末の画面を、性質（プロパティ）を決めて自動で歩き回り、壊れ方を探すテスト<br>真似したい点：決まった手順の E2E では見つからない操作の組み合わせを探す役。このサンプルでは explore の手（app/web/explore/spec.ts に性質7つ、PRごとに20秒・夜に3分）<br>注意：実行ファイルは Linux と Apple シリコンの Mac だけ（Windows は CI か WSL2）。shrink（操作を短くする）と WebDriver BiDi はまだ試験段階。読んだのは v0.9.0（2026-12）
 
 ## ⑥記録・⑦改善
 

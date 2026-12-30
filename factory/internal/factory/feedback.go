@@ -24,6 +24,9 @@ func FixHint(id string) string {
 		return "型エラーを直す。any や as で黙らせない。"
 	case id == "web-format":
 		return "`npx prettier --write .` を app/web で実行すると直る。"
+	case id == "explore":
+		return "破れた性質の名前と、そのときの画面の値（table = …・alertText = …）を見て実装を直す。性質（app/web/explore/spec.ts）は変更禁止。" +
+			"同じ操作は表示された --reproduce の手順でくり返せる。最後の画面の写真は証拠の explore/screenshots/。"
 	case id == "go-mutation":
 		return "生き残ったミュータント＝テストが確かめていない振る舞い。人にテストの追加を頼む（AIはテストを変えない）。"
 	default:
@@ -36,7 +39,8 @@ func Feedback(s *Step) string {
 	return fmt.Sprintf("%s で落ちました: %s\n直し方: %s\n```\n%s\n```", s.Title, s.Summary, FixHint(s.ID), strings.Join(s.Details, "\n"))
 }
 
-var noise = regexp.MustCompile(`\d+(\.\d+)?s\b|/[^\s:]+/|\(\d+\.\d+s\)`)
+// 歩き回り（Bombadil）の「00:00.508」のような経過時間も消す（同じ性質が同じ値で破れたら同じ失敗）
+var noise = regexp.MustCompile(`\d+:\d\d\.\d{3}|\d+(\.\d+)?s\b|/[^\s:]+/|\(\d+\.\d+s\)`)
 
 // Signature は回路ブレーカー用の「失敗の指紋」。時刻やパスを消して、同じ失敗かどうかを比べる。
 func Signature(s *Step) string {

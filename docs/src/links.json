@@ -879,8 +879,17 @@
   "title": "antithesishq/bombadil",
   "url": "https://github.com/antithesishq/bombadil",
   "desc": "Web と端末の画面を、性質（プロパティ）を決めて自動で歩き回り、壊れ方を探すテスト",
-  "tip": "決まった手順の E2E では見つからない操作の組み合わせを探す役。このサンプルでは使っていない",
-  "meta": "★4.5k・MIT"
+  "tip": "決まった手順の E2E では見つからない操作の組み合わせを探す役。このサンプルでは explore の手（app/web/explore/spec.ts に性質7つ、PRごとに20秒・夜に3分）",
+  "meta": "★4.5k・MIT",
+  "caution": "実行ファイルは Linux と Apple シリコンの Mac だけ（Windows は CI か WSL2）。shrink（操作を短くする）と WebDriver BiDi はまだ試験段階。読んだのは v0.9.0（2026-12）"
+ },
+ {
+  "layer": "L45",
+  "kind": "doc",
+  "title": "The Bombadil Manual",
+  "url": "https://antithesishq.github.io/bombadil/",
+  "desc": "Bombadil の公式マニュアル。性質は always・eventually・next で書き、操作は既定のもの（クリック・入力・戻る）に自分の操作を足す。破れたら --reproduce でくり返し、inspect で1手ずつ見る",
+  "tip": "終了コードは 0＝時間まで何もなし、2＝性質が破れた、1＝それ以外。工場はこの3つで合否を分ける"
  },
  {
   "layer": "L45",

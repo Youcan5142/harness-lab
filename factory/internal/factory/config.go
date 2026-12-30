@@ -58,6 +58,8 @@ type Config struct {
 	Queue QueueConfig `json:"queue"`
 	// Manager は管理役（案を出すだけ。反映は人の承認のあと）
 	Manager ManagerConfig `json:"manager"`
+	// Explore は画面を自動で歩き回る手（Bombadil）。性質は Dir の仕様に書く
+	Explore ExploreConfig `json:"explore"`
 	WebDir  string        `json:"webDir"`
 }
 
@@ -169,6 +171,9 @@ type SensorConfig struct {
 	WebBreak    SensorBreak `json:"webBreak"`    // 1文字ずらすと画面のテストが落ちる場所
 	WebFile     string      `json:"webFile"`     // 見た目を変えたことにする画面のファイル（中に export がある）
 	CopyFrom    string      `json:"copyFrom"`    // 写されたことにする Go のファイル（30行以上）
+	// ExploreBreak は「決まった手順のテストは通るが、歩き回ると性質が破れる」壊し方（Bombadil のセンサー）
+	ExploreBreak SensorBreak `json:"exploreBreak"`
+	ExploreSays  string      `json:"exploreSays"` // そのとき破れるはずの性質の名前
 }
 
 // SensorBreak は「この文字をこう変えるとテストが落ちる」の1か所。
@@ -197,6 +202,10 @@ func (s SensorConfig) withDefaults() SensorConfig {
 	}
 	def(&s.WebFile, "app/web/src/App.tsx")
 	def(&s.CopyFrom, "app/api/internal/ipplan/subnet.go")
+	if s.ExploreBreak.File == "" {
+		s.ExploreBreak = SensorBreak{"app/web/src/App.tsx", "      setInfo(null);\n", ""}
+	}
+	def(&s.ExploreSays, "errorOrResultNotBoth")
 	return s
 }
 

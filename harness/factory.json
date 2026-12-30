@@ -4,6 +4,7 @@
     "app/web/src/**/*.test.ts",
     "app/web/src/**/*.test.tsx",
     "app/web/e2e/**",
+    "app/web/explore/**",
     "app/web/package.json",
     "app/web/package-lock.json",
     "app/web/vite.config.ts",
@@ -390,6 +391,25 @@
   "recordingFor": [
     "app/web/src/**"
   ],
+  "explore": {
+    "_説明": "画面を自動で歩き回る手（Bombadil）。性質は app/web/explore/spec.ts、入れてみる値は cidrs.json。時間は段ごと（値は案）。Windows と Intel の Mac では動かないので、CI（Linux）か WSL で回す",
+    "dir": "app/web/explore",
+    "spec": "spec.ts",
+    "server": "./app/api/cmd/server",
+    "serverArgs": [
+      "-addr",
+      "{addr}",
+      "-static",
+      "{static}"
+    ],
+    "health": "/api/health",
+    "port": 8098,
+    "timeLimits": {
+      "record": "20s",
+      "nightly": "3m",
+      "explore": "1m"
+    }
+  },
   "night": {
     "_説明": "夜間モード（--mode night）の安全線。工場はマージしないが、run.json の merge.ready が false のものは朝までマージしない。値は案",
     "humanOnly": [

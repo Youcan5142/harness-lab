@@ -21,10 +21,51 @@
 <tr><th>段</th><th>いつ</th><th>中身</th><th>実測</th></tr>
 <tr><td><strong>smoke</strong></td><td>コミット前のフック・AIが終わる前（Claude Code の Stop フック）・push</td><td>Goのビルド、go vet、禁止パターン、<code>TestSmoke</code> で始まるGoのテスト、画面の smoke テスト</td><td>約5秒</td></tr>
 <tr><td><strong>pr</strong></td><td>工場の毎回の試行・PR</td><td>smoke に加えて gofmt、AGENTS.md の長さとリンク、Goの全テスト＋カバレッジ（90%以上）、工場ツール自身のテスト、tsc、Prettier、Vitest＋カバレッジ（行85%・分岐75%以上）</td><td>約6秒</td></tr>
-<tr><td><strong>nightly</strong></td><td>毎日3時（CI）</td><td>pr に加えてファズ（各10秒）、ミューテーション（gremlins、有効率90%以上）、画面のビルド、E2E（Playwright）、センサーのテスト</td><td>約35秒（E2E抜き）</td></tr>
-<tr><td><strong>record</strong></td><td>PRごと（CI）・夜間モードの合格後</td><td>画面のビルド、E2E で操作して動画・トレース・画面写真を撮る、画面を変えたのに録画がなければ落とす</td><td>ブラウザが要る（この環境では撮れない）</td></tr>
+<tr><td><strong>nightly</strong></td><td>毎日3時（CI）</td><td>pr に加えてファズ（各10秒）、ミューテーション（gremlins、有効率90%以上）、画面のビルド、E2E（Playwright）、自動で歩き回る（Bombadil、3分）、センサーのテスト</td><td>約35秒（E2E と歩き回り抜き）</td></tr>
+<tr><td><strong>record</strong></td><td>PRごと（CI）・夜間モードの合格後</td><td>画面のビルド、E2E で操作して動画・トレース・画面写真を撮る、画面を変えたのに録画がなければ落とす、最後に20秒だけ自動で歩き回る</td><td>ブラウザが要る</td></tr>
+<tr><td><strong>explore</strong></td><td>手元で性質を書いたとき</td><td>画面のビルド、仕様の型チェック、自動で歩き回る（Bombadil、1分）</td><td>約1分（時間は設定どおり）</td></tr>
 </table></div>
 <p>録画は証拠フォルダの <code>recordings/</code>（CI なら成果物「recordings」）に残ります。人はコードを1行ずつ読む代わりに、録画を見て「本当に押せるか・表示されるか」を判断します。変えた機能の確かめ方は <code>harness/verify/README.md</code>（機能の地図）。</p>
+
+<h2 id="explore">自動で歩き回る（Bombadil）</h2>
+<p>E2E は「この手順でこう出る」を1本ずつ確かめます。書いた人が思いついた手順しか確かめません。そこで <a href="https://github.com/antithesishq/bombadil">Bombadil</a>（Antithesis 製、MIT）で、画面をランダムにクリック・入力・再読み込みしながら、<strong>どの状態でも成り立つはずのこと（性質）</strong>が破れないか探します。性質は <code>app/web/explore/spec.ts</code>、入れてみる値（境目の CIDR と書き間違い）は <code>cidrs.json</code>。どちらも保護してあり、作業役は性質を弱められません。</p>
+<div class="table-wrap"><table>
+<tr><th>性質</th><th>中身</th></tr>
+<tr><td>既定の4つ</td><td>捕まえていない例外・処理されない Promise・<code>console.error</code>・ページ自体の 4xx/5xx がない</td></tr>
+<tr><td>tableIsReadable</td><td>表の値がどれも読める（undefined や NaN が出ていない）</td></tr>
+<tr><td>cidrShowsNetwork</td><td>サブネット欄のアドレスはネットワークアドレスにそろえてある</td></tr>
+<tr><td>sizeMatchesPrefix</td><td>ネットワーク〜ブロードキャストの個数が 2^(32−プレフィックス長)</td></tr>
+<tr><td>usableRangeFollowsRule</td><td>/31・/32 は全部使える、それ以外はネットワークとブロードキャストを除く</td></tr>
+<tr><td>countMatchesRange</td><td>使える台数が、使える範囲の個数と一致する</td></tr>
+<tr><td>errorOrResultNotBoth</td><td>エラーと結果の表を同時に出さない</td></tr>
+<tr><td>errorHasReason</td><td>エラーを出すなら、空でない理由を出す</td></tr>
+</table></div>
+<p>性質が破れたら、工場はその段を落とし、<strong>どの性質が・どんな値で</strong>破れたかと、最後の画面の写真を返します。そこまでの操作の記録（<code>explore/trace.bin</code>）が証拠に残るので、<code>--reproduce</code> で同じ操作をくり返せます。下は、エラーのときに前の結果を消し忘れる壊し方を入れて回した実際の出力です。単体テストも E2E もこの壊し方では落ちません（E2E は毎回まっさらな画面から始めるため）。</p>
+<pre><code>$ ./factory.sh gate --stage explore   # App.tsx の setInfo(null) を1行消した版
+▶ gate explore
+  OK  画面のビルド（Vite）                      1.0s  dist に出力
+  NG  自動で歩き回る（Bombadil）                 3.2s  性質が破れた：errorOrResultNotBoth（29 回目までの操作で）
+自動で歩き回る（Bombadil） で落ちました: 性質が破れた：errorOrResultNotBoth（29 回目までの操作で）
+直し方: 破れた性質の名前と、そのときの画面の値（table = …・alertText = …）を見て実装を直す。性質（app/web/explore/spec.ts）は変更禁止。同じ操作は表示された --reproduce の手順でくり返せる。最後の画面の写真は証拠の explore/screenshots/。
+```
+errorOrResultNotBoth was violated:
+as of 00:00.000, it should always be the case that:
+() =&gt; !(alertText.current !== null
+  &amp;&amp; table.current !== null)
+however at 00:00.552:
+table =
+  broadcast: 192.168.50.63
+  cidr: 192.168.50.0/26
+  count: 62 台
+  network: 192.168.50.0
+  range: 192.168.50.1 〜 192.168.50.62
+alertText = &quot;IPv4アドレスとして読めません: \&quot;192.168.050.0\&quot;&quot;
+最後の画面: explore/screenshots/29.jpeg
+同じ操作をくり返す: cd app/web/explore &amp;&amp; npx bombadil browser test http://127.0.0.1:8098 spec.ts --headless --reproduce &lt;証拠の explore/trace.bin&gt;
+操作を1つずつ見る: npx bombadil browser inspect &lt;証拠の explore/trace.bin&gt;
+```
+✖ gate explore 不合格（全ログ: /home/claude/harness-lab/.factory/evidence/_gate/gate-explore.log）</code></pre>
+<div class="note warn">Bombadil の実行ファイルは Linux と Apple シリコンの Mac の分しかなく、<strong>Windows では動きません</strong>（工場は「動かないので飛ばした」と書き、CI では必須）。Windows の PC からは CI（Linux）か WSL2 で回します。対象は Web とターミナルの画面で、Windows のデスクトップアプリ（WinForms・WPF）には使えません。</div>
 
 <h2>夜間モード（人が見ていない間に回すとき）</h2>
 <p><code>./factory.sh run --ticket T-001 --member alice --mode night</code>。工場はマージしません。代わりに <code>run.json</code> の <code>merge.ready</code> と PR の説明文に「マージしてよいか」を書き、朝に人と自動化が見ます。値は <code>harness/factory.json</code> の <code>night</code>（案）。</p>
@@ -40,36 +81,37 @@
 
 <h2>実際の結果</h2>
 <details open><summary>pr の段</summary><div class="body"><pre><code>▶ gate pr
-  OK  Goのビルド                            0.5s  エラーなし
+  OK  Goのビルド                            0.7s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  禁止パターン（独自Lint）                    0.0s  8 ルールすべてOK
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（24 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
-  OK  Goのテスト＋カバレッジ（pr）                  0.3s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  工場ツール自身のテスト                       4.9s  OK
-  OK  画面の型チェック（tsc）                     0.3s  エラーなし
-  OK  画面の書式（Prettier）                   0.5s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.3s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
+  OK  工場ツール自身のテスト                       5.3s  OK
+  OK  画面の型チェック（tsc）                     0.4s  エラーなし
+  OK  画面の書式（Prettier）                   0.7s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
 ✔ gate pr 合格</code></pre></div></details>
 <details><summary>nightly の段</summary><div class="body"><pre><code>▶ gate nightly
-  OK  Goのビルド                            0.5s  エラーなし
-  OK  go vet（よくある間違いの検出）                0.1s  指摘なし
+  OK  Goのビルド                            0.9s  エラーなし
+  OK  go vet（よくある間違いの検出）                0.2s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  OK  禁止パターン（独自Lint）                    0.0s  8 ルールすべてOK
+  OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（24 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
-  OK  Goのテスト＋カバレッジ（pr）                  0.3s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  工場ツール自身のテスト                       4.9s  OK
-  OK  画面の型チェック（tsc）                     0.3s  エラーなし
-  OK  画面の書式（Prettier）                   0.5s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.3s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
-  OK  ファズテスト（ランダム入力）                   20.9s  2 個 × 10 秒、壊れる入力なし
-  OK  ミューテーションテスト（gremlins）             2.5s  有効率 97.4%（基準 90%）、生き残り 1
-  OK  画面のビルド（Vite）                      0.6s  dist に出力
-  --  E2E（Playwright）                   1.4s  この環境にブラウザがないので飛ばした（CIでは必須）
+  OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
+  OK  工場ツール自身のテスト                       6.2s  OK
+  OK  画面の型チェック（tsc）                     0.5s  エラーなし
+  OK  画面の書式（Prettier）                   0.7s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  ファズテスト（ランダム入力）                   30.1s  2 個 × 10 秒、壊れる入力なし
+  OK  ミューテーションテスト（gremlins）            13.3s  有効率 97.4%（基準 90%）、生き残り 1
+  OK  画面のビルド（Vite）                      0.7s  dist に出力
+  --  E2E（Playwright）                   2.4s  この環境にブラウザがないので飛ばした（CIでは必須）
+  OK  自動で歩き回る（Bombadil）                31.7s  30s 歩き回って 1230 回操作、性質はすべて成り立った（操作の一覧は証拠の explore/bombadil.log）
 ✔ gate nightly 合格</code></pre>
-<div class="note warn">E2E は、この環境ではブラウザ（Chromium）のダウンロードが通らず飛ばしました。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
+<div class="note warn">E2E は、この環境では Playwright のブラウザのダウンロードが通らず飛ばしました。自動で歩き回る手は、Chrome を入れて回しています（時間は短くしてあります）。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
 <h2 id="sensors">センサーのテスト（チェックのチェック）</h2>
 <p>一度も鳴らないチェックは、品質が高いのか、検出が弱いのか区別がつきません。そこで <code>factory sensors</code> で、作業場所をわざと壊して各チェックが本当に鳴るかを確かめます。</p>
@@ -85,6 +127,7 @@
   鳴った   tickets        完了のチケットにタグを残す                → 崩れ 1 件
   鳴った   banned         直したバグの書き方（Atoi）を別の場所に写す      → 違反 1 件
   鳴った   recording      録画を撮らずに画面を変える                → 画面を 1 ファイル変えたのに、操作の録画がない
+  鳴った   explore        エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak） → 性質が破れた：errorOrResultNotBoth（10 回目までの操作で）
   鳴った   go-test-pr     テストが見ている計算を1つずらす（sensors.goBreak） → 成功 27 / 失敗 10
   鳴った   go-test-pr     テストのない機能を足してカバレッジを下げる        → 成功 37 / 失敗 0、命令カバレッジ 61.1%（基準 90%）
   鳴った   web-typecheck  数値の変数に文字列を入れる                → 型エラー 1 件
@@ -106,7 +149,7 @@
   鳴った   night-flaky    合格のあと、もう一度の検証で落ちる            → 合格でも「まだマージしない」：もう一度の検証で落ちた（不安定なテスト（センサー））。不安定なテストのままマージしない
   鳴った   manager-approve 承認のない案を反映させる                 → 承認なしでは0件、承認した1件だけを反映した
   鳴った   manager-hook   管理役がチケットを書く・反映のコマンドを使う       → 書き込みもコマンドも止めた（読むだけのコマンドは通す）
-✔ 33 件の壊し方をすべて検出しました</code></pre>
+✔ 34 件の壊し方をすべて検出しました</code></pre>
 <div class="note">作ってすぐ穴が見つかりました。最初は「落ちたら鳴った」と数えていましたが、テストの段が<strong>別の理由（証拠フォルダがない）で</strong>落ちていても鳴ったことになっていました。今は「狙った理由で落ちたか」まで確かめています。</div>
 
 <h2>カバレッジとミューテーション</h2>

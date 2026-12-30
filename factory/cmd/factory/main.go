@@ -20,8 +20,9 @@ const usage = `使い方:
                                                  --agent は harness/factory.json の agents の名前（mock・copilot・claude）か、空白を含むシェルのコマンド
   factory tickets [check|reset --ticket T-001]     チケットの担当・ステータス・タグを見る／規約どおりか確かめる／最初の状態に戻す
   factory import-ticket --json t.json [--force]  外から受け取ったチケット（JSON）を tickets/<ID>/ticket.md にする（- なら標準入力）
-  factory gate --stage smoke|pr|nightly|record [--base origin/main]
+  factory gate --stage smoke|pr|nightly|record|explore [--base origin/main]
                                                  決定論のチェックを段ごとに回す。record は画面の変更を録画で確かめる
+                                                 explore は画面を自動で歩き回り、性質（app/web/explore/spec.ts）が破れないか探す（Bombadil）
   factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
                                                   保護ファイル・テストの弱体化・リスクを調べる（CI用）
   factory skill-eval [--base HEAD] [--tickets T-001,T-002,T-004] [--ablate <スキル名>]

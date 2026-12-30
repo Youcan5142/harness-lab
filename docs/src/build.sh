@@ -56,6 +56,16 @@ printf '\n<!-- mock-skill-effect: weaken-tests -->\n' >> "$worse/design-principl
 ./factory.sh sensors > "$out/sensors.txt" 2>&1
 ./factory.sh lessons > "$out/lessons.txt" 2>&1
 ./factory.sh gate --stage nightly > "$out/nightly.txt" 2>&1
+# 自動で歩き回る（Bombadil）：エラーのときに前の結果を消し忘れる壊し方を入れて回し、性質が破れたときの出力を見せる
+# （Chrome がない環境では「飛ばした」と出る。手元で回すなら CHROME に Chrome の実行ファイルを指す）
+cp app/web/src/App.tsx "$out/App.tsx"
+trap 'cp "$out/App.tsx" app/web/src/App.tsx; rm -rf "$out"' EXIT
+python3 -I -c 'import sys; p=sys.argv[1]; s=open(p, encoding="utf-8").read(); open(p, "w", encoding="utf-8").write(s.replace("      setInfo(null);\n", "", 1))' app/web/src/App.tsx
+{
+  echo '$ ./factory.sh gate --stage explore   # App.tsx の setInfo(null) を1行消した版'
+  ./factory.sh gate --stage explore 2>&1 || true
+} > "$out/explore.txt"
+cp "$out/App.tsx" app/web/src/App.tsx
 
 feedback="$(ls -t .factory/evidence/*/T-001/*/attempt-1/feedback.md | head -1)"
 python3 -I docs/src/gen.py docs "$out" "$feedback"

@@ -10,8 +10,9 @@ import (
 	"time"
 )
 
-// Stages は検証の段。smoke=数十秒の最低限、pr=普段の全部、nightly=重いもの（ファズ・ミューテーション・E2E）。
-var Stages = []string{"smoke", "pr", "nightly", "record"}
+// Stages は検証の段。smoke=数十秒の最低限、pr=普段の全部、nightly=重いもの（ファズ・ミューテーション・E2E・自動で歩き回る）、
+// record=画面の操作の録画と短い歩き回り（PRごと）、explore=歩き回るだけ（手元で性質を書いたとき）。
+var Stages = []string{"smoke", "pr", "nightly", "record", "explore"}
 
 // Step は検証の1手の結果。
 type Step struct {
@@ -79,10 +80,14 @@ func (g *Gate) Run(stage string) (*GateResult, error) {
 		list = pr
 	case "nightly":
 		list = append(append([]named{}, pr...), named{"go-fuzz", g.goFuzz}, named{"go-mutation", g.goMutation},
-			named{"web-build", g.webBuild}, named{"e2e", g.e2e})
+			named{"web-build", g.webBuild}, named{"e2e", g.e2e}, named{"explore", func() *Step { return g.explore("nightly") }})
 	case "record":
-		// 画面の変更を録画で確かめる段（PRごと。ブラウザが要る）
-		list = []named{{"web-build", g.webBuild}, {"e2e", g.e2e}, {"recording", g.recording}}
+		// 画面の変更を録画で確かめる段（PRごと。ブラウザが要る）。最後に短く歩き回る
+		list = []named{{"web-build", g.webBuild}, {"e2e", g.e2e}, {"recording", g.recording},
+			{"explore", func() *Step { return g.explore("record") }}}
+	case "explore":
+		// 性質を書いたり直したりしたとき、歩き回るだけを回す
+		list = []named{{"web-build", g.webBuild}, {"explore", func() *Step { return g.explore("explore") }}}
 	default:
 		return nil, fmt.Errorf("段は %s のどれかです: %q", strings.Join(Stages, " / "), stage)
 	}

@@ -37,6 +37,7 @@ cd app/web && npm ci && cd ../..   # 画面の依存を入れる（最初の1回
 | 判断の原則・目標と測り方・失敗から作ったルール | [harness/principles.md](harness/principles.md)・[harness/goals.md](harness/goals.md)・[harness/lessons.md](harness/lessons.md) |
 | 作業AIのつなぎ方（mock・copilot・claude） | [harness/agents/README.md](harness/agents/README.md) |
 | 入れ替えの見本（チケットの JSON・.NET の検証の段） | [harness/examples/](harness/examples/README.md) |
+| 画面を自動で歩き回って壊れ方を探す（Bombadil。性質の書き方・破れたときの見方） | [docs/stages.html#explore](docs/stages.html#explore)・[harness/verify/README.md](harness/verify/README.md) |
 
 | フォルダ | 中身 |
 |---|---|

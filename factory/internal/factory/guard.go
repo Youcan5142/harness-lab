@@ -99,11 +99,13 @@ func CheckGuard(dir, base string, cfg *Config, author, ticketRisk string) (*Guar
 }
 
 func isTestFile(path string) bool {
-	return strings.HasSuffix(path, "_test.go") || strings.Contains(path, ".test.") || strings.HasPrefix(path, "app/web/e2e/")
+	return strings.HasSuffix(path, "_test.go") || strings.Contains(path, ".test.") || strings.HasPrefix(path, "app/web/e2e/") ||
+		strings.HasPrefix(path, "app/web/explore/") // 歩き回り（Bombadil）の性質もテストとして扱う
 }
 
 var (
-	assertLine = regexp.MustCompile(`\bt\.(Error|Errorf|Fatal|Fatalf)\(|\bexpect\(`)
+	// always( と eventually( は Bombadil の性質（app/web/explore/spec.ts）。消えたら確認が減ったと数える
+	assertLine = regexp.MustCompile(`\bt\.(Error|Errorf|Fatal|Fatalf)\(|\bexpect\(|\b(always|eventually)\(`)
 	// テストやチェックを「弱める」書き方。足されたら見張りが止める。
 	weakening = regexp.MustCompile(`\bt\.Skip(Now|f)?\(|//go:build ignore|\.(skip|only|todo)\(|\bx(it|describe|test)\(|` +
 		`istanbul ignore|v8 ignore|c8 ignore|//nolint|@ts-ignore|@ts-expect-error|eslint-disable`)

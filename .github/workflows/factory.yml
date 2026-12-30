@@ -54,6 +54,7 @@ jobs:
 
   # 録画：画面を変えたPRは、E2E（Playwright）で操作した動画とトレースを撮る。録画のない画面の変更はここで落ちる。
   # 撮った録画は Actions の成果物「recordings」に残るので、人はコードの代わりに録画を見て判断できる。
+  # 最後に Bombadil で20秒だけ画面を自動で歩き回り、性質（app/web/explore/spec.ts）が破れないか探す（Chrome はランナーに入っている）。
   record:
     if: github.event_name == 'pull_request'
     needs: smoke
@@ -76,6 +77,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: recordings, path: "${{ runner.temp }}/evidence/recordings", if-no-files-found: ignore }
+      # 自動で歩き回った記録（Bombadil）。性質が破れたら、最後の画面と操作の記録（--reproduce でくり返せる）が入る
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: explore, path: "${{ runner.temp }}/evidence/explore", if-no-files-found: ignore }
 
   # 見張り：テスト・ルール・CI設定・依存関係の変更と、テストの弱体化を差分で探す。
   # AIのPR（工場の ai/ ブランチ、Copilot cloud agent の copilot/ ブランチ、作ったのがbot）は全ルール。

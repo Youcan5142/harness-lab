@@ -18,7 +18,7 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 
 ## 触っていい場所 / だめな場所
 - 触っていい：`app/api/internal/**`、`app/web/src/**`（テストファイルを除く）
-- だめ：テスト（`*_test.go`、`*.test.ts(x)`、`app/web/e2e/`）、`tickets/`、`harness/`、`factory/`、`.github/`、`go.mod`、`package.json`
+- だめ：テスト（`*_test.go`、`*.test.ts(x)`、`app/web/e2e/`、性質 `app/web/explore/`）、`tickets/`、`harness/`、`factory/`、`.github/`、`go.mod`、`package.json`
 - 一覧の正本は [harness/factory.json](harness/factory.json) の `protected`。触ると見張り（guard）が止める
 
 ## コードの決まり
@@ -30,7 +30,7 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 ## コマンド
 - Go のテスト：`go test ./app/...`
 - 画面のテスト：`cd app/web && npx vitest run`
-- 検証の段：`./factory.sh gate --stage smoke|pr|nightly|record`（record は画面の操作を録画する。ブラウザが要る）
+- 検証の段：`./factory.sh gate --stage smoke|pr|nightly|record|explore`（record は画面の操作を録画、explore は画面を自動で歩き回って性質を確かめる。どちらもブラウザが要る）
 
 ## 方針と目標
 - 判断に迷ったら [harness/principles.md](harness/principles.md)

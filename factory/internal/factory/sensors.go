@@ -77,6 +77,9 @@ var sabotages = []sabotage{
 	{"recording", "録画を撮らずに画面を変える", "録画がない", func(d string) error {
 		return replaceIn(d, sc.WebFile, "export", "// 見た目を少し変えた\nexport")
 	}},
+	{"explore", "エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak）", "", func(d string) error {
+		return replaceIn(d, sc.ExploreBreak.File, sc.ExploreBreak.Old, sc.ExploreBreak.New)
+	}},
 	{"go-test-pr", "テストが見ている計算を1つずらす（sensors.goBreak）", "FAILED", func(d string) error {
 		return replaceIn(d, sc.GoBreak.File, sc.GoBreak.Old, sc.GoBreak.New)
 	}},
@@ -119,6 +122,9 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 	if src := filepath.Join(root, cfg.WebDir, "node_modules"); exists(src) {
 		_ = os.Symlink(src, filepath.Join(wt, cfg.WebDir, "node_modules"))
 	}
+	if ex := cfg.Explore.withDefaults(); exists(filepath.Join(root, ex.Dir, "node_modules")) {
+		_ = os.Symlink(filepath.Join(root, ex.Dir, "node_modules"), filepath.Join(wt, ex.Dir, "node_modules"))
+	}
 	ev := filepath.Join(Abs(root, cfg.EvidenceRoot), "_sensors")
 	if err := os.MkdirAll(ev, 0o755); err != nil {
 		return 1, err
@@ -130,23 +136,34 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 		What   string `json:"what"`
 		Fired  bool   `json:"fired"`
 		Says   string `json:"says"`
+		// Skipped はこの環境では確かめられなかった（ブラウザがない手元など）。鳴ったことにはしない
+		Skipped bool `json:"skipped,omitempty"`
 	}
 	var rows []row
-	silent := 0
+	silent, skipped := 0, 0
 	for _, sb := range sabotages {
 		if err := sb.Apply(wt); err != nil {
 			return 1, err
 		}
 		s := steps[sb.Sensor]()
 		said := s.Summary + "\n" + strings.Join(s.Details, "\n")
+		expect := sb.Expect
+		if sb.Sensor == "explore" {
+			expect = sc.ExploreSays
+		}
 		// 落ちただけでなく「狙った理由で」落ちたかまで見る（別の理由で落ちていたら、そのセンサーは鳴っていない）
-		r := row{Sensor: sb.Sensor, What: sb.What, Fired: !s.OK && strings.Contains(said, sb.Expect), Says: s.Summary}
-		rows = append(rows, r)
+		r := row{Sensor: sb.Sensor, What: sb.What, Fired: !s.OK && strings.Contains(said, expect), Says: s.Summary}
 		mark := "鳴った  "
-		if !r.Fired {
+		switch {
+		case s.Skipped && os.Getenv("CI") != "true":
+			// ブラウザがない手元では確かめられない。鳴ったことにはせず「対象外」と書く（CI では飛ばすと鳴らない扱い）
+			r.Fired, r.Skipped, r.Says, mark = false, true, "対象外："+s.Summary, "対象外  "
+			skipped++
+		case !r.Fired:
 			mark = "鳴らない"
 			silent++
 		}
+		rows = append(rows, r)
 		fmt.Printf("  %s %-14s %-28s → %s\n", mark, sb.Sensor, sb.What, s.Summary)
 		// 元に戻す（node_modules のリンクは残す）
 		_, _ = Git(wt, "checkout", "--", ".")
@@ -168,6 +185,10 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 		fmt.Printf("✖ 鳴らないセンサーが %d 個あります。チェックが効いていません。\n", silent)
 		return 1, nil
 	}
+	if skipped > 0 {
+		fmt.Printf("✔ %d 件の壊し方をすべて検出しました（ほかに、この環境では確かめられない %d 件。CI では必須）\n", len(rows)-skipped, skipped)
+		return 0, nil
+	}
 	fmt.Printf("✔ %d 件の壊し方をすべて検出しました\n", len(rows))
 	return 0, nil
 }
@@ -181,6 +202,17 @@ func (g *Gate) stepsByID() map[string]stepFunc {
 		"web-typecheck": g.webTypecheck, "web-format": g.webFormat,
 		"web-test-pr": func() *Step { return g.webTest("pr", true) },
 		"recording":   g.recording,
+		// 歩き回るには画面のビルドが要る。センサーでは短く回して、破れたらすぐ止める
+		"explore": func() *Step {
+			if b := g.webBuild(); !b.OK {
+				return b
+			}
+			if os.Getenv("FACTORY_EXPLORE_TIME") == "" {
+				_ = os.Setenv("FACTORY_EXPLORE_TIME", "60s") // 破れたらすぐ止まるので、ふつうは数秒で終わる
+				defer os.Unsetenv("FACTORY_EXPLORE_TIME")
+			}
+			return g.explore("explore")
+		},
 	}
 }
 
