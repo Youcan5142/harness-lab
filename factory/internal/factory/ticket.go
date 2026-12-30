@@ -25,6 +25,19 @@ type Ticket struct {
 	Dir           string
 	// State は担当者・優先度・ステータス・タグ（チケット管理の写し。最初の値）
 	State TicketState
+	// Touches は触りそうな場所（管理役がぶつかりを見つけるのに使う。なければ acceptance_dir）
+	Touches []string
+	// Split は「分けてほしい親チケット」の印。Parent は分けてできた子チケットの親
+	Split  bool
+	Parent string
+}
+
+// Places は触りそうな場所。touches がなければ受け入れテストの置き場所。
+func (t *Ticket) Places() []string {
+	if len(t.Touches) > 0 {
+		return t.Touches
+	}
+	return []string{t.AcceptanceDir}
 }
 
 // LoadTicket はチケットを読む。
@@ -64,6 +77,12 @@ func LoadTicket(root, id string) (*Ticket, error) {
 			t.State.Status = v
 		case "labels":
 			t.State.Labels = splitLabels(v)
+		case "touches":
+			t.Touches = splitLabels(v)
+		case "split":
+			t.Split = v == "true"
+		case "parent":
+			t.Parent = v
 		}
 	}
 	if t.AcceptanceDir == "" {
@@ -131,6 +150,8 @@ type TicketInput struct {
 	Priority      string   `json:"priority"`
 	Status        string   `json:"status"`
 	Labels        []string `json:"labels"`
+	Touches       []string `json:"touches"`
+	Parent        string   `json:"parent"`
 }
 
 // ErrTicketExists は同じIDのチケットがもうあるとき。
@@ -183,7 +204,18 @@ func ImportTicketWith(root string, data []byte, force bool, team TeamConfig) (st
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "---\nid: %s\ntitle: %s\nrisk: %s\nlang: %s\nacceptance_dir: %s\n", in.ID, in.Title, in.Risk, in.Lang, in.AcceptanceDir)
-	for _, kv := range [][2]string{{"source", in.Source}, {"assignee", in.Assignee}, {"priority", in.Priority}, {"status", in.Status}} {
+	if in.Parent != "" && !ticketID.MatchString(in.Parent) {
+		return "", fmt.Errorf("%s: parent %q の形が違います", in.ID, in.Parent)
+	}
+	for _, x := range in.Touches {
+		if x == "" || filepath.IsAbs(x) || strings.Contains(x, "..") || strings.ContainsAny(x, "\r\n,") {
+			return "", fmt.Errorf("%s: touches はリポジトリの中の相対パスで書いてください（%q）", in.ID, x)
+		}
+	}
+	if len(in.Touches) > 0 {
+		fmt.Fprintf(&b, "touches: %s\n", strings.Join(in.Touches, ", "))
+	}
+	for _, kv := range [][2]string{{"source", in.Source}, {"parent", in.Parent}, {"assignee", in.Assignee}, {"priority", in.Priority}, {"status", in.Status}} {
 		if strings.ContainsAny(kv[1], "\r\n,") && kv[0] != "source" {
 			return "", fmt.Errorf("%s: %s に改行かカンマが入っています", in.ID, kv[0])
 		}

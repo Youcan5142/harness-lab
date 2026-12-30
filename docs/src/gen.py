@@ -24,6 +24,7 @@ PAGES = [
     ("files.html", "ファイル地図"),
     ("knowhow.html", "ノウハウと改善"),
     ("topics.html", "実践の4つの話題"),
+    ("jira.html", "Jiraでの運用案"),
     ("adapt.html", "ほかの道具に読み替える"),
     ("links.html", "参考リンク"),
 ]
@@ -99,7 +100,7 @@ page("index.html", "全体像", f"""
 <h2>まず動かす</h2>
 <pre><code>cd app/web &amp;&amp; npm ci &amp;&amp; cd ../..   # 画面の依存（最初の1回）
 ./factory.sh gate --stage pr        # 普段の検証の段
-./factory.sh run --ticket T-001     # チケットを工場に流す
+./factory.sh run --ticket T-001 --member alice   # 担当の alice がチケットを工場に流す
 ./factory.sh sensors                # センサーが本当に鳴るか確かめる</code></pre>
 <p>Windows は <code>./factory.ps1</code>。必要なもの：Go 1.24 以上、Node.js 22 以上、git。</p>
 
@@ -118,6 +119,7 @@ page("index.html", "全体像", f"""
   <a class="card" href="stages.html"><strong>検証の段</strong><br>smoke / pr / nightly と、センサーのテスト</a>
   <a class="card" href="files.html"><strong>ファイル地図</strong><br>全ファイルと層の対応</a>
   <a class="card" href="knowhow.html"><strong>ノウハウと改善</strong><br>参考にした記事と、反映した点・見送った点</a>
+  <a class="card" href="jira.html"><strong>Jiraでの運用案</strong><br>メンバーで分担・隔離、サブステータスのタグ（仮）</a>
   <a class="card" href="topics.html"><strong>実践の4つの話題</strong><br>文脈とトークン・指示の乗っ取り・AI代・チームへの入れ方</a>
   <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket・C# などへの対応表</a>
   <a class="card" href="links.html"><strong>参考リンク</strong><br>記事・公式ドキュメント・リポジトリ約100本を層ごとに</a>
@@ -289,6 +291,7 @@ rows = [
  (".github/agents/*.agent.md","②③⑤","Copilot 用の役割。本文は .claude/agents と同じ（ずれると docs の手で落ちる）"),
  (".github/hooks/factory.json","④⑤","Copilot のフック：保護ファイルへの書き込みと push・依存の追加を書く前に止める"),
  (".github/workflows/copilot-setup-steps.yml","③","Copilot cloud agent の作業環境"),
+ ("factory/internal/factory/team.go, tracker.go, jira.go","①⑤","チーム：サブステータスのタグの規約・取り合いを防ぐ状態の置き場所・Jira の課題の取り込み"),
  ("harness/examples/","①④","入れ替えの見本：Jira などから入れるチケットの JSON、.NET の検証の段"),
  ("factory/internal/factory/agent.go","③","作業AIの選び方（--agent mock / copilot / claude、シェルを通さず起動）"),
  ("harness/factory.json","②③⑤","工場の設計図：保護する場所、AIが触ってよい場所、基準値、作業AIのコマンド"),
@@ -320,7 +323,8 @@ page("files.html", "ファイル地図", f"""
 <h2>工場ツールのコマンド</h2>
 <div class="table-wrap"><table>
 <tr><th>コマンド</th><th>すること</th></tr>
-<tr><td><code>run --ticket T-001</code></td><td>1チケットを工場に流す</td></tr>
+<tr><td><code>run --ticket T-001 --member alice</code></td><td>1チケットを工場に流す（担当でなければ止まる）</td></tr>
+<tr><td><code>tickets</code> / <code>tickets check</code> / <code>tickets reset</code></td><td>チケットの状態を見る／規約どおりか確かめる／最初の状態に戻す</td></tr>
 <tr><td><code>gate --stage smoke|pr|nightly</code></td><td>検証の段を回す</td></tr>
 <tr><td><code>guard --base origin/main --author ai|human</code></td><td>見張り（CI用）。人のPRは <code>--approved</code> で通す</td></tr>
 <tr><td><code>sensors</code></td><td>センサーのテスト</td></tr>
@@ -427,5 +431,6 @@ page("knowhow.html", "ノウハウと改善", f"""
 # ---------------- adapt
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"adapt_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"topics_part.py"),encoding="utf-8").read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"jira_part.py"),encoding="utf-8").read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"links_part.py"),encoding="utf-8").read())
 print("ok")

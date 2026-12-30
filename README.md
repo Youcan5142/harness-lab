@@ -15,17 +15,20 @@
 ```bash
 cd app/web && npm ci && cd ../..   # 画面の依存を入れる（最初の1回）
 ./factory.sh gate --stage pr       # 普段の検証の段（数秒）
-./factory.sh run --ticket T-001    # チケットを工場に流す → 台本のAIが3回目で合格
-./factory.sh run --ticket T-002    # ズルするAI → 見張りが止め、回路ブレーカーが打ち切る
+./factory.sh tickets               # チケットの担当・ステータス・サブステータスのタグを見る
+./factory.sh run --ticket T-001 --member alice   # 担当の alice が流す → 台本のAIが3回目で合格
+./factory.sh run --ticket T-002 --member alice   # ズルするAI → 見張りが止め、回路ブレーカーが打ち切る
+./factory.sh run --ticket T-003 --member alice   # 担当は bob なので、alice では動かない
 ./factory.sh sensors               # わざと壊して、各チェックが本当に鳴るか確かめる
 ```
 
-結果は `.factory/evidence/<チケット>/<時刻>/` に残る（`pr-body.md`・`diff.patch`・`guard.json` など）。
+結果は `.factory/evidence/<メンバー>/<チケット>/<時刻>/` に残る（`pr-body.md`・`diff.patch`・`decisions.tsv` など）。流したチケットはサブステータスが変わるので、もう一度流すときは `./factory.sh tickets reset --ticket T-001` で最初の状態に戻す。
 
 ## どこに何がある
 | 読みたいこと | 場所 |
 |---|---|
 | 全体の説明（7つの層・1チケットの流れ・検証の段・ファイル地図） | [docs/index.html](docs/index.html)（ダウンロードしてブラウザで開く。スマホでも読める） |
+| チームで分担する（担当・ステータス・サブステータスのタグ） | [docs/jira.html](docs/jira.html) |
 | Copilot・Jira・Bitbucket・C# への読み替え | [docs/adapt.html](docs/adapt.html) |
 | 参考にした記事・公式ドキュメント・リポジトリ | [REFERENCES.md](REFERENCES.md) |
 | AI向けの目次（作業AIが最初に読む） | [AGENTS.md](AGENTS.md) |
@@ -45,7 +48,7 @@ cd app/web && npm ci && cd ../..   # 画面の依存を入れる（最初の1回
 
 ## チームで使うときに最初にやる3手順
 1. **守る場所を合わせる：** `harness/factory.json` の `protected`（AIに触らせない場所）と `agentWritable`（触ってよい場所）を自分のリポジトリに合わせる。検証の段は `gate.skip`・`gate.extra` で入れ替える（.NET の見本は [harness/examples/factory.dotnet.json](harness/examples/factory.dotnet.json)）
-2. **作業AIを決める：** `./factory.sh run --ticket <ID> --agent copilot`（または `claude`）。無人実行してよいかを先に確かめ、CI に guard（`./factory.sh guard`）を入れる
+2. **作業AIとメンバーを決める：** `harness/factory.json` の `team.members` に自分を足し、`./factory.sh run --ticket <ID> --member <自分> --agent copilot`（または `claude`）。Copilot のアカウントは各自のものを、それぞれの手元で使う。無人実行してよいかを先に確かめ、CI に guard（`./factory.sh guard`）を入れる
 3. **1枚だけ流す：** 完了条件つきのチケットを `./factory.sh import-ticket --json <file>` で入れ、受け入れテストを人が書いてから `run` で1周。証拠フォルダの `pr-body.md` と `diff.patch` を読んで、仕組みが期待どおりか確かめる
 
 ## 参考リンク

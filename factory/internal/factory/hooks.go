@@ -100,6 +100,9 @@ func CheckToolCall(tool string, args map[string]any, root string, cfg *Config) s
 			}
 		}
 	}
+	if os.Getenv("FACTORY_ROLE") == "manager" {
+		return checkManagerCall(tool, args, paths, root, cfg)
+	}
 	if !isReadOnlyTool(tool) {
 		for _, p := range paths {
 			if reason := checkWritePath(p, root, cfg); reason != "" {
@@ -140,6 +143,46 @@ func checkWritePath(p, root string, cfg *Config) string {
 	if MatchAny(cfg.Protected, rel) {
 		return fmt.Sprintf("%s は保護されたファイルです。テスト・ルール・CI設定・依存関係は変更できません。実装（%s）で直してください。",
 			rel, strings.Join(cfg.AgentWritable, ", "))
+	}
+	return ""
+}
+
+// checkManagerCall は管理役の道具の呼び出し。読むのは自由、書いてよいのは提案の置き場所だけ、
+// コマンドは manager.allowCommands の頭で始まる読むだけのものだけ。
+func checkManagerCall(tool string, args map[string]any, paths []string, root string, cfg *Config) string {
+	if !isReadOnlyTool(tool) {
+		okDirs := []string{cfg.managerDir(root)}
+		if w := os.Getenv("FACTORY_MANAGER_WORK"); w != "" {
+			okDirs = append(okDirs, w)
+		}
+		for _, p := range paths {
+			abs := p
+			if !filepath.IsAbs(abs) {
+				abs = filepath.Join(root, p)
+			}
+			abs = filepath.Clean(abs)
+			inside := false
+			for _, d := range okDirs {
+				if rel, err := filepath.Rel(filepath.Clean(d), abs); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+					inside = true
+				}
+			}
+			if !inside {
+				return fmt.Sprintf("管理役は %s を書き換えられません。書けるのは提案の置き場所（%s）だけです。担当者・ステータス・タグを変えたいときは、案として出してください。", p, cfg.Manager.Dir)
+			}
+		}
+	}
+	if cmd, ok := args["command"].(string); ok {
+		c := strings.TrimSpace(cmd)
+		if strings.ContainsAny(c, ";&|><`$") {
+			return "管理役のコマンドは1つずつ、つながずに使ってください（; & | > < ` $ は使えません）"
+		}
+		for _, a := range cfg.Manager.AllowCommands {
+			if c == a || strings.HasPrefix(c, a+" ") {
+				return ""
+			}
+		}
+		return fmt.Sprintf("管理役はコマンド %q を使えません。使えるのは読むだけのもの（%s）です。", c, strings.Join(cfg.Manager.AllowCommands, "、"))
 	}
 	return ""
 }

@@ -311,5 +311,38 @@
   "workRoot": ".factory/work",
   "largeChangeLines": 200,
   "agentsMdMaxLines": 60,
-  "webDir": "app/web"
+  "webDir": "app/web",
+  "manager": {
+    "_説明": "管理役（管理AI）。案を出すだけで、担当者・ステータス・タグ・チケットは書き換えない。人が承認した案だけを工場が反映する。値はどれも案（仮）",
+    "dir": ".factory/manager",
+    "agentCommand": "{factory} mock-manager",
+    "_agentCommandの例": "本物のAIにするときは、Claude Code か Copilot CLI を -p で呼び、{input} を読んで {output} に JSON を書くよう頼む（形と例は harness/agents/README.md）",
+    "timeoutMinute": 10,
+    "allowCommands": [
+      "./factory.sh tickets",
+      "./factory.sh lessons",
+      "git log",
+      "git diff",
+      "git status",
+      "cat",
+      "ls",
+      "grep"
+    ],
+    "priorityOrder": [
+      "高",
+      "中",
+      "低"
+    ],
+    "stuckTags": [
+      "AI-停止",
+      "人-回答待ち",
+      "人-修正依頼"
+    ],
+    "applyKinds": [
+      "assign",
+      "retag",
+      "split"
+    ],
+    "approvers": []
+  }
 }

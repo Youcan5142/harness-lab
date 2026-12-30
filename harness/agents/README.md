@@ -2,9 +2,10 @@
 
 工場は1回の試行ごとに作業AIを起動する。どれを使うかは次の順で決まる。
 
-1. `./factory.sh run --ticket T-001 --agent copilot` の `--agent`
+1. `./factory.sh run --ticket T-001 --member alice --agent copilot` の `--agent`
 2. 環境変数 `FACTORY_AGENT`（例：`FACTORY_AGENT=claude`）
-3. `harness/factory.json` の `agentCommand`（既定は台本どおりのAI）
+3. メンバーの既定（`team.members.<名前>.agent`）
+4. `harness/factory.json` の `agentCommand`（既定は台本どおりのAI）
 
 `--agent` の値が `harness/factory.json` の `agents` にある名前なら、その引数の並びで起動する。**シェルを通さない**ので、指示文に引用符や改行があっても壊れず、Windows でも同じに動く。名前でなく空白を含む文字列なら、1行のシェルコマンドとして動かす（昔の書き方）。名前の打ち間違いは、作業場所を作る前に止まる。
 
@@ -43,7 +44,7 @@
 - その場だけモデルを変えるなら環境変数 `FACTORY_MODEL`
 - 使用量と費用は `run.json` の `usage` と PR の説明文に出る。数字は道具が出す見積もりで、請求額とずれることがある
 - **Copilot CLI の使用量は不明：** 公式の説明では `-p` の出力に使用量が出ない。Copilot では予算で止まらないので、試行回数の上限と時間切れが歯止めになる（`stopWhenUnknown: true` にすると、不明なら1回目で止める）
-- 台本AI（`mock`）は擬似の使用量を出すので、予算で止まる流れを AI代ゼロで確かめられる（`./factory.sh run --ticket T-001 --max-cost 0.1`）
+- 台本AI（`mock`）は擬似の使用量を出すので、予算で止まる流れを AI代ゼロで確かめられる（`./factory.sh run --ticket T-001 --member alice --max-cost 0.1`）
 
 ## Copilot と Claude Code で何が効くか
 同じ「止める」を、それぞれの仕組みで置いている。どちらにもない穴は、書いた後に工場の見張り（`factory guard`）が見つける。

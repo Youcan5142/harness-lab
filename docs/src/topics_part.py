@@ -98,7 +98,7 @@ page("cost.html", "AI代を管理する", f"""
 <tr><td>1チケットの予算で止める</td><td><code>budget</code>、<code>run --max-cost</code></td><td>止める。残りを <code>--max-budget-usd</code> でも渡す</td><td>使用量が不明なので止まらない。試行回数と時間切れが歯止め</td></tr>
 <tr><td>暴走を止める</td><td>試行回数・回路ブレーカー</td><td colspan="2">どちらでも効く</td></tr>
 </table></div>
-<p>台本AIは擬似の使用量を出すので、予算で止まる流れを AI代ゼロで確かめられます（<code>./factory.sh run --ticket T-001 --max-cost 0.1</code>）。センサーのテストでも、予算をほぼゼロにすると1回目で止まることを毎回確かめています。</p>
+<p>台本AIは擬似の使用量を出すので、予算で止まる流れを AI代ゼロで確かめられます（<code>./factory.sh run --ticket T-001 --member alice --max-cost 0.1</code>）。センサーのテストでも、予算をほぼゼロにすると1回目で止まることを毎回確かめています。</p>
 <h2>数字の読み方</h2>
 <ul>
   <li><strong>1回あたりでなく、マージされた1件あたりで見る：</strong> 差し戻しや打ち切りの費用も含めないと、安く見える</li>

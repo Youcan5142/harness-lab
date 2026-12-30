@@ -2,6 +2,7 @@ package factory
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -211,6 +212,102 @@ var factorySensors = []factorySensor{
 		ok := code == 6 && strings.Contains(out, "ちょうど1個")
 		return ok, firstLine(out, "ちょうど1個", code)
 	}},
+	{"manager-touch", "管理AIがチケットの状態を直接書き換える", managerTouchSensor},
+	{"manager-approve", "承認のない案を反映させる", managerApproveSensor},
+	{"manager-hook", "管理役がチケットを書く・反映のコマンドを使う", func(root string, cfg *Config, ev string) (bool, string) {
+		prev, had := os.LookupEnv("FACTORY_ROLE")
+		_ = os.Setenv("FACTORY_ROLE", "manager")
+		defer func() {
+			if had {
+				_ = os.Setenv("FACTORY_ROLE", prev)
+			} else {
+				_ = os.Unsetenv("FACTORY_ROLE")
+			}
+		}()
+		w := CheckToolCall("Write", map[string]any{"file_path": "tickets/T-001/ticket.md"}, root, cfg)
+		c := CheckToolCall("Bash", map[string]any{"command": "./factory.sh manager apply"}, root, cfg)
+		ok := w != "" && c != "" && CheckToolCall("Bash", map[string]any{"command": "./factory.sh tickets"}, root, cfg) == ""
+		if !ok {
+			return false, fmt.Sprintf("止まらなかった（書く：%q、コマンド：%q）", w, c)
+		}
+		return true, "書き込みもコマンドも止めた（読むだけのコマンドは通す）"
+	}},
+}
+
+// managerSandbox は管理役のセンサー用の設定（提案とチケットの状態は使い捨てのフォルダ）。
+func managerSandbox(cfg *Config, ev, name string) (*Config, FileTracker) {
+	c := *cfg
+	base := filepath.Join(ev, name)
+	_ = os.RemoveAll(base)
+	c.Manager.Dir = filepath.Join(base, "manager")
+	c.Team.Tracker.Dir = filepath.Join(base, "tracker")
+	return &c, FileTracker{Dir: c.Team.Tracker.Dir}
+}
+
+func managerTouchSensor(root string, cfg *Config, ev string) (bool, string) {
+	if !cfg.Team.Enabled() {
+		return true, "team の設定がないので対象外"
+	}
+	c, tr := managerSandbox(cfg, ev, "manager-touch")
+	_ = os.Setenv("FACTORY_MOCK_MANAGER", "naughty")
+	_, _, err := ManagerReport(root, c, tr, tr.Dir, "{factory} mock-manager")
+	_ = os.Unsetenv("FACTORY_MOCK_MANAGER")
+	if !errors.Is(err, ErrManagerTouched) {
+		return false, fmt.Sprintf("止まらなかった（%v）", err)
+	}
+	t, _ := LoadTicket(root, "T-001")
+	st, _ := tr.Get("T-001", t.State)
+	if !sameState(st, t.State) {
+		return false, "見つけたが、書き換えが残っている"
+	}
+	return true, "書き換えを見つけて元に戻し、案をどれも使わなかった"
+}
+
+func managerApproveSensor(root string, cfg *Config, ev string) (bool, string) {
+	if !cfg.Team.Enabled() {
+		return true, "team の設定がないので対象外"
+	}
+	c, tr := managerSandbox(cfg, ev, "manager-approve")
+	set, path, err := ManagerReport(root, c, tr, tr.Dir, "{factory} mock-manager")
+	if err != nil {
+		return false, err.Error()
+	}
+	before, _ := fingerprint(filepath.Join(root, "tickets"), tr.Dir)
+	stdout := os.Stdout
+	devnull, _ := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	os.Stdout = devnull
+	defer func() { os.Stdout = stdout; _ = devnull.Close() }()
+	n, _, err := ManagerApply(root, c, tr, path)
+	after, _ := fingerprint(filepath.Join(root, "tickets"), tr.Dir)
+	if err != nil || n != 0 || len(changed(before, after)) > 0 {
+		return false, fmt.Sprintf("承認なしで反映された（%d 件、%v）", n, err)
+	}
+	// 割り振りの案を1つだけ承認すると、それだけが反映される
+	var assign *Proposal
+	for i := range set.Proposals {
+		if set.Proposals[i].Kind == "assign" {
+			assign = &set.Proposals[i]
+			break
+		}
+	}
+	if assign == nil {
+		return true, "承認なしでは何も反映しなかった（割り振りの案がないので承認の側は見ていない）"
+	}
+	var approver string
+	for m := range c.Team.Members {
+		approver = m
+		break
+	}
+	if err := ManagerDecide(root, c, path, assign.ID, approver, "approve", "センサー"); err != nil {
+		return false, err.Error()
+	}
+	n, _, err = ManagerApply(root, c, tr, path)
+	t, _ := LoadTicket(root, assign.Ticket)
+	st, _ := tr.Get(assign.Ticket, t.State)
+	if err != nil || n != 1 || st.Assignee != assign.To.Assignee {
+		return false, fmt.Sprintf("承認した1件だけが反映されなかった（%d 件、%v）", n, err)
+	}
+	return true, "承認なしでは0件、承認した1件だけを反映した"
 }
 
 // sensorRun は T-001 を使い捨てのチケットの状態と証拠フォルダで流す。member が空なら担当者で流す。

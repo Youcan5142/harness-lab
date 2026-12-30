@@ -2,6 +2,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -20,6 +21,7 @@ const usage = `使い方:
   factory gate --stage smoke|pr|nightly           決定論のチェックを段ごとに回す
   factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
                                                   保護ファイル・テストの弱体化・リスクを調べる（CI用）
+  factory manager report|decide|apply             管理役：案と日報を出す／人が承認する（--id P01 --by alice [--reject]）／承認した案だけ反映する
   factory lessons [--threshold 3]                 記録から、くり返している失敗とルール化の候補を出す
   factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に鳴るか確かめる
   factory install-hooks                           git のコミット前フック（smoke段）を有効にする
@@ -61,6 +63,9 @@ func run(args []string) int {
 	}
 	if args[0] == "mock-agent" {
 		return factory.MockAgent()
+	}
+	if args[0] == "mock-manager" {
+		return factory.MockManager()
 	}
 	root, err := factory.Git(".", "rev-parse", "--show-toplevel")
 	if err != nil {
@@ -209,6 +214,8 @@ func run(args []string) int {
 			return 0
 		}
 
+	case "manager":
+		return manager(root, cfg, rest)
 	case "lessons":
 		th, _ := strconv.Atoi(opt(rest, "--threshold", "3"))
 		if err := factory.Lessons(root, cfg, th); err != nil {
@@ -247,4 +254,63 @@ func run(args []string) int {
 	}
 	fmt.Print(usage)
 	return 1
+}
+
+// manager は管理役：案を出す（report）・人が承認する（decide）・承認した案だけ反映する（apply）。
+func manager(root string, cfg *factory.Config, rest []string) int {
+	sub := first(rest)
+	tr := factory.TrackerFor(root, cfg)
+	file := opt(rest, "--file", "")
+	if file == "" && sub != "report" {
+		f, err := factory.LatestProposals(root, cfg)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		file = f
+	}
+	switch sub {
+	case "report":
+		set, path, err := factory.ManagerReport(root, cfg, tr, tr.Dir, opt(rest, "--agent", ""))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "✖", err)
+			if errors.Is(err, factory.ErrManagerTouched) {
+				return 7
+			}
+			return 1
+		}
+		fmt.Print(set.Markdown(cfg))
+		fmt.Printf("\n✔ 案 %d 件と日報を %s に書きました。反映するには、人が承認してから apply\n", len(set.Proposals), path)
+		return 0
+	case "decide":
+		d := "approve"
+		if hasFlag(rest, "--reject") {
+			d = "reject"
+		}
+		if err := factory.ManagerDecide(root, cfg, file, opt(rest, "--id", ""), opt(rest, "--by", ""), d, opt(rest, "--note", "")); err != nil {
+			fmt.Fprintln(os.Stderr, "✖", err)
+			return 1
+		}
+		fmt.Printf("✔ %s を %s が %s（記録：%s）\n", opt(rest, "--id", ""), opt(rest, "--by", ""), map[string]string{"approve": "承認", "reject": "却下"}[d], cfg.Manager.Dir+"/decisions.jsonl")
+		return 0
+	case "apply":
+		n, skipped, err := factory.ManagerApply(root, cfg, tr, file)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "✖", err)
+			return 1
+		}
+		fmt.Printf("✔ 承認された案のうち %d 件を反映、%d 件を飛ばしました（承認のない案は何もしていません）\n", n, skipped)
+		return 0
+	}
+	fmt.Println("使い方: manager report [--agent CMD] | manager decide --id P01 --by <メンバー> [--reject] [--note …] [--file F] | manager apply [--file F]")
+	return 1
+}
+
+func hasFlag(args []string, name string) bool {
+	for _, a := range args {
+		if a == name {
+			return true
+		}
+	}
+	return false
 }
