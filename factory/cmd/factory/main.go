@@ -23,6 +23,10 @@ const usage = `使い方:
                                                  決定論のチェックを段ごとに回す。record は画面の変更を録画で確かめる
   factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
                                                   保護ファイル・テストの弱体化・リスクを調べる（CI用）
+  factory skill-eval [--base HEAD] [--tickets T-001,T-002,T-004] [--ablate <スキル名>]
+                                                 スキルの旧版と新版を見分けのつかない形で比べる。悪くなったら採らない（終了コード 3）
+  factory queue [add --branch B --approved-by M [--ticket ID] | run]
+                                                 マージキュー：人が承認したブランチを最大3本まとめて検証し、落ちたら半分ずつ調べて原因だけ差し戻す
   factory precedent --pattern RE [--add-rule ID --message …]
                                                  悪い前例を探す。残っていなければ禁止パターンに足す（バグを直したら、同じ書き方も消す）
   factory manager report|decide|apply             管理役：案と日報を出す／人が承認する（--id P01 --by alice [--reject]）／承認した案だけ反映する
@@ -218,6 +222,63 @@ func run(args []string) int {
 			return 0
 		}
 
+	case "skill-eval":
+		tickets := []string{}
+		if v := opt(rest, "--tickets", ""); v != "" {
+			tickets = strings.Split(v, ",")
+		}
+		res, err := factory.SkillEval(root, cfg, factory.SkillEvalOptions{Base: opt(rest, "--base", "HEAD"), NewSkills: opt(rest, "--new", ""),
+			Ablate: opt(rest, "--ablate", ""), Tickets: tickets, Agent: opt(rest, "--agent", "")})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "✖", err)
+			return 1
+		}
+		fmt.Print(res.Markdown())
+		if res.Decision == "reject" {
+			return 3
+		}
+		return 0
+	case "queue":
+		q := &factory.Queue{Root: root, Config: cfg}
+		switch first(rest) {
+		case "add":
+			if err := q.Add(opt(rest, "--branch", ""), opt(rest, "--approved-by", ""), opt(rest, "--ticket", "")); err != nil {
+				fmt.Fprintln(os.Stderr, "✖", err)
+				return 1
+			}
+			fmt.Println("✔ キューに入れました。./factory.sh queue run で、まとめて検証して取り込みます")
+			return 0
+		case "run":
+			landed, bounced, err := q.Run()
+			for _, c := range q.Checks {
+				mark := "OK"
+				if !c.OK {
+					mark = "NG（" + c.Failed + "）"
+				}
+				fmt.Printf("  検証 %s：%s → %s\n", c.SHA[:12], strings.Join(c.Branches, " + "), mark)
+			}
+			es, _ := q.Entries()
+			for _, e := range es {
+				if e.State == "bounced" {
+					fmt.Printf("  差し戻し %s：%s\n", e.Branch, e.Reason)
+				}
+			}
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "✖", err)
+				return 1
+			}
+			fmt.Printf("✔ 取り込み %d 本・差し戻し %d 本（検証 %d 回）\n", landed, bounced, len(q.Checks))
+			if bounced > 0 {
+				return 3
+			}
+			return 0
+		default:
+			es, _ := q.Entries()
+			for _, e := range es {
+				fmt.Printf("%-9s %-24s 承認 %-8s %s\n", e.State, e.Branch, orDash(e.ApprovedBy), e.Reason)
+			}
+			return 0
+		}
 	case "precedent":
 		return precedent(root, rest)
 	case "manager":
@@ -359,4 +420,11 @@ func precedent(root string, rest []string) int {
 		fmt.Println("  " + h)
 	}
 	return 3
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "—"
+	}
+	return s
 }

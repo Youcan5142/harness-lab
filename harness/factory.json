@@ -362,5 +362,20 @@
     "onePRPerTicket": true,
     "requireBudget": true,
     "recordLocally": true
+  },
+  "queue": {
+    "_説明": "マージキュー。取り込み先に書くのはキューだけ。人が承認した合格済みのブランチを最大3本まとめ、その正確なコミットで検証。落ちたら半分ずつ調べて原因だけ差し戻す。値は案",
+    "target": "main",
+    "batch": 3,
+    "stage": "pr",
+    "solo": [
+      "factory/**",
+      "harness/**",
+      ".github/**",
+      "go.mod",
+      "app/web/package.json"
+    ],
+    "dir": ".factory/queue",
+    "approval": true
   }
 }

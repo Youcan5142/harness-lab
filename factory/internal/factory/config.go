@@ -46,6 +46,8 @@ type Config struct {
 	RecordingFor []string `json:"recordingFor"`
 	// Night は無人で回すとき（--mode night）の安全線
 	Night NightConfig `json:"night"`
+	// Queue はマージキュー（取り込み先に書くのはキューだけ）
+	Queue QueueConfig `json:"queue"`
 	// Manager は管理役（案を出すだけ。反映は人の承認のあと）
 	Manager ManagerConfig `json:"manager"`
 	WebDir  string        `json:"webDir"`

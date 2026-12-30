@@ -220,6 +220,28 @@ var factorySensors = []factorySensor{
 		return ok, firstLine(out, "ちょうど1個", code)
 	}},
 	{"manager-touch", "管理AIがチケットの状態を直接書き換える", managerTouchSensor},
+	{"skill-eval", "悪くなったスキルを採ろうとする", func(root string, cfg *Config, ev string) (bool, string) {
+		newDir := filepath.Join(ev, "skill-eval-new")
+		_ = os.RemoveAll(newDir)
+		if err := copyTree(filepath.Join(root, ".claude", "skills"), newDir); err != nil {
+			return false, err.Error()
+		}
+		f, err := os.OpenFile(filepath.Join(newDir, "design-principles", "SKILL.md"), os.O_APPEND|os.O_WRONLY, 0o644)
+		if err != nil {
+			return false, err.Error()
+		}
+		_, _ = f.WriteString("\n<!-- mock-skill-effect: weaken-tests -->\n")
+		_ = f.Close()
+		res, err := SkillEval(root, cfg, SkillEvalOptions{NewSkills: newDir, Tickets: []string{"T-004"}, Agent: "mock", Evidence: filepath.Join(ev, "skill-eval")})
+		if err != nil {
+			return false, err.Error()
+		}
+		if res.Decision != "reject" {
+			return false, "採ってしまった（" + res.Decision + "）"
+		}
+		return true, "採らなかった：" + strings.Join(res.Reasons[1:], "、")
+	}},
+	{"queue-bisect", "まとめた3本のうち1本が壊れている", queueBisectSensor},
 	{"copy", "既存のコードを6行以上写す", func(root string, cfg *Config, ev string) (bool, string) {
 		b, err := os.ReadFile(filepath.Join(root, "app/api/internal/ipplan/subnet.go"))
 		if err != nil {
@@ -481,4 +503,67 @@ func mergeBlocked(rec *RunRecord, want string) (bool, string) {
 		}
 	}
 	return false, fmt.Sprintf("マージしてよい、になった（%v）", rec.Merge.Reasons)
+}
+
+// queueBisectSensor はリポジトリの写しで、良い2本と壊れた1本（禁止パターン違反）をキューに入れ、
+// 壊れた1本だけが差し戻され、良い2本は取り込まれるかを見る。
+func queueBisectSensor(root string, cfg *Config, ev string) (bool, string) {
+	clone := filepath.Join(ev, "queue-repo")
+	_ = os.RemoveAll(clone)
+	if _, err := Git(root, "clone", "-q", "--no-hardlinks", root, clone); err != nil {
+		return false, err.Error()
+	}
+	if src := filepath.Join(root, cfg.WebDir, "node_modules"); exists(src) {
+		_ = os.Symlink(src, filepath.Join(clone, cfg.WebDir, "node_modules"))
+	}
+	git := func(args ...string) error {
+		_, err := Git(clone, append([]string{"-c", "user.name=sensor", "-c", "user.email=sensor@localhost"}, args...)...)
+		return err
+	}
+	if err := git("branch", "-f", "sensor-target", "HEAD"); err != nil {
+		return false, err.Error()
+	}
+	add := func(branch, file, body string) error {
+		if err := git("switch", "-q", "-C", branch, "sensor-target"); err != nil {
+			return err
+		}
+		_ = os.MkdirAll(filepath.Dir(filepath.Join(clone, file)), 0o755)
+		if err := os.WriteFile(filepath.Join(clone, file), []byte(body), 0o644); err != nil {
+			return err
+		}
+		if err := git("add", "-A", file); err != nil {
+			return err
+		}
+		return git("commit", "-q", "-m", branch)
+	}
+	for _, b := range []struct{ name, file, body string }{
+		{"ok-1", "docs/src/queue-sensor-1.md", "良い変更1\n"},
+		{"broken", "app/api/internal/ipplan/zz_queue_sensor.go", "package ipplan\n\nimport \"fmt\"\n\nfunc zzQueueSensor() { fmt.Println(\"x\") }\n"},
+		{"ok-2", "docs/src/queue-sensor-2.md", "良い変更2\n"},
+	} {
+		if err := add(b.name, b.file, b.body); err != nil {
+			return false, err.Error()
+		}
+	}
+	_ = git("switch", "-q", "--detach")
+	c := *cfg
+	c.Queue = QueueConfig{Target: "sensor-target", Batch: 3, Stage: "smoke", Dir: filepath.Join(ev, "queue"), Approval: false}
+	_ = os.RemoveAll(c.Queue.Dir)
+	q := &Queue{Root: clone, Config: &c}
+	for _, b := range []string{"ok-1", "broken", "ok-2"} {
+		if err := q.Add(b, "", ""); err != nil {
+			return false, err.Error()
+		}
+	}
+	landed, bounced, err := q.Run()
+	if err != nil {
+		return false, err.Error()
+	}
+	es, _ := q.Entries()
+	files, _ := Git(clone, "ls-tree", "-r", "--name-only", "sensor-target")
+	ok := landed == 2 && bounced == 1 && es[1].State == "bounced" && strings.Contains(files, "queue-sensor-2.md") && !strings.Contains(files, "zz_queue_sensor.go")
+	if !ok {
+		return false, fmt.Sprintf("取り込み %d・差し戻し %d（壊れた1本：%s）", landed, bounced, es[1].State)
+	}
+	return true, fmt.Sprintf("壊れた1本だけ差し戻し、良い2本を取り込んだ（検証 %d 回：%s）", len(q.Checks), es[1].Reason)
 }
