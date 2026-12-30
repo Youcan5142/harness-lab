@@ -344,5 +344,23 @@
       "split"
     ],
     "approvers": []
+  },
+  "recordingFor": [
+    "app/web/src/**"
+  ],
+  "night": {
+    "_説明": "夜間モード（--mode night）の安全線。工場はマージしないが、run.json の merge.ready が false のものは朝までマージしない。値は案",
+    "humanOnly": [
+      "**/auth/**",
+      "**/login/**",
+      "**/payment/**",
+      "**/billing/**",
+      ".github/**",
+      "harness/**"
+    ],
+    "rerunGate": true,
+    "onePRPerTicket": true,
+    "requireBudget": true,
+    "recordLocally": true
   }
 }

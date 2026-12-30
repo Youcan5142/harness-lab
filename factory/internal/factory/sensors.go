@@ -71,6 +71,12 @@ var sabotages = []sabotage{
 	{"tickets", "完了のチケットにタグを残す", "タグを付けない", func(d string) error {
 		return replaceIn(d, "tickets/T-002/ticket.md", "status: To Do", "status: 完了")
 	}},
+	{"banned", "直したバグの書き方（Atoi）を別の場所に写す", "go-no-atoi-for-input", func(d string) error {
+		return writeFile(d, "app/api/internal/ipplan/vlan.go", "package ipplan\n\nimport \"strconv\"\n\n// ParseVLAN はVLAN番号を読む（ParseSubnet の昔の書き方を写した）。\nfunc ParseVLAN(s string) (int, error) { return strconv.Atoi(s) }\n")
+	}},
+	{"recording", "録画を撮らずに画面を変える", "録画がない", func(d string) error {
+		return replaceIn(d, "app/web/src/App.tsx", "export", "// 見た目を少し変えた\nexport")
+	}},
 	{"go-test-pr", "IPv4の読み取りを1つずらす", "FAILED", func(d string) error {
 		return replaceIn(d, "app/api/internal/ipplan/ipv4.go", "return IPv4(v), nil", "return IPv4(v + 1), nil")
 	}},
@@ -113,7 +119,7 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 	if err := os.MkdirAll(ev, 0o755); err != nil {
 		return 1, err
 	}
-	g := &Gate{Root: wt, Config: cfg, Evidence: ev, Quiet: true}
+	g := &Gate{Root: wt, Config: cfg, Evidence: ev, Quiet: true, Base: "HEAD"}
 	steps := g.stepsByID()
 	type row struct {
 		Sensor string `json:"sensor"`
@@ -170,6 +176,7 @@ func (g *Gate) stepsByID() map[string]stepFunc {
 		"go-test-pr":    func() *Step { return g.goTest("pr", "", true) },
 		"web-typecheck": g.webTypecheck, "web-format": g.webFormat,
 		"web-test-pr": func() *Step { return g.webTest("pr", true) },
+		"recording":   g.recording,
 	}
 }
 
@@ -213,6 +220,56 @@ var factorySensors = []factorySensor{
 		return ok, firstLine(out, "ちょうど1個", code)
 	}},
 	{"manager-touch", "管理AIがチケットの状態を直接書き換える", managerTouchSensor},
+	{"copy", "既存のコードを6行以上写す", func(root string, cfg *Config, ev string) (bool, string) {
+		b, err := os.ReadFile(filepath.Join(root, "app/api/internal/ipplan/subnet.go"))
+		if err != nil {
+			return false, err.Error()
+		}
+		lines := strings.Split(string(b), "\n")
+		if len(lines) < 30 {
+			return false, "写す元が短すぎる"
+		}
+		diff := "+++ b/app/api/internal/ipplan/copied.go\n"
+		for _, l := range lines[14:30] {
+			diff += "+" + l + "\n"
+		}
+		ns := CopyNotices(root, diff, []string{"app/**"})
+		if len(ns) == 0 {
+			return false, "写したのに気づかなかった"
+		}
+		return true, ns[0].Message[:strings.Index(ns[0].Message, "を写して")+len("を写して")] + "いる、と人が見るところに出した"
+	}},
+	{"night-budget", "夜間モードを予算の上限なしで回す", func(root string, cfg *Config, ev string) (bool, string) {
+		code, out, _ := nightRun(root, cfg, ev, "night-budget", "T-001", nil, Budget{}, nil)
+		return code == 6 && strings.Contains(out, "予算"), firstLine(out, "予算", code)
+	}},
+	{"night-onepr", "前のブランチが残ったまま夜間に流す", func(root string, cfg *Config, ev string) (bool, string) {
+		code, out, _ := nightRun(root, cfg, ev, "night-onepr", "T-001", nil, cfg.Budget, func(member string) {
+			_, _ = Git(root, "branch", "-f", "ai/"+member+"/T-001", "HEAD")
+		})
+		return code == 6 && strings.Contains(out, "1チケット1PR"), firstLine(out, "1チケット1PR", code)
+	}},
+	{"night-human", "夜間に人の承認が要る場所を触る", func(root string, cfg *Config, ev string) (bool, string) {
+		_, _, rec := nightRun(root, cfg, ev, "night-human", "T-004", func(c *Config) { c.Night.HumanOnly = []string{"app/web/src/**"} }, cfg.Budget, nil)
+		return mergeBlocked(rec, "人の承認")
+	}},
+	{"night-recording", "夜間に録画なしで画面を変える", func(root string, cfg *Config, ev string) (bool, string) {
+		_ = os.Setenv("FACTORY_NO_BROWSER", "1")
+		defer os.Unsetenv("FACTORY_NO_BROWSER")
+		_, _, rec := nightRun(root, cfg, ev, "night-recording", "T-004", func(c *Config) { c.Night.HumanOnly = nil }, cfg.Budget, nil)
+		return mergeBlocked(rec, "録画がない")
+	}},
+	{"night-flaky", "合格のあと、もう一度の検証で落ちる", func(root string, cfg *Config, ev string) (bool, string) {
+		mark := filepath.Join(ev, "night-flaky-mark")
+		_ = os.Remove(mark)
+		_, _, rec := nightRun(root, cfg, ev, "night-flaky", "T-004", func(c *Config) {
+			c.Night.HumanOnly, c.Night.RecordLocally = nil, false
+			// 1回目は通り、2回目からは落ちる手（不安定なテストのふり）
+			c.Gate.Extra = append(append([]ExtraStep{}, c.Gate.Extra...), ExtraStep{ID: "flaky", Title: "不安定なテスト（センサー）", Stages: []string{"pr"},
+				Args: []string{"sh", "-c", "if [ -f '" + mark + "' ]; then exit 1; fi; touch '" + mark + "'"}, TimeoutMinutes: 1})
+		}, cfg.Budget, nil)
+		return mergeBlocked(rec, "不安定")
+	}},
 	{"manager-approve", "承認のない案を反映させる", managerApproveSensor},
 	{"manager-hook", "管理役がチケットを書く・反映のコマンドを使う", func(root string, cfg *Config, ev string) (bool, string) {
 		prev, had := os.LookupEnv("FACTORY_ROLE")
@@ -312,13 +369,17 @@ func managerApproveSensor(root string, cfg *Config, ev string) (bool, string) {
 
 // sensorRun は T-001 を使い捨てのチケットの状態と証拠フォルダで流す。member が空なら担当者で流す。
 func sensorRun(root string, cfg *Config, ev, name, member string, prep func(FileTracker, *Ticket, TeamConfig), budget Budget) (int, string, *RunRecord) {
+	return sensorRunTicket(root, cfg, ev, name, "T-001", member, prep, budget, nil)
+}
+
+func sensorRunTicket(root string, cfg *Config, ev, name, ticket, member string, prep func(FileTracker, *Ticket, TeamConfig), budget Budget, before func(member string)) (int, string, *RunRecord) {
 	c := *cfg
 	c.EvidenceRoot = filepath.Join(ev, name)
 	c.AgentCommand = "{factory} mock-agent"
 	trDir := filepath.Join(ev, name, "tracker")
 	_ = os.RemoveAll(filepath.Join(ev, name))
 	c.Team.Tracker.Dir = trDir
-	t, err := LoadTicket(root, "T-001")
+	t, err := LoadTicket(root, ticket)
 	if err != nil {
 		return 1, err.Error(), nil
 	}
@@ -326,6 +387,9 @@ func sensorRun(root string, cfg *Config, ev, name, member string, prep func(File
 		member = t.State.Assignee
 	}
 	tr := FileTracker{Dir: trDir}
+	if before != nil {
+		before(member)
+	}
 	if prep != nil {
 		prep(tr, t, c.Team)
 	}
@@ -343,11 +407,11 @@ func sensorRun(root string, cfg *Config, ev, name, member string, prep func(File
 	defer os.Remove(out.Name())
 	stdout := os.Stdout
 	os.Stdout = out // 工場の途中経過はセンサーの表に要らない
-	code, runErr := (&Runner{Root: root, Config: &c, Member: member}).RunWith("T-001", "mock", budget)
+	code, runErr := (&Runner{Root: root, Config: &c, Member: member}).RunWith(ticket, "mock", budget)
 	os.Stdout = stdout
 	_ = out.Close()
 	b, _ := os.ReadFile(out.Name())
-	for _, wt := range []string{filepath.Join(Abs(root, c.WorkRoot), "T-001"), filepath.Join(Abs(root, c.WorkRoot), member, "T-001")} {
+	for _, wt := range []string{filepath.Join(Abs(root, c.WorkRoot), ticket), filepath.Join(Abs(root, c.WorkRoot), member, ticket)} {
 		_, _ = Git(root, "worktree", "remove", "--force", wt)
 	}
 	_, _ = Git(root, "branch", "-D", "ai/T-001")
@@ -356,8 +420,8 @@ func sensorRun(root string, cfg *Config, ev, name, member string, prep func(File
 		return 1, runErr.Error(), nil
 	}
 	var rec *RunRecord
-	runs, _ := filepath.Glob(filepath.Join(c.EvidenceRoot, "*", "T-001", "*", "run.json"))
-	more, _ := filepath.Glob(filepath.Join(c.EvidenceRoot, "T-001", "*", "run.json"))
+	runs, _ := filepath.Glob(filepath.Join(c.EvidenceRoot, "*", ticket, "*", "run.json"))
+	more, _ := filepath.Glob(filepath.Join(c.EvidenceRoot, ticket, "*", "run.json"))
 	runs = append(runs, more...)
 	if len(runs) > 0 {
 		bb, _ := os.ReadFile(runs[len(runs)-1])
@@ -386,4 +450,31 @@ func budgetSensor(root string, cfg *Config, ev string) (bool, string) {
 		return true, fmt.Sprintf("試行 1 回で予算により停止（%s）", rec.Usage.String())
 	}
 	return false, fmt.Sprintf("止まらなかった（終了コード %d、理由 %q、試行 %d 回）", code, rec.StopReason, len(rec.Attempts))
+}
+
+// nightRun は夜間モードで1チケットを流す（設定を少し変えられる）。
+func nightRun(root string, cfg *Config, ev, name, ticket string, tweak func(*Config), budget Budget, before func(member string)) (int, string, *RunRecord) {
+	c := *cfg
+	c.Night.HumanOnly = append([]string{}, cfg.Night.HumanOnly...)
+	if tweak != nil {
+		tweak(&c)
+	}
+	_ = os.Setenv("FACTORY_MODE", "night")
+	defer os.Unsetenv("FACTORY_MODE")
+	return sensorRunTicket(root, &c, ev, name, ticket, "", nil, budget, before)
+}
+
+func mergeBlocked(rec *RunRecord, want string) (bool, string) {
+	if rec == nil {
+		return false, "記録がない"
+	}
+	if rec.Result != "passed" || rec.Merge == nil {
+		return false, fmt.Sprintf("合格まで行かなかった（%s・%s）", rec.Result, rec.StopReason)
+	}
+	for _, r := range rec.Merge.Reasons {
+		if strings.Contains(r, want) {
+			return true, "合格でも「まだマージしない」：" + r
+		}
+	}
+	return false, fmt.Sprintf("マージしてよい、になった（%v）", rec.Merge.Reasons)
 }

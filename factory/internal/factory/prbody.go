@@ -43,10 +43,34 @@ func BuildPRBody(t *Ticket, rec *RunRecord, guard *GuardResult, gate *GateResult
 	for _, c := range guard.Changed {
 		fmt.Fprintf(&b, "- AIの変更: `%s`\n", c)
 	}
+	if m := rec.Merge; m != nil {
+		if m.Ready {
+			fmt.Fprintf(&b, "\n### マージしてよいか：OK\n")
+		} else {
+			fmt.Fprintf(&b, "\n### マージしてよいか：まだ（理由が消えるまでマージしない）\n")
+			for _, x := range m.Reasons {
+				fmt.Fprintf(&b, "- ✖ %s\n", x)
+			}
+		}
+		for _, x := range m.Checked {
+			fmt.Fprintf(&b, "- ✔ %s\n", x)
+		}
+		if len(m.Recordings) > 0 {
+			b.WriteString("\n### 録画（これを見て、画面が本当に動くか判断する）\n")
+			for _, v := range m.Recordings {
+				fmt.Fprintf(&b, "- `%s/%s`\n", evidence, v)
+			}
+		}
+	}
 	b.WriteString("\n### 人が見るところ（機械では確かめられないこと）\n" +
 		"- [ ] チケットの「やらないこと」に手を出していない\n" +
 		"- [ ] 名前・設計がこのリポジトリの流儀に合っている\n" +
 		"- [ ] 受け入れテストが本当に欲しい振る舞いを表している（テスト自体の妥当性）\n" +
 		"- [ ] 夜間の段（ファズ・ミューテーション・E2E）の結果を次の朝に確認する\n")
+	if rec.Merge != nil {
+		for _, n := range rec.Merge.Notices {
+			fmt.Fprintf(&b, "- [ ] 写した書き方：%s\n", n)
+		}
+	}
 	return b.String()
 }

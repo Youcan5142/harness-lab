@@ -22,11 +22,22 @@ func ParseSubnet(cidr string) (Subnet, error) {
 	if err != nil {
 		return Subnet{}, err
 	}
-	prefix, err := strconv.Atoi(prefixText)
-	if err != nil || prefix < 0 || prefix > 32 || strings.HasPrefix(prefixText, "+") {
+	prefix, ok := parsePrefix(prefixText)
+	if !ok {
 		return Subnet{}, fmt.Errorf("プレフィックス長は0〜32です: %q", cidr)
 	}
 	return NewSubnet(ip, prefix), nil
+}
+
+// parsePrefix は「24」のようなプレフィックス長を読む。符号（+24・-0）は受け付けない。
+// 以前は strconv.Atoi で読んで「+24」を後から弾いていた。Atoi は符号を通すので、同じ書き方が広がらないよう
+// 禁止パターン go-no-atoi-for-input にした（harness/banned-patterns.json）。
+func parsePrefix(text string) (int, bool) {
+	n, err := strconv.ParseUint(text, 10, 8)
+	if err != nil || n > 32 {
+		return 0, false
+	}
+	return int(n), true
 }
 
 // NewSubnet は prefix が 0〜32 であることを前提にサブネットを作る。

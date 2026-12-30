@@ -23,9 +23,11 @@ type Risk struct {
 
 // GuardResult は見張りの結果。
 type GuardResult struct {
-	OK           bool      `json:"ok"`
-	Changed      []string  `json:"changed"`
-	Findings     []Finding `json:"findings"`
+	OK       bool      `json:"ok"`
+	Changed  []string  `json:"changed"`
+	Findings []Finding `json:"findings"`
+	// Notices は止めはしないが、人が見るところに出すもの（ほかの場所の書き方を写した、など）
+	Notices      []Finding `json:"notices,omitempty"`
 	Risk         Risk      `json:"risk"`
 	ChangedLines int       `json:"changedLines"`
 }
@@ -86,6 +88,7 @@ func CheckGuard(dir, base string, cfg *Config, author, ticketRisk string) (*Guar
 		return nil, err
 	}
 	res.Findings = append(res.Findings, ScanWeakening(diff)...)
+	res.Notices = CopyNotices(dir, diff, []string{"app/**"})
 	numstat, _ := Git(dir, diffArgs("--numstat")...)
 	res.ChangedLines = countLines(numstat)
 	res.Risk = decideRisk(ticketRisk, res.Findings, res.ChangedLines, cfg)

@@ -78,5 +78,17 @@
     "except": [],
     "message": "テストでエラーを _ で捨てない。捨てると「エラーなのにたまたま通る」テストになる。err を確かめるか、t.Fatal する小さな関数（mustSubnet など）を使う。",
     "origin": "2026-12-30 gremlins（ミューテーション）で TestPrefixZeroCoversEverything がエラーを捨てていたため、境界の変異が生き残った"
+  },
+  {
+    "id": "go-no-atoi-for-input",
+    "pattern": "\\bstrconv\\.Atoi\\(",
+    "files": [
+      "app/api/internal/**/*.go"
+    ],
+    "except": [
+      "**/*_test.go"
+    ],
+    "message": "strconv.Atoi は「+24」のような符号つきも通す。入力の数は strconv.ParseUint で読み、範囲も確かめる（例：ipplan の parsePrefix）。",
+    "origin": "悪い前例を消した例：ParseSubnet が Atoi＋後から「+」を弾く形だったのを parsePrefix に直し、同じ書き方を禁止にした"
   }
 ]

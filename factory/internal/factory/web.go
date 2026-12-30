@@ -116,7 +116,12 @@ func (g *Gate) webBuild() *Step {
 // e2e は Playwright で本物のサーバー＋画面をブラウザで操作する。
 // ブラウザが入っていない環境では「飛ばした」と記録する。CI（環境変数 CI=true）では飛ばさず失敗にする。
 func (g *Gate) e2e() *Step {
+	if os.Getenv("FACTORY_NO_BROWSER") == "1" {
+		// センサー用：ブラウザがない環境のふりをする
+		return &Step{ID: "e2e", Title: "E2E（Playwright）", OK: true, Skipped: true, Summary: "ブラウザなしとして飛ばした（FACTORY_NO_BROWSER）"}
+	}
 	s := g.web("e2e", "E2E（Playwright）", 15*time.Minute, "playwright", "test")
+	g.recordings = g.collectRecordings()
 	if !s.OK && strings.Contains(s.Log, "Executable doesn't exist") {
 		if os.Getenv("CI") == "true" {
 			s.Summary = "ブラウザがありません（CIでは必須）"
@@ -129,6 +134,6 @@ func (g *Gate) e2e() *Step {
 		return s
 	}
 	s.Details = grep(s.Log, `✘|Error:|expect\(`, 15)
-	s.Summary = summary(s, "画面の操作OK", "画面の操作で失敗（動画とトレースは test-results/）")
+	s.Summary = summary(s, fmt.Sprintf("画面の操作OK（録画 %d 本は証拠の recordings/）", len(Videos(g.recordings))), "画面の操作で失敗（動画とトレースは証拠の recordings/）")
 	return s
 }

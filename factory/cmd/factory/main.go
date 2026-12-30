@@ -8,19 +8,23 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"harness-sample/factory/internal/factory"
 )
 
 const usage = `使い方:
-  factory run --ticket T-001 [--agent copilot] [--member alice] [--max-cost 1.5] [--max-tokens 800000]
+  factory run --ticket T-001 [--agent copilot] [--member alice] [--mode night] [--max-cost 1.5] [--max-tokens 800000]
                                                  1チケットを工場に流す（隔離→Red確認→AI→見張り→検証→記録）。予算に届いたら止める
                                                  --agent は harness/factory.json の agents の名前（mock・copilot・claude）か、空白を含むシェルのコマンド
   factory tickets [check|reset --ticket T-001]     チケットの担当・ステータス・タグを見る／規約どおりか確かめる／最初の状態に戻す
   factory import-ticket --json t.json [--force]  外から受け取ったチケット（JSON）を tickets/<ID>/ticket.md にする（- なら標準入力）
-  factory gate --stage smoke|pr|nightly           決定論のチェックを段ごとに回す
+  factory gate --stage smoke|pr|nightly|record [--base origin/main]
+                                                 決定論のチェックを段ごとに回す。record は画面の変更を録画で確かめる
   factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
                                                   保護ファイル・テストの弱体化・リスクを調べる（CI用）
+  factory precedent --pattern RE [--add-rule ID --message …]
+                                                 悪い前例を探す。残っていなければ禁止パターンに足す（バグを直したら、同じ書き方も消す）
   factory manager report|decide|apply             管理役：案と日報を出す／人が承認する（--id P01 --by alice [--reject]）／承認した案だけ反映する
   factory lessons [--threshold 3]                 記録から、くり返している失敗とルール化の候補を出す
   factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に鳴るか確かめる
@@ -83,7 +87,7 @@ func run(args []string) int {
 		stage := opt(rest, "--stage", "pr")
 		ev := opt(rest, "--evidence", filepath.Join(factory.Abs(root, cfg.EvidenceRoot), "_gate"))
 		fmt.Printf("▶ gate %s\n", stage)
-		g := &factory.Gate{Root: root, Config: cfg, Evidence: ev}
+		g := &factory.Gate{Root: root, Config: cfg, Evidence: ev, Base: opt(rest, "--base", "")}
 		res, err := g.Run(stage)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -146,7 +150,7 @@ func run(args []string) int {
 				return 1
 			}
 		}
-		code, err := (&factory.Runner{Root: root, Config: cfg, Member: opt(rest, "--member", "")}).RunWith(id, opt(rest, "--agent", ""), budget)
+		code, err := (&factory.Runner{Root: root, Config: cfg, Member: opt(rest, "--member", ""), Mode: opt(rest, "--mode", "")}).RunWith(id, opt(rest, "--agent", ""), budget)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "エラー:", err)
 		}
@@ -214,6 +218,8 @@ func run(args []string) int {
 			return 0
 		}
 
+	case "precedent":
+		return precedent(root, rest)
 	case "manager":
 		return manager(root, cfg, rest)
 	case "lessons":
@@ -313,4 +319,44 @@ func hasFlag(args []string, name string) bool {
 		}
 	}
 	return false
+}
+
+// precedent は悪い前例を探す。--add-rule を付けると、同じ書き方がもう残っていないときだけ禁止パターンに足す。
+func precedent(root string, rest []string) int {
+	pattern := opt(rest, "--pattern", "")
+	if pattern == "" {
+		fmt.Println("使い方: precedent --pattern '正規表現' [--files 'app/**/*.go'] [--except '**/*_test.go'] [--add-rule ID --message '直し方まで書く']")
+		return 1
+	}
+	split := func(v string) []string {
+		if v == "" {
+			return nil
+		}
+		return strings.Split(v, ",")
+	}
+	files, except := split(opt(rest, "--files", "app/**")), split(opt(rest, "--except", "**/*_test.go,**/*.test.ts,**/*.test.tsx"))
+	if id := opt(rest, "--add-rule", ""); id != "" {
+		err := factory.AddBannedRule(root, factory.BannedRule{ID: id, Pattern: pattern, Files: files, Except: except,
+			Message: opt(rest, "--message", ""), Origin: opt(rest, "--origin", "precedent で前例を消してから足した")})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "✖", err)
+			return 3
+		}
+		fmt.Printf("✔ 禁止パターン %s を harness/banned-patterns.json に足しました。人がレビューしてコミットしてください\n", id)
+		return 0
+	}
+	hits, err := factory.PrecedentHits(root, pattern, files, except)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "✖", err)
+		return 1
+	}
+	if len(hits) == 0 {
+		fmt.Println("✔ 同じ書き方はもう残っていません。--add-rule で禁止パターンにできます")
+		return 0
+	}
+	fmt.Printf("同じ書き方が %d か所あります。直してから --add-rule で禁止パターンにします:\n", len(hits))
+	for _, h := range hits {
+		fmt.Println("  " + h)
+	}
+	return 3
 }

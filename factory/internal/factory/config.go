@@ -42,6 +42,10 @@ type Config struct {
 	Budget Budget `json:"budget"`
 	// Team はチーム開発（担当者・サブステータスのタグ・メンバーごとの隔離）
 	Team TeamConfig `json:"team"`
+	// RecordingFor は「変えたら録画が要る」画面のファイル
+	RecordingFor []string `json:"recordingFor"`
+	// Night は無人で回すとき（--mode night）の安全線
+	Night NightConfig `json:"night"`
 	// Manager は管理役（案を出すだけ。反映は人の承認のあと）
 	Manager ManagerConfig `json:"manager"`
 	WebDir  string        `json:"webDir"`
@@ -131,4 +135,13 @@ func (x ExtraStep) runsIn(stage string) bool {
 		}
 	}
 	return false
+}
+
+// NightConfig は夜間モード（人が見ていない間に回す）の安全線。
+type NightConfig struct {
+	HumanOnly      []string `json:"humanOnly"`      // 触ったら朝に人が承認するまでマージしない場所（ログイン・決済など）
+	RerunGate      bool     `json:"rerunGate"`      // 合格したらもう一度検証し、結果が変わったら「不安定」としてマージしない
+	OnePRPerTicket bool     `json:"onePRPerTicket"` // 1チケット1PR：前のブランチが残っていたら始めない
+	RequireBudget  bool     `json:"requireBudget"`  // 予算の上限なしでは回さない
+	RecordLocally  bool     `json:"recordLocally"`  // 画面を変えたら手元でも record の段を回す
 }

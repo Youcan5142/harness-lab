@@ -52,6 +52,18 @@ type RunRecord struct {
 	// Usage は全試行の合計。UsageByAttempt は試行ごと（取れないAIは known=false）
 	Usage          Usage   `json:"usage"`
 	UsageByAttempt []Usage `json:"usageByAttempt,omitempty"`
+	// Mode は night（無人）か空。Merge は「マージしてよいか」の確かめ（工場はマージしない。人と自動化の目安）
+	Mode  string      `json:"mode,omitempty"`
+	Merge *MergeCheck `json:"merge,omitempty"`
+}
+
+// MergeCheck は合格したあとの「マージしてよいか」。Ready が false なら、理由が消えるまでマージしない。
+type MergeCheck struct {
+	Ready      bool     `json:"ready"`
+	Reasons    []string `json:"reasons,omitempty"`
+	Checked    []string `json:"checked"`
+	Recordings []string `json:"recordings,omitempty"`
+	Notices    []string `json:"notices,omitempty"`
 }
 
 // Runner は1チケットを「隔離 → 受け入れテスト固定 → Red確認 → AI作業 → 見張り → 検証 → 記録」と流す。
@@ -60,6 +72,8 @@ type Runner struct {
 	Config *Config
 	// Member はチームで使うときのメンバー（--member）。空なら FACTORY_MEMBER、設定の team.member の順
 	Member string
+	// Mode は "night"（人が見ていない間に回す）か空。空なら FACTORY_MODE
+	Mode string
 	// claim はチケットの状態の付け替え（チームで使うときだけ）
 	claim *claim
 }
@@ -142,6 +156,25 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 		// メンバーごとに分ける：作業場所・ブランチ・証拠
 		evRoot, workRoot, branch = filepath.Join(evRoot, member), filepath.Join(workRoot, member), "ai/"+member+"/"+id
 	}
+	mode := firstNonEmpty(r.Mode, os.Getenv("FACTORY_MODE"))
+	if mode != "" && mode != "night" {
+		return 1, fmt.Errorf("--mode は night か空です（%q）", mode)
+	}
+	if mode == "night" {
+		// 夜間の安全線：作業を始める前に止めるもの
+		if r.Config.Night.RequireBudget && budget.MaxCostUSD <= 0 && budget.MaxTokens <= 0 {
+			fmt.Println("✖ 夜間モードは予算の上限なしでは回しません（harness/factory.json の budget か --max-cost）")
+			return 6, nil
+		}
+		if r.Config.Night.OnePRPerTicket {
+			for _, ref := range []string{"refs/heads/" + branch, "refs/remotes/origin/" + branch} {
+				if _, err := Git(r.Root, "rev-parse", "--verify", "-q", ref); err == nil {
+					fmt.Printf("✖ 1チケット1PR：%s のブランチ %s がもう残っています。前のPRを人が片づけてから流します\n", id, branch)
+					return 6, nil
+				}
+			}
+		}
+	}
 	evidence := filepath.Join(evRoot, id, runID)
 	if err := os.MkdirAll(evidence, 0o755); err != nil {
 		return 1, err
@@ -159,7 +192,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	rec := &RunRecord{Ticket: id, Title: t.Title, RunID: runID, Branch: branch, BaseCommit: base, Tags: []string{}, Member: member}
+	rec := &RunRecord{Ticket: id, Title: t.Title, RunID: runID, Branch: branch, BaseCommit: base, Tags: []string{}, Member: member, Mode: mode}
 	if team.Enabled() {
 		rec.AIAccount = team.Members[member].AIAccount
 		rec.TicketBefore = &r.claim.state
@@ -299,6 +332,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	}
 	if success {
 		rec.Result = "passed"
+		rec.Merge = r.mergeCheck(wt, evidence, rec, lastGuard, mode, dlog)
 		r.claim.release("passed")
 		r.recordState(rec)
 		body := BuildPRBody(t, rec, lastGuard, lastGate, rel)
@@ -307,6 +341,11 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 		fmt.Printf("✔ %s 完了。ブランチ %s にコミットしました。\n", id, branch)
 		fmt.Printf("  PRの説明文（証拠つき）: %s/pr-body.md\n", rel)
 		fmt.Printf("  リスク %s：人の承認 %d 人が必要\n", lastGuard.Risk.Level, lastGuard.Risk.RequiredApprovals)
+		if rec.Merge.Ready {
+			fmt.Println("  マージの目安：OK（" + strings.Join(rec.Merge.Checked, "・") + "）")
+		} else {
+			fmt.Println("  マージの目安：まだマージしない（" + strings.Join(rec.Merge.Reasons, "／") + "）")
+		}
 		fmt.Printf("  次は人の番：差分を見て、よければ push して PR を作る（git push -u origin %s）\n", branch)
 		return 0, nil
 	}
@@ -571,4 +610,72 @@ func firstNonEmpty(xs ...string) string {
 		}
 	}
 	return ""
+}
+
+// mergeCheck は合格したあとに「マージしてよいか」を確かめる。夜間モードでは安全線を全部かける。
+func (r *Runner) mergeCheck(wt, evidence string, rec *RunRecord, guard *GuardResult, mode string, dlog *DecisionLog) *MergeCheck {
+	m := &MergeCheck{Checked: []string{"検証の段（pr）に合格"}}
+	if guard != nil {
+		for _, n := range guard.Notices {
+			m.Notices = append(m.Notices, n.Path+"："+n.Message)
+		}
+	}
+	var ui, human []string
+	if guard != nil {
+		for _, line := range guard.Changed {
+			f := strings.Fields(line) // 「M app/web/src/App.tsx」の形
+			if len(f) == 0 {
+				continue
+			}
+			c := f[len(f)-1]
+			if MatchAny(r.Config.RecordingFor, c) && !isTestFile(c) {
+				ui = append(ui, c)
+			}
+			if mode == "night" && MatchAny(r.Config.Night.HumanOnly, c) {
+				human = append(human, c)
+			}
+		}
+	}
+	if len(human) > 0 {
+		m.Reasons = append(m.Reasons, "夜間に人の承認が要る場所を触った（"+strings.Join(human, ", ")+"）")
+	} else if mode == "night" {
+		m.Checked = append(m.Checked, "人の承認が要る場所は触っていない")
+	}
+	if len(ui) > 0 {
+		if mode == "night" && r.Config.Night.RecordLocally {
+			g := &Gate{Root: wt, Config: r.Config, Evidence: filepath.Join(evidence, "record"), Quiet: true, Base: rec.BaseCommit}
+			res, err := g.Run("record")
+			if err == nil && res.OK && len(Videos(g.recordings)) > 0 {
+				for _, v := range Videos(g.recordings) {
+					m.Recordings = append(m.Recordings, "record/"+v)
+				}
+				m.Checked = append(m.Checked, fmt.Sprintf("画面の操作の録画 %d 本", len(m.Recordings)))
+			} else {
+				m.Reasons = append(m.Reasons, "画面を変えたのに録画がない（ブラウザが動く環境の record の段で撮る）")
+			}
+		} else {
+			m.Reasons = append(m.Reasons, "画面を変えたので、CI の record の段で録画を撮るまでマージしない")
+		}
+	}
+	if mode == "night" && r.Config.Night.RerunGate {
+		g := &Gate{Root: wt, Config: r.Config, Evidence: filepath.Join(evidence, "rerun"), Quiet: true}
+		if res, err := g.Run("pr"); err != nil || !res.OK {
+			why := "もう一度の検証で落ちた"
+			if res != nil && res.FirstFailure() != nil {
+				why += "（" + res.FirstFailure().Title + "）"
+			}
+			m.Reasons = append(m.Reasons, why+"。不安定なテストのままマージしない")
+		} else {
+			m.Checked = append(m.Checked, "もう一度検証しても合格（不安定ではない）")
+		}
+	}
+	m.Ready = len(m.Reasons) == 0
+	if dlog != nil {
+		result := "マージしてよい"
+		if !m.Ready {
+			result = "まだマージしない：" + strings.Join(m.Reasons, "／")
+		}
+		dlog.Add("merge", "マージの目安を確かめた", "工場はマージしない。人と自動化が朝に見る目安", "run.json の merge", result)
+	}
+	return m
 }

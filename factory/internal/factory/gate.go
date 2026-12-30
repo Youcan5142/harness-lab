@@ -11,7 +11,7 @@ import (
 )
 
 // Stages は検証の段。smoke=数十秒の最低限、pr=普段の全部、nightly=重いもの（ファズ・ミューテーション・E2E）。
-var Stages = []string{"smoke", "pr", "nightly"}
+var Stages = []string{"smoke", "pr", "nightly", "record"}
 
 // Step は検証の1手の結果。
 type Step struct {
@@ -50,6 +50,10 @@ type Gate struct {
 	Evidence string
 	// Quiet が true なら途中経過を出さない（フックから呼ぶとき。出力がAIの文脈に入るため）。
 	Quiet bool
+	// Base は record の段で「画面を変えたか」を比べる元（空なら origin/main との分かれ目）
+	Base string
+	// recordings は E2E で撮った録画（証拠フォルダからの相対パス）
+	recordings []string
 }
 
 type stepFunc func() *Step
@@ -76,6 +80,9 @@ func (g *Gate) Run(stage string) (*GateResult, error) {
 	case "nightly":
 		list = append(append([]named{}, pr...), named{"go-fuzz", g.goFuzz}, named{"go-mutation", g.goMutation},
 			named{"web-build", g.webBuild}, named{"e2e", g.e2e})
+	case "record":
+		// 画面の変更を録画で確かめる段（PRごと。ブラウザが要る）
+		list = []named{{"web-build", g.webBuild}, {"e2e", g.e2e}, {"recording", g.recording}}
 	default:
 		return nil, fmt.Errorf("段は %s のどれかです: %q", strings.Join(Stages, " / "), stage)
 	}
