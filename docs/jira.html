@@ -91,14 +91,14 @@
 ✖ T-001 の担当は &quot;alice&quot; です。bob のチケットではないので動かしません。
 
 $ ./factory.sh run --ticket T-001 --member alice   # もう一度（合格してレビュー待ち）
-✖ T-001 はまだ（もう）工場で動かせません：サブステータスが &quot;AI-停止&quot;（始められるのは AI-着手可）
+✖ T-001 はまだ（もう）工場で動かせません：ステータスが &quot;レビュー中&quot;（始められるのは To Do・進行中）
 
 $ ./factory.sh tickets
 チケット       担当       優先度    ステータス      サブステータス
-T-001      alice    高      進行中        AI-停止
+T-001      alice    高      レビュー中      人-レビュー待ち
 T-002      alice    中      進行中        AI-停止
 T-003      bob      低      To Do      人-仕様待ち
-T-004      bob      中      進行中        AI-停止
+T-004      bob      中      レビュー中      人-レビュー待ち
 T-005               中      バックログ</code></pre>
 
 </main>
