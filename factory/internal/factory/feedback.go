@@ -16,7 +16,7 @@ func FixHint(id string) string {
 	case id == "banned":
 		return "各行の [ルール名] のあとに直し方が書いてある。そのとおり直す。"
 	case id == "docs":
-		return "AGENTS.md は目次。長くなった中身は docs/ や harness/ に移して、リンクだけ残す。"
+		return "AGENTS.md は目次なので、長くなった中身は docs/ や harness/ に移してリンクだけ残す。役割の定義は .claude/agents と .github/agents の両方を同じ本文にする。禁止コマンドは harness/factory.json と .claude/settings.json の両方に書く。"
 	case strings.HasPrefix(id, "go-test") || strings.HasPrefix(id, "web-test"):
 		return "落ちたテスト名と、期待値（want / expected）・実際の値（got / received）を見て実装を直す。テストは変更禁止。" +
 			"カバレッジ不足なら、チケットにない機能や通らない分岐を足していないか見直して、不要なコードを消す。"

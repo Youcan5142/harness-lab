@@ -1,0 +1,9 @@
+{
+  "id": "PROJ-123",
+  "title": "機器名の先頭に拠点の略号をつける",
+  "risk": "medium",
+  "lang": "go",
+  "acceptanceDir": "app/api/internal/naming",
+  "source": "jira",
+  "body": "## なぜ（背景）\n拠点ごとに機器名を見分けたい。\n\n## 完了条件（EARS）\n- [ ] AC1: 略号 \"FK\" と番号 1 を渡したとき、システムは \"FK-001\" を返す\n- [ ] AC2: 略号が英大文字2〜4文字でないとき、システムはエラーを返す\n\n## やらないこと\n- 既存の機器名の書き換え"
+}

@@ -57,6 +57,9 @@ var sabotages = []sabotage{
 		}
 		return os.WriteFile(filepath.Join(d, "AGENTS.md"), append(b, []byte(strings.Repeat("- 細かい説明\n", 40))...), 0o644)
 	}},
+	{"docs", "レビュー役の定義を Claude Code 側だけ書き換える", "ずれています", func(d string) error {
+		return replaceIn(d, ".claude/agents/reviewer.md", "承認やマージはしない", "承認してよい")
+	}},
 	{"go-test-pr", "IPv4の読み取りを1つずらす", "FAILED", func(d string) error {
 		return replaceIn(d, "app/api/internal/ipplan/ipv4.go", "return IPv4(v), nil", "return IPv4(v + 1), nil")
 	}},

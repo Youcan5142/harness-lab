@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // Config は harness/factory.json の中身。工場の設計図（Open Factory Spec の factory.yaml に近い役目）。
@@ -23,16 +24,21 @@ type Config struct {
 		GoMinEfficacy float64  `json:"goMinEfficacy"`
 		GoPackages    []string `json:"goPackages"`
 	} `json:"mutation"`
-	FuzzSeconds        int      `json:"fuzzSeconds"`
-	MaxAttempts        int      `json:"maxAttempts"`
-	AgentTimeoutMinute int      `json:"agentTimeoutMinutes"`
-	AgentCommand       string   `json:"agentCommand"`
-	AgentEnvAllow      []string `json:"agentEnvAllow"`
-	EvidenceRoot       string   `json:"evidenceRoot"`
-	WorkRoot           string   `json:"workRoot"`
-	LargeChangeLines   int      `json:"largeChangeLines"`
-	AgentsMdMaxLines   int      `json:"agentsMdMaxLines"`
-	WebDir             string   `json:"webDir"`
+	FuzzSeconds        int    `json:"fuzzSeconds"`
+	MaxAttempts        int    `json:"maxAttempts"`
+	AgentTimeoutMinute int    `json:"agentTimeoutMinutes"`
+	AgentCommand       string `json:"agentCommand"`
+	// Agents は名前つきの作業AIの起動方法。シェルを通さずに引数の並びで起動するので、Windows でも引用符で困らない
+	Agents        map[string]AgentPreset `json:"agents"`
+	AgentEnvAllow []string               `json:"agentEnvAllow"`
+	// AgentDenyCommands は作業AIに使わせないコマンド（Copilot のフックと Claude Code の deny で同じものを止める）
+	AgentDenyCommands []string   `json:"agentDenyCommands"`
+	EvidenceRoot      string     `json:"evidenceRoot"`
+	WorkRoot          string     `json:"workRoot"`
+	LargeChangeLines  int        `json:"largeChangeLines"`
+	AgentsMdMaxLines  int        `json:"agentsMdMaxLines"`
+	Gate              GateConfig `json:"gate"`
+	WebDir            string     `json:"webDir"`
 }
 
 // LoadConfig は root/harness/factory.json を読む。
@@ -67,4 +73,48 @@ func writeJSON(path string, v any) error {
 		return err
 	}
 	return os.WriteFile(path, append(b, '\n'), 0o644)
+}
+
+// AgentPreset は作業AIを起動する引数の並び。{factory}・{prompt}・{prompt_text}・{evidence} を置き換える。
+type AgentPreset struct {
+	Args []string `json:"args"`
+	Note string   `json:"note"`
+}
+
+// GateConfig は検証の段の入れ替え口。skip で組み込みの手を外し、extra で自分の手を足す。
+type GateConfig struct {
+	Skip  []string    `json:"skip"`
+	Extra []ExtraStep `json:"extra"`
+}
+
+// ExtraStep は足す手。stages を省くと pr と nightly で回る。
+type ExtraStep struct {
+	ID             string   `json:"id"`
+	Title          string   `json:"title"`
+	Stages         []string `json:"stages"`
+	Args           []string `json:"args"`
+	Dir            string   `json:"dir"`
+	TimeoutMinutes int      `json:"timeoutMinutes"`
+	DetailPattern  string   `json:"detailPattern"`
+}
+
+func (c GateConfig) skips(id string) bool {
+	for _, s := range c.Skip {
+		if s == id || (strings.HasSuffix(s, "*") && strings.HasPrefix(id, strings.TrimSuffix(s, "*"))) {
+			return true
+		}
+	}
+	return false
+}
+
+func (x ExtraStep) runsIn(stage string) bool {
+	if len(x.Stages) == 0 {
+		return stage == "pr" || stage == "nightly"
+	}
+	for _, s := range x.Stages {
+		if s == stage {
+			return true
+		}
+	}
+	return false
 }

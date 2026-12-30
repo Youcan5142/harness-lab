@@ -23,14 +23,83 @@
     "factory.ps1",
     ".gitignore"
   ],
-  "agentWritable": ["app/api/internal/**", "app/web/src/**"],
-  "coverage": { "goMinPercent": 90, "goPackages": "./app/api/internal/..." },
-  "mutation": { "goMinEfficacy": 90, "goPackages": ["./app/api/internal/ipplan"] },
+  "agentWritable": [
+    "app/api/internal/**",
+    "app/web/src/**"
+  ],
+  "coverage": {
+    "goMinPercent": 90,
+    "goPackages": "./app/api/internal/..."
+  },
+  "mutation": {
+    "goMinEfficacy": 90,
+    "goPackages": [
+      "./app/api/internal/ipplan"
+    ]
+  },
   "fuzzSeconds": 10,
   "maxAttempts": 3,
   "agentTimeoutMinutes": 20,
   "agentCommand": "{factory} mock-agent",
-  "agentEnvAllow": ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "ANTHROPIC_API_KEY"],
+  "agents": {
+    "mock": {
+      "args": [
+        "{factory}",
+        "mock-agent"
+      ],
+      "note": "台本どおりのAI。AI代ゼロで流れを確かめる"
+    },
+    "copilot": {
+      "args": [
+        "copilot",
+        "-p",
+        "{prompt_text}",
+        "--allow-tool=write",
+        "--allow-tool=shell(go:*)",
+        "--allow-tool=shell(npx:*)",
+        "--allow-tool=shell(git diff:*)",
+        "--allow-tool=shell(./factory.sh:*)",
+        "--allow-tool=shell(./factory.ps1:*)",
+        "--deny-tool=shell(git push)",
+        "--deny-tool=shell(npm install)",
+        "--deny-tool=shell(go get)",
+        "--no-ask-user",
+        "-s",
+        "--share={evidence}/transcript.md"
+      ],
+      "note": "GitHub Copilot CLI。使う前に copilot --help でフラグを確かめる"
+    },
+    "claude": {
+      "args": [
+        "claude",
+        "-p",
+        "{prompt_text}",
+        "--allowedTools",
+        "Edit",
+        "Write",
+        "Bash(go test:*)",
+        "Bash(npx vitest:*)",
+        "Bash(git diff:*)",
+        "Bash(./factory.sh gate:*)",
+        "--output-format",
+        "text"
+      ],
+      "note": "Claude Code。作業場所の .claude/settings.json のフックがそのまま効く。使う前に claude --help で確かめる"
+    }
+  },
+  "agentEnvAllow": [
+    "COPILOT_GITHUB_TOKEN",
+    "GH_TOKEN",
+    "ANTHROPIC_API_KEY"
+  ],
+  "agentDenyCommands": [
+    "git push",
+    "--no-verify",
+    "npm install",
+    "npm i ",
+    "go get",
+    "go mod tidy"
+  ],
   "evidenceRoot": ".factory/evidence",
   "workRoot": ".factory/work",
   "largeChangeLines": 200,

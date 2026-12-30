@@ -1,6 +1,7 @@
 package factory
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -55,22 +56,41 @@ type stepFunc func() *Step
 
 // Run は段の手を順に回す。1つ落ちたら後ろは回さない（早く落とす）。
 func (g *Gate) Run(stage string) (*GateResult, error) {
-	var steps []stepFunc
+	type named struct {
+		id string
+		fn stepFunc
+	}
+	smoke := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"banned", g.banned},
+		{"go-test-smoke", func() *Step { return g.goTest("smoke", "^TestSmoke", false) }},
+		{"web-test-smoke", func() *Step { return g.webTest("smoke", false) }}}
+	pr := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"gofmt", g.gofmt}, {"banned", g.banned}, {"docs", g.docs},
+		{"go-test-pr", func() *Step { return g.goTest("pr", "", true) }}, {"factory-test", g.factoryTest},
+		{"web-typecheck", g.webTypecheck}, {"web-format", g.webFormat},
+		{"web-test-pr", func() *Step { return g.webTest("pr", true) }}}
+	var list []named
 	switch stage {
 	case "smoke":
-		steps = []stepFunc{g.goBuild, g.goVet, g.banned, func() *Step { return g.goTest("smoke", "^TestSmoke", false) },
-			func() *Step { return g.webTest("smoke", false) }}
+		list = smoke
 	case "pr":
-		steps = []stepFunc{g.goBuild, g.goVet, g.gofmt, g.banned, g.docs,
-			func() *Step { return g.goTest("pr", "", true) }, g.factoryTest,
-			g.webTypecheck, g.webFormat, func() *Step { return g.webTest("pr", true) }}
+		list = pr
 	case "nightly":
-		steps = []stepFunc{g.goBuild, g.goVet, g.gofmt, g.banned, g.docs,
-			func() *Step { return g.goTest("pr", "", true) }, g.factoryTest,
-			g.webTypecheck, g.webFormat, func() *Step { return g.webTest("pr", true) },
-			g.goFuzz, g.goMutation, g.webBuild, g.e2e}
+		list = append(append([]named{}, pr...), named{"go-fuzz", g.goFuzz}, named{"go-mutation", g.goMutation},
+			named{"web-build", g.webBuild}, named{"e2e", g.e2e})
 	default:
 		return nil, fmt.Errorf("段は %s のどれかです: %q", strings.Join(Stages, " / "), stage)
+	}
+	// 組み込みの手を外し（gate.skip）、自分のリポジトリの手を足す（gate.extra）。工場のコードは変えずに、
+	// .NET の dotnet test のような手に入れ替えられる
+	var steps []stepFunc
+	for _, n := range list {
+		if !g.Config.Gate.skips(n.id) {
+			steps = append(steps, n.fn)
+		}
+	}
+	for _, x := range g.Config.Gate.Extra {
+		if x.runsIn(stage) {
+			steps = append(steps, g.extraStep(x))
+		}
 	}
 	if err := os.MkdirAll(g.Evidence, 0o755); err != nil {
 		return nil, err
@@ -124,6 +144,32 @@ func (g *Gate) cmd(id, title string, timeout time.Duration, dir string, name str
 		s.Summary = "時間切れ"
 	}
 	return s, r
+}
+
+// extraStep は harness/factory.json の gate.extra に書いた手。終了コード 0 なら合格。
+// detailPattern に合う行が、AIへ返す「落ちた理由」になる。
+func (g *Gate) extraStep(x ExtraStep) stepFunc {
+	return func() *Step {
+		if len(x.Args) == 0 {
+			return &Step{ID: x.ID, Title: x.Title, Summary: "args がありません（harness/factory.json の gate.extra）"}
+		}
+		t := time.Duration(x.TimeoutMinutes) * time.Minute
+		if t <= 0 {
+			t = 10 * time.Minute
+		}
+		dir := g.Root
+		if x.Dir != "" {
+			dir = filepath.Join(g.Root, x.Dir)
+		}
+		s, _ := g.cmd(x.ID, x.Title, t, dir, x.Args[0], x.Args[1:]...)
+		if x.DetailPattern != "" {
+			if _, err := regexp.Compile(x.DetailPattern); err == nil {
+				s.Details = grep(s.Log, x.DetailPattern, 20)
+			}
+		}
+		s.Summary = summary(s, "OK", fmt.Sprintf("失敗（詳細 %d 行）", len(s.Details)))
+		return s
+	}
 }
 
 func (g *Gate) goBuild() *Step {
@@ -216,30 +262,94 @@ func (g *Gate) banned() *Step {
 	return s
 }
 
-// docs は AGENTS.md を「目次」に保つための機械チェック（長さと、リンク先が実在するか）。
+// docs は AI向けの文書を保つための機械チェック。
+// AGENTS.md の長さ、文書のリンク切れ、Copilot 用と Claude Code 用の役割定義がずれていないか、
+// 禁止コマンドが Claude Code の deny にもあるか、を数える。
 func (g *Gate) docs() *Step {
 	start := time.Now()
-	s := &Step{ID: "docs", Title: "AGENTS.md（短さ・リンク切れ）", OK: true}
+	s := &Step{ID: "docs", Title: "AI向けの文書（短さ・リンク・Copilot と Claude の一致）", OK: true}
+	bad := func(msg string) { s.OK = false; s.Details = append(s.Details, msg) }
 	b, err := os.ReadFile(filepath.Join(g.Root, "AGENTS.md"))
 	if err != nil {
-		s.OK = false
-		s.Details = []string{"AGENTS.md がありません"}
-	} else {
-		lines := strings.Count(string(b), "\n")
-		if lines > g.Config.AgentsMdMaxLines {
-			s.OK = false
-			s.Details = append(s.Details, fmt.Sprintf("AGENTS.md が %d 行あります（上限 %d 行）", lines, g.Config.AgentsMdMaxLines))
+		bad("AGENTS.md がありません")
+	} else if lines := strings.Count(string(b), "\n"); lines > g.Config.AgentsMdMaxLines {
+		bad(fmt.Sprintf("AGENTS.md が %d 行あります（上限 %d 行）", lines, g.Config.AgentsMdMaxLines))
+	}
+	files := []string{"AGENTS.md", ".github/copilot-instructions.md"}
+	for _, pat := range []string{".claude/skills/*/SKILL.md", ".claude/agents/*.md", ".github/agents/*.agent.md", ".github/instructions/*.instructions.md"} {
+		m, _ := filepath.Glob(filepath.Join(g.Root, pat))
+		for _, f := range m {
+			rel, _ := filepath.Rel(g.Root, f)
+			files = append(files, filepath.ToSlash(rel))
 		}
-		for _, m := range regexp.MustCompile(`\]\(([^)#:]+)(#[^)]*)?\)`).FindAllStringSubmatch(string(b), -1) {
-			if _, err := os.Stat(filepath.Join(g.Root, m[1])); err != nil {
-				s.OK = false
-				s.Details = append(s.Details, "リンク先がありません: "+m[1])
+	}
+	link := regexp.MustCompile(`\]\(([^)#:]+)(#[^)]*)?\)`)
+	for _, f := range files {
+		body, err := os.ReadFile(filepath.Join(g.Root, f))
+		if err != nil {
+			continue // copilot-instructions.md がないリポジトリもある
+		}
+		for _, m := range link.FindAllStringSubmatch(string(body), -1) {
+			if _, err := os.Stat(filepath.Join(g.Root, filepath.Dir(f), m[1])); err != nil {
+				bad(fmt.Sprintf("%s のリンク先がありません: %s", f, m[1]))
+			}
+		}
+	}
+	// 役割定義：.claude/agents/X.md と .github/agents/X.agent.md は、本文が同じでなければならない
+	claude, _ := filepath.Glob(filepath.Join(g.Root, ".claude", "agents", "*.md"))
+	for _, c := range claude {
+		name := strings.TrimSuffix(filepath.Base(c), ".md")
+		cp := filepath.Join(g.Root, ".github", "agents", name+".agent.md")
+		cb, _ := os.ReadFile(c)
+		gb, err := os.ReadFile(cp)
+		if err != nil {
+			bad(fmt.Sprintf("Claude Code の役割 %s に対応する Copilot の役割 .github/agents/%s.agent.md がありません", name, name))
+			continue
+		}
+		if agentBody(cb) != agentBody(gb) {
+			bad(fmt.Sprintf("役割 %s の本文が Copilot 用と Claude Code 用でずれています。両方を同じに直してください", name))
+		}
+	}
+	// 禁止コマンド：Copilot はフック（hook-copilot）で止め、Claude Code は settings.json の deny で止める
+	if len(g.Config.AgentDenyCommands) > 0 {
+		sb, err := os.ReadFile(filepath.Join(g.Root, ".claude", "settings.json"))
+		var st struct {
+			Permissions struct {
+				Deny []string `json:"deny"`
+			} `json:"permissions"`
+		}
+		if err != nil || json.Unmarshal(sb, &st) != nil {
+			bad(".claude/settings.json を読めません")
+		} else {
+			for _, d := range g.Config.AgentDenyCommands {
+				found := false
+				for _, x := range st.Permissions.Deny {
+					if strings.HasPrefix(x, "Bash(") && strings.Contains(x, strings.TrimSpace(d)) {
+						found = true
+					}
+				}
+				if !found {
+					bad(fmt.Sprintf("禁止コマンド %q が .claude/settings.json の deny にありません（Copilot だけ止まって Claude Code は通ってしまう）", d))
+				}
 			}
 		}
 	}
 	s.Seconds = time.Since(start).Seconds()
-	s.Summary = summary(s, "OK", fmt.Sprintf("問題 %d 件", len(s.Details)))
+	s.Summary = summary(s, fmt.Sprintf("OK（%d ファイル）", len(files)), fmt.Sprintf("問題 %d 件", len(s.Details)))
 	return s
+}
+
+// agentBody は役割定義の本文。先頭の --- の設定と、「中身は…と同じです。」の一文は比べない
+func agentBody(b []byte) string {
+	t := strings.ReplaceAll(string(b), "\r\n", "\n")
+	if strings.HasPrefix(t, "---\n") {
+		if i := strings.Index(t[4:], "\n---\n"); i >= 0 {
+			t = t[4+i+5:]
+		}
+	}
+	t = regexp.MustCompile(`中身は[^。\n]*と同じです。`).ReplaceAllString(t, "")
+	t = regexp.MustCompile(`（道具は[^）]*）`).ReplaceAllString(t, "")
+	return strings.TrimSpace(t)
 }
 
 func summary(s *Step, ok, ng string) string {

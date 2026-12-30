@@ -12,7 +12,9 @@ import (
 )
 
 const usage = `使い方:
-  factory run --ticket T-001 [--agent "<cmd>"]     1チケットを工場に流す（隔離→Red確認→AI→見張り→検証→記録）
+  factory run --ticket T-001 [--agent copilot]     1チケットを工場に流す（隔離→Red確認→AI→見張り→検証→記録）
+                                                 --agent は harness/factory.json の agents の名前（mock・copilot・claude）か、空白を含むシェルのコマンド
+  factory import-ticket --json t.json [--force]  外から受け取ったチケット（JSON）を tickets/<ID>/ticket.md にする（- なら標準入力）
   factory gate --stage smoke|pr|nightly           決定論のチェックを段ごとに回す
   factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
                                                   保護ファイル・テストの弱体化・リスクを調べる（CI用）
@@ -20,6 +22,7 @@ const usage = `使い方:
   factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に鳴るか確かめる
   factory install-hooks                           git のコミット前フック（smoke段）を有効にする
   factory hook-protect / hook-stop                Claude Code のフック用（.claude/settings.json から呼ぶ）
+  factory hook-copilot                            GitHub Copilot の preToolUse フック用（.github/hooks/factory.json から呼ぶ）
 `
 
 func main() { os.Exit(run(os.Args[1:])) }
@@ -120,6 +123,25 @@ func run(args []string) int {
 		}
 		return code
 
+	case "import-ticket":
+		var data []byte
+		if f := opt(rest, "--json", ""); f != "" && f != "-" {
+			data, err = os.ReadFile(f)
+		} else {
+			data, err = io.ReadAll(os.Stdin)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "チケットの JSON を読めません:", err)
+			return 1
+		}
+		path, err := factory.ImportTicket(root, data, flag(rest, "--force"))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "✖", err)
+			return 1
+		}
+		fmt.Printf("✔ %s を作りました。受け入れテストを acceptance/ に人が書いてから run してください\n", path)
+		return 0
+
 	case "lessons":
 		th, _ := strconv.Atoi(opt(rest, "--threshold", "3"))
 		if err := factory.Lessons(root, cfg, th); err != nil {
@@ -146,6 +168,10 @@ func run(args []string) int {
 	case "hook-protect":
 		in, _ := io.ReadAll(os.Stdin)
 		return factory.HookProtect(in, root, cfg)
+
+	case "hook-copilot":
+		in, _ := io.ReadAll(os.Stdin)
+		return factory.HookCopilot(in, root, cfg, os.Stdout)
 
 	case "hook-stop":
 		in, _ := io.ReadAll(os.Stdin)

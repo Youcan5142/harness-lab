@@ -1,28 +1,45 @@
 # 作業AIのつなぎ方
 
-工場は `harness/factory.json` の `agentCommand` を、作業場所（git worktree）をカレントにして実行する。
-`{prompt}` はその回の指示ファイル、`{factory}` は工場ツール自身に置き換わる。
-環境変数 `FACTORY_TICKET` / `FACTORY_ATTEMPT` / `FACTORY_PROMPT_FILE` も渡る。
-名前に TOKEN・SECRET などを含む環境変数は外して渡す（`agentEnvAllow` にあるものだけ通す）。
+工場は1回の試行ごとに作業AIを起動する。どれを使うかは次の順で決まる。
 
-## 台本どおりのAI（既定）
-```json
-"agentCommand": "{factory} mock-agent"
-```
-`_mock/<チケット>/attempt<N>/` のファイルを作業場所にコピーするだけ。AI代ゼロで工場の流れを確かめられる。
-（フォルダ名の先頭の `_` は、Go のビルドから外すため）
+1. `./factory.sh run --ticket T-001 --agent copilot` の `--agent`
+2. 環境変数 `FACTORY_AGENT`（例：`FACTORY_AGENT=claude`）
+3. `harness/factory.json` の `agentCommand`（既定は台本どおりのAI）
 
-## GitHub Copilot CLI
-```json
-"agentCommand": "copilot -p \"$(cat {prompt})\" --allow-tool='write' --allow-tool='shell(go:*)' --allow-tool='shell(npx:*)' --allow-tool='shell(./factory.sh:*)' --no-ask-user -s --share=\"$(dirname {prompt})/transcript.md\""
-```
-- `-p` で無人実行、`--allow-tool` で使える道具を絞る、`--no-ask-user` で質問待ちで止まらない、`--share` で会話を証拠フォルダに残す
-- 出典：GitHub公式「Copilot CLIをプログラムから動かす」。`--allow-all-tools` はサンドボックスの中だけで使う
-- チームで使うときは、無人実行してよいかをライセンスと所属先のルールで先に確かめる
+`--agent` の値が `harness/factory.json` の `agents` にある名前なら、その引数の並びで起動する。**シェルを通さない**ので、指示文に引用符や改行があっても壊れず、Windows でも同じに動く。名前でなく空白を含む文字列なら、1行のシェルコマンドとして動かす（昔の書き方）。名前の打ち間違いは、作業場所を作る前に止まる。
 
-## Claude Code
-```json
-"agentCommand": "claude -p \"$(cat {prompt})\" --allowedTools Edit Write \"Bash(go test:*)\" \"Bash(npx vitest:*)\" \"Bash(./factory.sh gate:*)\""
-```
-- 作業場所の `.claude/settings.json` のフック（保護ファイルを書く前に止める・終わる前に smoke 段）がそのまま効く
-- フラグの細かい書き方はバージョンで変わるので、使う前に `claude --help` で確かめる（このサンプルでは本物のAIは動かしていない）
+引数の中の置き換え：
+
+| 書き方 | 置き換わるもの |
+|---|---|
+| `{prompt_text}` | その回の指示（チケット＋前回の失敗の要点）の中身 |
+| `{prompt}` | 指示ファイルのパス |
+| `{evidence}` | その回の証拠フォルダ（会話の記録を残す場所に使う） |
+| `{factory}` | 工場ツール自身 |
+
+環境変数 `FACTORY_TICKET` / `FACTORY_ATTEMPT` / `FACTORY_PROMPT_FILE` も渡る。名前に TOKEN・SECRET などを含む環境変数は外して渡す（`agentEnvAllow` にあるものだけ通す）。
+
+## 用意してある3つ
+| 名前 | 中身 | メモ |
+|---|---|---|
+| `mock` | 台本どおりのAI（`_mock/<チケット>/attempt<N>/` をコピーするだけ） | AI代ゼロで流れを確かめる。先頭の `_` は Go のビルドから外すため |
+| `copilot` | GitHub Copilot CLI の `-p` 無人実行 | `--allow-tool` で使える道具を絞り、`--deny-tool` で push と依存の追加を止め、`--share` で会話を証拠フォルダに残す |
+| `claude` | Claude Code の `-p` 無人実行 | `--allowedTools` で道具を絞る |
+
+**このサンプルでは本物のAIは動かしていない。** フラグはバージョンで変わるので、使う前に `copilot --help` / `claude --help` で確かめる。無人実行してよいかは、ライセンスと所属先のルールで先に確かめる。
+
+## Copilot と Claude Code で何が効くか
+同じ「止める」を、それぞれの仕組みで置いている。どちらにもない穴は、書いた後に工場の見張り（`factory guard`）が見つける。
+
+| 止めたいこと | Copilot | Claude Code | 最後の砦 |
+|---|---|---|---|
+| 保護ファイル（テスト・チケット・設定）を書く | `.github/hooks/factory.json` の preToolUse → `factory hook-copilot` | `.claude/settings.json` の PreToolUse → `factory hook-protect` | guard（差分で見る） |
+| push・依存の追加・`--no-verify` | 同じフック（`agentDenyCommands`）と `--deny-tool` | `settings.json` の deny | guard と CI |
+| 終わる前に smoke を回す | 指示（copilot-instructions.md）だけ。続けさせるフックは**未確認** | Stop フック → `factory hook-stop` | 工場が毎回 gate を回す |
+| 役割（作業役・レビュー役） | `.github/agents/*.agent.md` | `.claude/agents/*.md` | 本文がずれると gate の docs で落ちる |
+| スキル | `.claude/skills` をそのまま読む（公式ドキュメントに記載。動作は**未確認**） | `.claude/skills` | なし（お願い） |
+
+注意：
+- Copilot のフックは**時間切れになると通してしまう**（公式の hooks reference）。最初の1回は工場ツールのビルドに時間がかかるので `timeoutSec` を 120 にし、cloud agent では `copilot-setup-steps.yml` で先にビルドしている
+- Copilot が渡す道具の名前（`edit`・`create`・`bash` など）と引数の名前（`path`・`command`）は、公式の例から読み取ったもので、全部は**未確認**。`hook-copilot` は `path`・`file_path`・`filePath`・`paths` のどれでも見て、読めない入力は止める
+- 禁止コマンドの判定は文字列を含むかどうかだけ。シェルの書き方を工夫すればすり抜けられるので、本当の砦は guard と CI

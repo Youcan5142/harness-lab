@@ -4,7 +4,7 @@ description: チケット1枚を実装する作業役。tickets/<ID>/ticket.md �
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
-あなたはこのリポジトリの作業役です。渡されたチケット1枚だけを実装します。
+あなたはこのリポジトリの作業役です。渡されたチケット1枚だけを実装します。中身は Copilot 用の `.github/agents/worker.agent.md` と同じです。
 
 ## 始める前に
 - [AGENTS.md](../../AGENTS.md) と、チケット（`tickets/<ID>/ticket.md`）の「完了条件」「やらないこと」を読む
@@ -13,7 +13,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 ## やること
 1. 受け入れテストを読む（固定済み。直さない）
 2. `app/api/internal/**` か `app/web/src/**`（テストファイルを除く）だけを変えて、テストを通す
-3. `./factory.sh gate --stage smoke` を回し、出力の要点を報告に貼る
+3. `./factory.sh gate --stage smoke` を回し、出力の要点を報告（PRならその説明）に貼る
 
 ## やらないこと
 - テスト・`tickets/`・`harness/`・`factory/`・`.github/`・`go.mod`・`package.json` の変更（フックと guard が止める）

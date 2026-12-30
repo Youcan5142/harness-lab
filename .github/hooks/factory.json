@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "./factory.sh hook-copilot",
+        "powershell": "./factory.ps1 hook-copilot",
+        "timeoutSec": 120
+      }
+    ]
+  }
+}

@@ -52,7 +52,8 @@ jobs:
         with: { name: evidence-pr, path: "${{ runner.temp }}/evidence" }
 
   # 見張り：テスト・ルール・CI設定・依存関係の変更と、テストの弱体化を差分で探す。
-  # ai/ で始まるブランチ（工場のPR）は全ルール。人のPRは「human-reviewed」ラベルが付けば通す。
+  # AIのPR（工場の ai/ ブランチ、Copilot cloud agent の copilot/ ブランチ、作ったのがbot）は全ルール。
+  # 人のPRは「human-reviewed」ラベルが付けば通す。
   guard:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -64,7 +65,7 @@ jobs:
         with: { go-version-file: go.mod }
       - name: guard
         env:
-          AUTHOR: ${{ startsWith(github.head_ref, 'ai/') && 'ai' || 'human' }}
+          AUTHOR: ${{ (startsWith(github.head_ref, 'ai/') || startsWith(github.head_ref, 'copilot/') || github.event.pull_request.user.type == 'Bot') && 'ai' || 'human' }}
           APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'human-reviewed') && '--approved' || '' }}
         run: ./factory.sh guard --base "origin/${{ github.base_ref }}" --author "$AUTHOR" $APPROVED --json "$RUNNER_TEMP/guard.json"
       - uses: actions/upload-artifact@v4

@@ -33,7 +33,7 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 - 判断に迷ったら [harness/principles.md](harness/principles.md)
 - 工場の目標と測り方は [harness/goals.md](harness/goals.md)
 
-## スキルと役割（Claude Code 用）
+## スキルと役割（Copilot と Claude Code で共通）
 - スキル：[判断ルール](.claude/skills/design-principles/SKILL.md)・[目標と測り方](.claude/skills/project-goals/SKILL.md)・[小さく試す手順](.claude/skills/empirical-research/SKILL.md)
-- 役割：[作業役](.claude/agents/worker.md)・[レビュー役](.claude/agents/reviewer.md)
+- 役割：[作業役](.claude/agents/worker.md)・[レビュー役](.claude/agents/reviewer.md)（Copilot 用は [.github/agents](.github/agents/worker.agent.md) に同じ本文。ずれると検証で落ちる）
 - これらはお願い。守らせたいことはテスト・guard・フックの側にある

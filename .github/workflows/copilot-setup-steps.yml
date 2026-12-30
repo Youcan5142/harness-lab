@@ -1,0 +1,31 @@
+# Copilot cloud agent（Issue を Copilot に割り当てて PR を作らせる使い方）の作業環境。
+# ジョブ名は copilot-setup-steps でないと読まれない。使えるのは steps・permissions・runs-on・services・snapshot・timeout-minutes だけ。
+name: Copilot Setup Steps
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/web/package-lock.json
+      - name: 画面の依存を入れる
+        run: npm ci
+        working-directory: app/web
+      - name: 工場ツールを先にビルドする（フックが時間切れで素通りしないように）
+        run: ./factory.sh 2>&1 | head -1

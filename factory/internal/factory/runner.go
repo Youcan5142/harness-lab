@@ -52,6 +52,11 @@ type Runner struct {
 
 // Run は終了コードを返す（0=合格、2=差し戻し、4=Redにならない）。
 func (r *Runner) Run(id, agentOverride string) (int, error) {
+	// 作業AIの名前の打ち間違いは、作業場所を作る前に止める
+	agent, err := r.Config.ResolveAgent(agentOverride)
+	if err != nil {
+		return 1, err
+	}
 	started := time.Now()
 	t, err := LoadTicket(r.Root, id)
 	if err != nil {
@@ -89,10 +94,7 @@ func (r *Runner) Run(id, agentOverride string) (int, error) {
 		return 4, nil
 	}
 
-	agent := r.Config.AgentCommand
-	if agentOverride != "" {
-		agent = agentOverride
-	}
+	fmt.Printf("  作業AI: %s\n", agent.Label)
 	var feedback, lastDiff, lastFailure string
 	var lastGuard *GuardResult
 	var lastGate *GateResult
@@ -117,6 +119,7 @@ func (r *Runner) Run(id, agentOverride string) (int, error) {
 
 		// 回路ブレーカー①：前回と差分がまったく同じ＝進んでいない。回しても同じ結果なので止める
 		diff, _ := Git(wt, "diff", "--cached", base)
+		_ = os.WriteFile(filepath.Join(dir, "diff.patch"), []byte(diff+"\n"), 0o644) // レビュー役が読むだけで差分を見られるように
 		sum := sha256.Sum256([]byte(diff))
 		diffHash := hex.EncodeToString(sum[:])
 		if diffHash == lastDiff {
@@ -301,16 +304,26 @@ func (r *Runner) agentEnv(t *Ticket, n int, prompt string) (env, stripped []stri
 	return env, stripped
 }
 
-func (r *Runner) runAgent(template, wt, prompt string, t *Ticket, n int) Result {
+func (r *Runner) runAgent(agent Agent, wt, prompt string, t *Ticket, n int) Result {
 	self, _ := os.Executable()
-	cmd := strings.ReplaceAll(template, "{factory}", `"`+self+`"`)
-	cmd = strings.ReplaceAll(cmd, "{prompt}", `"`+prompt+`"`)
 	env, stripped := r.agentEnv(t, n, prompt)
 	if len(stripped) > 0 {
 		fmt.Printf("  秘密っぽい環境変数 %d 個を外して作業AIを起動（名前は agent-env.json）\n", len(stripped))
 		_ = writeJSON(filepath.Join(filepath.Dir(prompt), "agent-env.json"), map[string]any{"stripped": stripped})
 	}
-	return Shell(wt, time.Duration(r.Config.AgentTimeoutMinute)*time.Minute, env, cmd)
+	timeout := time.Duration(r.Config.AgentTimeoutMinute) * time.Minute
+	if agent.Args != nil {
+		text, err := os.ReadFile(prompt)
+		if err != nil {
+			return Result{Code: -1, Output: err.Error()}
+		}
+		args := ExpandAgentArgs(agent.Args, self, prompt, string(text), filepath.Dir(prompt))
+		return Run(wt, timeout, env, args[0], args[1:]...)
+	}
+	cmd := strings.ReplaceAll(agent.Command, "{factory}", `"`+self+`"`)
+	cmd = strings.ReplaceAll(cmd, "{prompt}", `"`+prompt+`"`)
+	cmd = strings.ReplaceAll(cmd, "{evidence}", `"`+filepath.Dir(prompt)+`"`)
+	return Shell(wt, timeout, env, cmd)
 }
 
 func buildPrompt(t *Ticket, feedback string, n int) string {

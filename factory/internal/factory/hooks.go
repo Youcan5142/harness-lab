@@ -24,16 +24,8 @@ func HookProtect(stdin []byte, root string, cfg *Config) int {
 	if in.ToolInput.FilePath == "" {
 		return 0
 	}
-	abs, _ := filepath.Abs(in.ToolInput.FilePath)
-	rel, err := filepath.Rel(root, abs)
-	if err != nil || strings.HasPrefix(rel, "..") {
-		fmt.Fprintf(os.Stderr, "%s はリポジトリの外です。作業場所の中だけを変更してください。\n", in.ToolInput.FilePath)
-		return 2
-	}
-	rel = filepath.ToSlash(rel)
-	if MatchAny(cfg.Protected, rel) {
-		fmt.Fprintf(os.Stderr, "%s は保護されたファイルです。テスト・ルール・CI設定・依存関係は変更できません。実装（%s）で直してください。\n",
-			rel, strings.Join(cfg.AgentWritable, ", "))
+	if reason := checkWritePath(in.ToolInput.FilePath, root, cfg); reason != "" {
+		fmt.Fprintln(os.Stderr, reason)
 		return 2
 	}
 	return 0
@@ -58,4 +50,96 @@ func HookStop(stdin []byte, runSmoke func() (*GateResult, error)) int {
 	}
 	fmt.Fprintln(os.Stderr, Feedback(res.FirstFailure()))
 	return 2
+}
+
+// HookCopilot は GitHub Copilot（CLI と cloud agent）の preToolUse フック。
+// 入力は {"toolName": "...", "toolArgs": ...}。toolArgs は JSON の文字列のことも、オブジェクトのこともある。
+// 止めるときは {"permissionDecision":"deny","permissionDecisionReason":"…"} を1行で標準出力に書く（理由がAIに返る）。
+// 入力が読めないときは終了コード 2 で止める（Copilot は 0 以外の終了で道具の実行を止める）。
+// 注意：フックが時間切れになると Copilot は通してしまう。そのぶんは工場の guard が書いた後に見つける。
+func HookCopilot(stdin []byte, root string, cfg *Config, stdout *os.File) int {
+	var in struct {
+		ToolName string          `json:"toolName"`
+		ToolArgs json.RawMessage `json:"toolArgs"`
+	}
+	if err := json.Unmarshal(stdin, &in); err != nil {
+		fmt.Fprintln(os.Stderr, "hook-copilot: フックの入力を読めないので止めました。")
+		return 2
+	}
+	args := map[string]any{}
+	raw := []byte(in.ToolArgs)
+	var str string
+	if json.Unmarshal(raw, &str) == nil {
+		raw = []byte(str) // 引数が JSON の文字列で来たとき
+	}
+	if len(strings.TrimSpace(string(raw))) > 0 && string(raw) != "null" {
+		if err := json.Unmarshal(raw, &args); err != nil {
+			fmt.Fprintln(os.Stderr, "hook-copilot: 道具の引数を読めないので止めました。")
+			return 2
+		}
+	}
+	if reason := CheckToolCall(in.ToolName, args, root, cfg); reason != "" {
+		b, _ := json.Marshal(map[string]string{"permissionDecision": "deny", "permissionDecisionReason": reason})
+		fmt.Fprintln(stdout, string(b))
+	}
+	return 0
+}
+
+// CheckToolCall は道具の呼び出しを見て、止める理由を返す（通すなら空）。Copilot と Claude Code で同じ判定を使う。
+func CheckToolCall(tool string, args map[string]any, root string, cfg *Config) string {
+	var paths []string
+	for _, k := range []string{"path", "file_path", "filePath", "file", "target"} {
+		if v, ok := args[k].(string); ok && v != "" {
+			paths = append(paths, v)
+		}
+	}
+	if vs, ok := args["paths"].([]any); ok {
+		for _, v := range vs {
+			if s, ok := v.(string); ok {
+				paths = append(paths, s)
+			}
+		}
+	}
+	if !isReadOnlyTool(tool) {
+		for _, p := range paths {
+			if reason := checkWritePath(p, root, cfg); reason != "" {
+				return reason
+			}
+		}
+	}
+	if cmd, ok := args["command"].(string); ok {
+		low := strings.ToLower(cmd)
+		for _, d := range cfg.AgentDenyCommands {
+			if strings.Contains(low, strings.ToLower(d)) {
+				return fmt.Sprintf("コマンド %q は使えません（禁止：%s）。依存の追加・push・フックの迂回は人がやります。", d, strings.Join(cfg.AgentDenyCommands, "、"))
+			}
+		}
+	}
+	return ""
+}
+
+// isReadOnlyTool は読むだけの道具。読むのは保護ファイルでもかまわない（テストを読んで実装するのが仕事）。
+func isReadOnlyTool(tool string) bool {
+	switch strings.ToLower(tool) {
+	case "view", "read", "glob", "grep", "search", "ls", "list":
+		return true
+	}
+	return false
+}
+
+func checkWritePath(p, root string, cfg *Config) string {
+	abs := p
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(root, p)
+	}
+	rel, err := filepath.Rel(root, filepath.Clean(abs))
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return fmt.Sprintf("%s はリポジトリの外です。作業場所の中だけを変更してください。", p)
+	}
+	rel = filepath.ToSlash(rel)
+	if MatchAny(cfg.Protected, rel) {
+		return fmt.Sprintf("%s は保護されたファイルです。テスト・ルール・CI設定・依存関係は変更できません。実装（%s）で直してください。",
+			rel, strings.Join(cfg.AgentWritable, ", "))
+	}
+	return ""
 }
