@@ -1,0 +1,6 @@
+bin/
+obj/
+.factory/
+TestResults/
+StrykerOutput/
+*.swp

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "no-console-in-library",
+    "pattern": "\\bConsole\\.(Write|WriteLine|Error)\\b",
+    "paths": ["src/"],
+    "message": "ライブラリでは Console に出力しない。結果は戻り値か例外で返す。ログが必要なら呼び出し側に ILogger を渡してもらう。"
+  },
+  {
+    "id": "no-empty-catch",
+    "pattern": "catch\\s*(\\([^)]*\\))?\\s*\\{\\s*\\}",
+    "paths": ["src/"],
+    "message": "例外を握りつぶさない。扱えないなら catch しない。扱うなら理由をコメントに書いて、ログか再スローする。"
+  },
+  {
+    "id": "no-thread-sleep",
+    "pattern": "\\bThread\\.Sleep\\(",
+    "paths": ["src/"],
+    "message": "Thread.Sleep で待たない。待つ必要があるなら await Task.Delay(..., cancellationToken) を使う。"
+  }
+]

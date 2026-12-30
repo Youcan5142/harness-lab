@@ -1,0 +1,17 @@
+{
+  // 工場の設計図。Open Factory Spec の factory.yaml と同じく「工場の動きを1か所に書く」ためのファイル
+  "solution": "CameraKit.sln",
+  "testProject": "tests/CameraKit.Tests",
+  "acceptanceTestDir": "tests/CameraKit.Tests/Acceptance",
+  "protectedPaths": [
+    "tests/", "tickets/", "harness/", "tools/", ".github/", ".config/",
+    "AGENTS.md", "CLAUDE.md", "Directory.Build.props", ".editorconfig", "CameraKit.sln", "stryker-config.json"
+  ],
+  "agentWritablePaths": ["src/"],
+  "coverage": { "minLine": 85, "minBranch": 75 },
+  "maxAttempts": 3,
+  "agentTimeoutMinutes": 20,
+  "agentCommand": "{factory} mock-agent",
+  "evidenceRoot": ".factory/evidence",
+  "workRoot": ".factory/work"
+}
