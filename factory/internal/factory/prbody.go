@@ -25,6 +25,11 @@ func BuildPRBody(t *Ticket, rec *RunRecord, guard *GuardResult, gate *GateResult
 		}
 	}
 	fmt.Fprintf(&b, "\n試行 %d 回で合格（実行ID `%s`、証拠フォルダ `%s`）。\n", len(rec.Attempts), rec.RunID, evidence)
+	b.WriteString("\n### AIの使用量（見積もり）\n")
+	fmt.Fprintf(&b, "- 作業AI: %s\n- 合計: %s\n", rec.Agent, rec.Usage.String())
+	for i, u := range rec.UsageByAttempt {
+		fmt.Fprintf(&b, "- 試行 %d: %s\n", i+1, u.String())
+	}
 	fmt.Fprintf(&b, "\n### リスクと承認\n- リスク: **%s**（%s）\n- 必要な人の承認: **%d 人**\n", guard.Risk.Level,
 		strings.Join(guard.Risk.Reasons, "、"), guard.Risk.RequiredApprovals)
 	b.WriteString("\n### 変更したファイル\n")

@@ -46,3 +46,34 @@ func TestResolveAgent(t *testing.T) {
 		t.Fatalf("環境変数 FACTORY_AGENT でも選べるはず: %+v, %v", a, err)
 	}
 }
+
+func TestAgentModelAndBudgetArgs(t *testing.T) {
+	c := &Config{Agents: map[string]AgentPreset{
+		"claude": {Args: []string{"claude", "-p", "{prompt_text}"}, Models: map[string]string{"worker": "sonnet"},
+			ModelArgs: []string{"--model", "{model}"}, BudgetArgs: []string{"--max-budget-usd", "{budget_left}"}, Usage: "claude-json"},
+		"plain": {Args: []string{"tool"}, ModelArgs: []string{"--model", "{model}"}},
+	}}
+	t.Setenv("FACTORY_AGENT", "")
+	t.Setenv("FACTORY_MODEL", "")
+	a, err := c.ResolveAgent("claude")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ExpandAgentArgs(a.FullArgs(1.25), "f", "p", "text", "e", "{model}", a.Model, "{budget_left}", "1.2500")
+	want := []string{"claude", "-p", "text", "--model", "sonnet", "--max-budget-usd", "1.2500"}
+	if !reflect.DeepEqual(got, want) || a.Usage != "claude-json" {
+		t.Fatalf("args = %q, want %q", got, want)
+	}
+	if got := a.FullArgs(-1); len(got) != 5 {
+		t.Fatalf("予算がなければ --max-budget-usd を付けない: %q", got)
+	}
+	p, _ := c.ResolveAgent("plain")
+	if got := p.FullArgs(1); !reflect.DeepEqual(got, []string{"tool"}) {
+		t.Fatalf("モデルが空なら --model を付けない: %q", got)
+	}
+	t.Setenv("FACTORY_MODEL", "opus")
+	a, _ = c.ResolveAgent("claude")
+	if a.Model != "opus" {
+		t.Fatalf("FACTORY_MODEL で上書きできるはず: %s", a.Model)
+	}
+}

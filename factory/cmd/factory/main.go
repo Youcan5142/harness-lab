@@ -12,7 +12,8 @@ import (
 )
 
 const usage = `使い方:
-  factory run --ticket T-001 [--agent copilot]     1チケットを工場に流す（隔離→Red確認→AI→見張り→検証→記録）
+  factory run --ticket T-001 [--agent copilot] [--max-cost 1.5] [--max-tokens 800000]
+                                                 1チケットを工場に流す（隔離→Red確認→AI→見張り→検証→記録）。予算に届いたら止める
                                                  --agent は harness/factory.json の agents の名前（mock・copilot・claude）か、空白を含むシェルのコマンド
   factory import-ticket --json t.json [--force]  外から受け取ったチケット（JSON）を tickets/<ID>/ticket.md にする（- なら標準入力）
   factory gate --stage smoke|pr|nightly           決定論のチェックを段ごとに回す
@@ -117,7 +118,22 @@ func run(args []string) int {
 			fmt.Fprintln(os.Stderr, "--ticket T-001 のように指定してください")
 			return 1
 		}
-		code, err := (&factory.Runner{Root: root, Config: cfg}).Run(id, opt(rest, "--agent", ""))
+		budget := cfg.Budget
+		if v := opt(rest, "--max-cost", ""); v != "" {
+			budget.MaxCostUSD, err = strconv.ParseFloat(v, 64)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "--max-cost は数字（ドル）で指定してください:", v)
+				return 1
+			}
+		}
+		if v := opt(rest, "--max-tokens", ""); v != "" {
+			budget.MaxTokens, err = strconv.ParseInt(v, 10, 64)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "--max-tokens は整数で指定してください:", v)
+				return 1
+			}
+		}
+		code, err := (&factory.Runner{Root: root, Config: cfg}).RunWith(id, opt(rest, "--agent", ""), budget)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "エラー:", err)
 		}

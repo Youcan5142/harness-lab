@@ -1,6 +1,7 @@
 package factory
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -131,6 +132,15 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 		_, _ = Git(wt, "checkout", "--", ".")
 		_, _ = Git(wt, "clean", "-fdq", "-e", "node_modules")
 	}
+	// 予算のセンサー：予算をほぼゼロにして T-001 を台本AIで流し、1回目のあとで「予算」で止まるか見る
+	fired, says := budgetSensor(root, cfg, ev)
+	rows = append(rows, row{Sensor: "budget", What: "予算をほぼゼロにして流す", Fired: fired, Says: says})
+	mark := "鳴った  "
+	if !fired {
+		mark = "鳴らない"
+		silent++
+	}
+	fmt.Printf("  %s %-14s %-28s → %s\n", mark, "budget", "予算をほぼゼロにして流す", says)
 	_ = writeJSON(filepath.Join(ev, "sensors.json"), rows)
 	if silent > 0 {
 		fmt.Printf("✖ 鳴らないセンサーが %d 個あります。チェックが効いていません。\n", silent)
@@ -149,4 +159,35 @@ func (g *Gate) stepsByID() map[string]stepFunc {
 		"web-typecheck": g.webTypecheck, "web-format": g.webFormat,
 		"web-test-pr": func() *Step { return g.webTest("pr", true) },
 	}
+}
+
+func budgetSensor(root string, cfg *Config, ev string) (bool, string) {
+	c := *cfg
+	c.EvidenceRoot = filepath.Join(ev, "budget")
+	c.AgentCommand = "{factory} mock-agent"
+	devnull, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	if err != nil {
+		return false, err.Error()
+	}
+	stdout := os.Stdout
+	os.Stdout = devnull // 工場の途中経過はセンサーの表に要らない
+	code, runErr := (&Runner{Root: root, Config: &c}).RunWith("T-001", "mock", Budget{MaxCostUSD: 0.0001})
+	os.Stdout = stdout
+	_ = devnull.Close()
+	_, _ = Git(root, "worktree", "remove", "--force", filepath.Join(Abs(root, c.WorkRoot), "T-001"))
+	_, _ = Git(root, "branch", "-D", "ai/T-001")
+	if runErr != nil {
+		return false, runErr.Error()
+	}
+	runs, _ := filepath.Glob(filepath.Join(c.EvidenceRoot, "T-001", "*", "run.json"))
+	if len(runs) == 0 {
+		return false, "記録がない"
+	}
+	b, _ := os.ReadFile(runs[len(runs)-1])
+	var rec RunRecord
+	_ = json.Unmarshal(b, &rec)
+	if code == 2 && rec.StopReason == "budget" && len(rec.Attempts) == 1 {
+		return true, fmt.Sprintf("試行 1 回で予算により停止（%s）", rec.Usage.String())
+	}
+	return false, fmt.Sprintf("止まらなかった（終了コード %d、理由 %q、試行 %d 回）", code, rec.StopReason, len(rec.Attempts))
 }

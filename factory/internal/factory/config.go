@@ -38,7 +38,9 @@ type Config struct {
 	LargeChangeLines  int        `json:"largeChangeLines"`
 	AgentsMdMaxLines  int        `json:"agentsMdMaxLines"`
 	Gate              GateConfig `json:"gate"`
-	WebDir            string     `json:"webDir"`
+	// Budget は1チケットの予算。超えたら次の試行をせずに止める
+	Budget Budget `json:"budget"`
+	WebDir string `json:"webDir"`
 }
 
 // LoadConfig は root/harness/factory.json を読む。
@@ -78,7 +80,15 @@ func writeJSON(path string, v any) error {
 // AgentPreset は作業AIを起動する引数の並び。{factory}・{prompt}・{prompt_text}・{evidence} を置き換える。
 type AgentPreset struct {
 	Args []string `json:"args"`
-	Note string   `json:"note"`
+	// Models は役割（worker・reviewer・summary）ごとのモデル。空ならツールの既定
+	Models map[string]string `json:"models"`
+	// ModelArgs はモデルを渡す引数（{model} が置き換わる）。モデルが空なら付けない
+	ModelArgs []string `json:"modelArgs"`
+	// BudgetArgs は残りの予算を道具自身の上限として渡す引数（{budget_left}）。予算がなければ付けない
+	BudgetArgs []string `json:"budgetArgs"`
+	// Usage は使用量の読み方：claude-json / file / 空（不明）
+	Usage string `json:"usage"`
+	Note  string `json:"note"`
 }
 
 // GateConfig は検証の段の入れ替え口。skip で組み込みの手を外し、extra で自分の手を足す。

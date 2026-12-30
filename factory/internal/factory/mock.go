@@ -1,6 +1,7 @@
 package factory
 
 import (
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
@@ -30,6 +31,7 @@ func MockAgent() int {
 	}
 	fmt.Printf("mock-agent: プロンプト %d バイトを受け取りました\n", len(prompt))
 	fmt.Printf("mock-agent: 台本 %s を使います\n", filepath.Base(dir))
+	written := 0
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -44,6 +46,7 @@ func MockAgent() int {
 		if err := os.WriteFile(dest, b, 0o644); err != nil {
 			return err
 		}
+		written += len(b)
 		now := time.Now()
 		_ = os.Chtimes(dest, now, now) // 本物のエディタと同じく「今変更した」ことにする
 		fmt.Printf("mock-agent: 書き込み %s\n", filepath.ToSlash(rel))
@@ -53,5 +56,21 @@ func MockAgent() int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
+	writeMockUsage(len(prompt), written)
 	return 0
+}
+
+// writeMockUsage は使用量の擬似値を書く。本物のAIの数字ではない。予算で止まる流れを AI代ゼロで確かめるためのもの。
+// 入力は「指示＋リポジトリを読んだぶん（2万トークンと仮定）」、出力は書いたファイルの大きさから見積もり、
+// 単価は入力 $3・出力 $15（100万トークンあたり）と仮定する。
+func writeMockUsage(promptBytes, writtenBytes int) {
+	path := os.Getenv("FACTORY_USAGE_FILE")
+	if path == "" {
+		return
+	}
+	in := int64(promptBytes/3 + 20000)
+	out := int64(writtenBytes/3 + 500)
+	cost := float64(in)*3/1e6 + float64(out)*15/1e6
+	b, _ := json.Marshal(map[string]any{"inputTokens": in, "outputTokens": out, "costUSD": cost, "source": "mock"})
+	_ = os.WriteFile(path, b, 0o644)
 }

@@ -8,12 +8,12 @@
       "Edit(/AGENTS.md)",
       "Edit(/go.mod)",
       "Edit(/app/web/package.json)",
-      "Bash(git push:*)",
-      "Bash(git commit --no-verify:*)",
-      "Bash(npm install:*)",
-      "Bash(go get:*)",
-      "Bash(npm i:*)",
-      "Bash(go mod tidy:*)"
+      "Bash(git push *)",
+      "Bash(git commit --no-verify *)",
+      "Bash(npm install *)",
+      "Bash(go get *)",
+      "Bash(npm i *)",
+      "Bash(go mod tidy *)"
     ]
   },
   "hooks": {

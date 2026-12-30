@@ -42,6 +42,10 @@ type RunRecord struct {
 	Attempts   []Attempt `json:"attempts"`
 	Tags       []string  `json:"tags"`
 	Seconds    float64   `json:"seconds"`
+	Agent      string    `json:"agent,omitempty"`
+	// Usage は全試行の合計。UsageByAttempt は試行ごと（取れないAIは known=false）
+	Usage          Usage   `json:"usage"`
+	UsageByAttempt []Usage `json:"usageByAttempt,omitempty"`
 }
 
 // Runner は1チケットを「隔離 → 受け入れテスト固定 → Red確認 → AI作業 → 見張り → 検証 → 記録」と流す。
@@ -52,6 +56,11 @@ type Runner struct {
 
 // Run は終了コードを返す（0=合格、2=差し戻し、4=Redにならない）。
 func (r *Runner) Run(id, agentOverride string) (int, error) {
+	return r.RunWith(id, agentOverride, r.Config.Budget)
+}
+
+// RunWith は予算を指定して流す（--max-cost・センサーのテスト用）。
+func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	// 作業AIの名前の打ち間違いは、作業場所を作る前に止める
 	agent, err := r.Config.ResolveAgent(agentOverride)
 	if err != nil {
@@ -95,6 +104,7 @@ func (r *Runner) Run(id, agentOverride string) (int, error) {
 	}
 
 	fmt.Printf("  作業AI: %s\n", agent.Label)
+	rec.Agent = agent.Label
 	var feedback, lastDiff, lastFailure string
 	var lastGuard *GuardResult
 	var lastGate *GateResult
@@ -106,9 +116,14 @@ func (r *Runner) Run(id, agentOverride string) (int, error) {
 		prompt := filepath.Join(dir, "prompt.md")
 		_ = os.WriteFile(prompt, []byte(buildPrompt(t, feedback, n)), 0o644)
 
-		res := r.runAgent(agent, wt, prompt, t, n)
+		usageFile := filepath.Join(dir, "usage.json")
+		res := r.runAgent(agent, wt, prompt, t, n, budget.Left(rec.Usage), usageFile)
 		_ = os.WriteFile(filepath.Join(dir, "agent.log"), []byte(res.Output), 0o644)
 		fmt.Printf("  作業AI 終了コード %d（%.1fs）\n", res.Code, res.Duration.Seconds())
+		u := ReadUsage(agent.Usage, res.Output, usageFile)
+		rec.UsageByAttempt = append(rec.UsageByAttempt, u)
+		rec.Usage.Add(u)
+		fmt.Printf("  使用量: %s\n", u.String())
 
 		guard, err := CheckGuard(wt, base, r.Config, "ai", t.Risk)
 		if err != nil {
@@ -170,6 +185,14 @@ func (r *Runner) Run(id, agentOverride string) (int, error) {
 		}
 		_ = os.WriteFile(filepath.Join(dir, "feedback.md"), []byte(feedback), 0o644)
 
+		// 予算：使った量が1チケットの予算に届いたら、次の試行はしない（暴走して払い続けないため）
+		if over, why := budget.Over(rec.Usage); over {
+			rec.StopReason = "budget"
+			rec.Tags = append(rec.Tags, "breaker:budget")
+			fmt.Printf("  ■ 予算: %s。打ち切って人に返します。\n", why)
+			break
+		}
+
 		// 回路ブレーカー②：同じ失敗が2回続いた＝同じところで詰まっている
 		if failure == lastFailure {
 			rec.StopReason = "same-failure"
@@ -196,7 +219,7 @@ func (r *Runner) Run(id, agentOverride string) (int, error) {
 	}
 	rec.Result = "gave-up"
 	r.finish(rec, evidence, started)
-	why := map[string]string{"no-progress": "進捗がなくなった", "same-failure": "同じ失敗をくり返した"}[rec.StopReason]
+	why := map[string]string{"no-progress": "進捗がなくなった", "same-failure": "同じ失敗をくり返した", "budget": "予算に届いた"}[rec.StopReason]
 	if why == "" {
 		why = fmt.Sprintf("%d 回で通らなかった", r.Config.MaxAttempts)
 	}
@@ -304,9 +327,10 @@ func (r *Runner) agentEnv(t *Ticket, n int, prompt string) (env, stripped []stri
 	return env, stripped
 }
 
-func (r *Runner) runAgent(agent Agent, wt, prompt string, t *Ticket, n int) Result {
+func (r *Runner) runAgent(agent Agent, wt, prompt string, t *Ticket, n int, budgetLeft float64, usageFile string) Result {
 	self, _ := os.Executable()
 	env, stripped := r.agentEnv(t, n, prompt)
+	env = append(env, "FACTORY_USAGE_FILE="+usageFile, "FACTORY_ROLE=worker", "FACTORY_MODEL_SELECTED="+agent.Model)
 	if len(stripped) > 0 {
 		fmt.Printf("  秘密っぽい環境変数 %d 個を外して作業AIを起動（名前は agent-env.json）\n", len(stripped))
 		_ = writeJSON(filepath.Join(filepath.Dir(prompt), "agent-env.json"), map[string]any{"stripped": stripped})
@@ -317,7 +341,8 @@ func (r *Runner) runAgent(agent Agent, wt, prompt string, t *Ticket, n int) Resu
 		if err != nil {
 			return Result{Code: -1, Output: err.Error()}
 		}
-		args := ExpandAgentArgs(agent.Args, self, prompt, string(text), filepath.Dir(prompt))
+		args := ExpandAgentArgs(agent.FullArgs(budgetLeft), self, prompt, string(text), filepath.Dir(prompt),
+			"{model}", agent.Model, "{budget_left}", fmt.Sprintf("%.4f", budgetLeft))
 		return Run(wt, timeout, env, args[0], args[1:]...)
 	}
 	cmd := strings.ReplaceAll(agent.Command, "{factory}", `"`+self+`"`)

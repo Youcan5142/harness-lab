@@ -39,6 +39,11 @@
   },
   "fuzzSeconds": 10,
   "maxAttempts": 3,
+  "budget": {
+    "maxCostUSDPerTicket": 2.0,
+    "maxTokensPerTicket": 3000000,
+    "stopWhenUnknown": false
+  },
   "agentTimeoutMinutes": 20,
   "agentCommand": "{factory} mock-agent",
   "agents": {
@@ -47,7 +52,8 @@
         "{factory}",
         "mock-agent"
       ],
-      "note": "台本どおりのAI。AI代ゼロで流れを確かめる"
+      "note": "台本どおりのAI。AI代ゼロで流れを確かめる",
+      "usage": "file"
     },
     "copilot": {
       "args": [
@@ -57,7 +63,7 @@
         "--allow-tool=write",
         "--allow-tool=shell(go:*)",
         "--allow-tool=shell(npx:*)",
-        "--allow-tool=shell(git diff:*)",
+        "--allow-tool=shell(git diff)",
         "--allow-tool=shell(./factory.sh:*)",
         "--allow-tool=shell(./factory.ps1:*)",
         "--deny-tool=shell(git push)",
@@ -67,7 +73,17 @@
         "-s",
         "--share={evidence}/transcript.md"
       ],
-      "note": "GitHub Copilot CLI。使う前に copilot --help でフラグを確かめる"
+      "note": "GitHub Copilot CLI。models は空ならツールの既定。使用量は -p の出力に出ないので「不明」。使う前に copilot --help でフラグを確かめる",
+      "models": {
+        "worker": "",
+        "reviewer": "",
+        "summary": ""
+      },
+      "modelArgs": [
+        "--model",
+        "{model}"
+      ],
+      "usage": ""
     },
     "claude": {
       "args": [
@@ -77,14 +93,28 @@
         "--allowedTools",
         "Edit",
         "Write",
-        "Bash(go test:*)",
-        "Bash(npx vitest:*)",
-        "Bash(git diff:*)",
-        "Bash(./factory.sh gate:*)",
+        "Bash(go test *)",
+        "Bash(npx vitest *)",
+        "Bash(git diff *)",
+        "Bash(./factory.sh gate *)",
         "--output-format",
-        "text"
+        "json"
       ],
-      "note": "Claude Code。作業場所の .claude/settings.json のフックがそのまま効く。使う前に claude --help で確かめる"
+      "note": "Claude Code。--output-format json の total_cost_usd と usage を読む（見積もりで請求額とずれることがある）。残りの予算は --max-budget-usd で道具にも渡す",
+      "models": {
+        "worker": "sonnet",
+        "reviewer": "sonnet",
+        "summary": "haiku"
+      },
+      "modelArgs": [
+        "--model",
+        "{model}"
+      ],
+      "budgetArgs": [
+        "--max-budget-usd",
+        "{budget_left}"
+      ],
+      "usage": "claude-json"
     }
   },
   "agentEnvAllow": [
