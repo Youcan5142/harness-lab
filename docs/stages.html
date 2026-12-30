@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html" aria-current="page">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html">ほかの道具に読み替える</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html" aria-current="page">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
 
@@ -75,7 +75,6 @@
 <p>カバレッジは「その行が動いたか」しか分かりません。ミューテーションテストは実装をわざと少し壊して（<code>&lt;</code> を <code>&lt;=</code> にする等）、テストが気づくかを数えます。</p>
 <div class="table-wrap"><table>
 <tr><th>版</th><th>カバレッジ</th><th>ミューテーション</th><th>分かったこと</th></tr>
-<tr><td>C#版（Stryker.NET）</td><td>行 98.7%</td><td>87.5% → 99.0%</td><td>境界（ちょうど等しい・ちょうど端）を確かめていなかった。人がテストを足した</td></tr>
 <tr><td>Go版（gremlins）</td><td>命令 98.4%</td><td>95.3% → 97.7%</td><td>テストがエラーを <code>_</code> で捨てていて、「エラーなのにたまたま通る」テストがあった</td></tr>
 </table></div>
 <p>残った1件は、変えても動きが変わらない変異（等価ミュータント）でした。100%を目標にしないのはこのためです。</p>

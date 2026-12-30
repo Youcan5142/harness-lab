@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html" aria-current="page">ほかの道具に読み替える</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html" aria-current="page">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
 
@@ -22,8 +22,8 @@
 <tr><td>factory run（Go）</td><td>常駐のワーカー（言語は何でも）</td><td>チケット管理がクラウドで、ワーカーが社内ネットワークにあると Webhook が届かないことがある。その場合は数分おきに取りに行く</td></tr>
 <tr><td>agentCommand</td><td>Copilot CLI の <code>-p</code> 無人実行</td><td>無人実行してよいか、ライセンスと所属先のルールを先に確かめる</td></tr>
 <tr><td>git worktree</td><td>同じ</td><td>ネットワークと秘密は分けないので、権限を絞ったbot用アカウントで動かす</td></tr>
-<tr><td>gate（go test / Vitest）</td><td>dotnet build -warnaserror / dotnet test / dotnet format</td><td>C#版（ブランチ csharp-v1）がそのまま参考になる</td></tr>
-<tr><td>gremlins</td><td>Stryker.NET</td><td>C#版で 87.5% → 99.0% まで試した</td></tr>
+<tr><td>gate（go test / Vitest）</td><td>dotnet build -warnaserror / dotnet test / dotnet format</td><td>段の分け方はそのまま。警告をエラー扱いにし、テストは毎回まっさらにビルドする</td></tr>
+<tr><td>gremlins</td><td>Stryker.NET</td><td>夜間の段で回す。試作では、境界の値を確かめていないテストが見つかった</td></tr>
 <tr><td>Playwright（画面）</td><td>WinAppDriver や FlaUI などの UI 自動操作</td><td>デスクトップアプリの E2E は重いので、まず API・ロジック層を厚く</td></tr>
 <tr><td>guard と human-reviewed ラベル</td><td>Bitbucket のマージチェック＋必須レビュアー</td><td>テストとCI設定の変更は人が必ず見る</td></tr>
 <tr><td>GitHub Actions</td><td>Bitbucket Pipelines</td><td>段（smoke / pr / nightly）の分け方はそのまま使える</td></tr>

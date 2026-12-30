@@ -1,4 +1,4 @@
-// Package naming はカメラ名の付け方。
+// Package naming は機器名の付け方。
 package naming
 
 import (

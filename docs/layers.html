@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html" aria-current="page">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html">ほかの道具に読み替える</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html" aria-current="page">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
 <h1>7つの層</h1><p class="lead">各層の役割と、このサンプルでどう作ったか。層の分け方は仮の物差しで、決まった規格ではありません。</p><h2 id="intake" class="layer-head" style="--c: var(--l1)">① 入口：チケット（完了条件つき）</h2>
@@ -19,10 +19,13 @@
 <dt>決まり</dt><dd>完了条件は EARS 形式（「〜のとき、システムは〜する」）で1行＝1テスト。「やらないこと」も書く。振る舞いを変えて既存テストと食い違うなら、その既存テストも人が直しておく</dd>
 <dt>工場がやること</dt><dd>受け入れテストを作業場所に入れてコミットで固定し、<strong>作業前に落ちること（Red）</strong>を確かめる。最初から通るテストは何も確かめていないので止める（T-003）</dd>
 <dt>参考</dt><dd><a href="https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/">Willison「Red/green TDD」</a>、<a href="https://github.com/gotalab/cc-sdd">cc-sdd の EARS 形式</a></dd></dl>
-<h2 id="judge" class="layer-head" style="--c: var(--l2)">② 判断：原則・目標・AGENTS.md</h2>
+<h2 id="judge" class="layer-head" style="--c: var(--l2)">② 判断：原則・目標・AGENTS.md・スキル</h2>
 <p>AIが動く前に読む「方向づけ（ガイド）」。短く、目次として置きます。</p>
 <dl class="kv"><dt>このサンプル</dt><dd><code>AGENTS.md</code>（60行まで）、<code>CLAUDE.md</code>（AGENTS.md を読み込むだけ）、<code>harness/principles.md</code>（迷ったときの順番）、<code>harness/goals.md</code>（目標と測り方）</dd>
+<dt>スキル</dt><dd><code>.claude/skills/</code> に3つ。<code>design-principles</code>（迷ったときの判断ルールを、このリポジトリの場面に当てはめた表）、<code>project-goals</code>（成功の基準と、数字をどのコマンドから取るか）、<code>empirical-research</code>（新しいやり方を原則に照らし、小さく試して数字で確かめる手順）</dd>
+<dt>役割</dt><dd><code>.claude/agents/</code> に2つ。<code>worker</code>（作業役：チケット1枚を実装。触れる場所はアプリのコードだけ）と <code>reviewer</code>（レビュー役：差分・証拠・ズルの有無を見る。編集の道具を持たせない）。③実行と⑤関門で使う役割を、②で定義している形です</dd>
 <dt>決まり</dt><dd>中身はリンク先に置き、AGENTS.md は目次にする。<strong>AGENTS.md の長さとリンク切れは検証の段で機械的に数えている</strong></dd>
+<dt>注意</dt><dd><strong>スキルと役割の定義は「お願い」です。</strong> AIは読まないことも、読んでも守らないこともあります。守らせたいことは、テスト・見張り（guard）・フック・禁止パターンの側に置いています。たとえばレビュー役は道具から Edit を外していますが、Bash は持っているので、書き換えない約束は定義の文に頼っています。守られないと困るとわかったら、フックか guard に移します</dd>
 <dt>参考</dt><dd><a href="https://openai.com/index/harness-engineering/">OpenAI「Harness engineering」（約100行の目次）</a>、<a href="https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents">HumanLayer（60行未満・手書き）</a></dd></dl>
 <h2 id="exec" class="layer-head" style="--c: var(--l3)">③ 実行：作業AI（隔離された作業場所）</h2>
 <p>作業AIを動かす場所。流れは工場ツール（Go）で決め打ちにし、AIには実装だけさせます。</p>

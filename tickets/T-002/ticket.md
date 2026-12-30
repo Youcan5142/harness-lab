@@ -1,13 +1,13 @@
 ---
 id: T-002
-title: カメラ名の連番づけ
+title: 機器名の連番づけ
 risk: low
 lang: go
 acceptance_dir: app/api/internal/naming
 ---
 
 ## なぜ（背景）
-設置したカメラに「CAM-001」「CAM-002」…と名前を一括でつけたい。
+並べた機器に「DEV-001」「DEV-002」…と名前を一括でつけたい。
 
 ## やること
 - 新しいパッケージ `naming` に `Sequence(prefix string, start, count, digits int) ([]string, error)` を追加する

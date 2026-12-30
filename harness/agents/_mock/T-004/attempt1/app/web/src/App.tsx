@@ -27,7 +27,7 @@ export function App({ fetcher }: { fetcher?: Fetcher }) {
 
   return (
     <main>
-      <h1>カメラ設置プランナー</h1>
+      <h1>IPアドレスプランナー</h1>
       <form onSubmit={onSubmit}>
         <label>
           サブネット（CIDR）

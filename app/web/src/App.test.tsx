@@ -21,7 +21,7 @@ const bad: Fetcher = async () => new Response(JSON.stringify({ error: "読めま
 describe("App", () => {
   it("smoke: 見出しと入力欄が出る", () => {
     render(<App fetcher={ok} />);
-    expect(screen.getByRole("heading", { name: "カメラ設置プランナー" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "IPアドレスプランナー" })).toBeInTheDocument();
     expect(screen.getByLabelText("サブネット（CIDR）")).toHaveValue("192.168.10.0/24");
   });
 

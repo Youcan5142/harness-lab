@@ -1,0 +1,131 @@
+# 参考リンク
+
+このサンプルを作るときに読んだ記事・公式ドキュメント・リポジトリを、7つの層ごとにまとめた一覧です。スマホで読みやすい版は [docs/links.html](docs/links.html)（ダウンロードしてブラウザで開く）。
+
+> 2026年12月30日に確認。GitHub のリポジトリは API で存在と★数を確かめ、記事とドキュメントは1本ずつ開いた。移転していたものは新しい場所にしてある。確かめられなかったものには ⚠️ をつけた。★数は確認した日の値。
+
+## まず読む
+
+1. **[「ソフトウェアファクトリー」とは結局何か](https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news002.html)**（記事・一色政彦（@IT）、2026-11-25）— 日本語でファクトリーを一番まとまって解説。ボトルネックは検証に移った。OpenAI、Uber、freeeの事例
+2. **[Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html)**（記事・Birgitta Böckeler（Thoughtworks）、2026-04-02）— ガイド（事前）とセンサー（事後）、決定論的なチェックと推論型のチェックの4分類。同じ問題が2回起きたらハーネスを直すのが人の仕事
+3. **[openai/symphony](https://github.com/openai/symphony)**（リポジトリ・★28.8k・Apache-2.0）— チケット（Linear）を監視して、タスクごとに隔離した作業場所でエージェントを動かしPRを返す。SPEC.md＋Elixirの参考実装<br>真似したい点：チケット管理ツールを司令塔にする。SPEC.mdをAIに渡して自分の言語で作らせる前提<br>注意：「信頼できる環境での試験版」で製品としては保守しないと明記
+4. **[Copilot CLIをプログラムから動かす](https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically)**（記事・GitHub公式ドキュメント）— copilot -pで無人実行。--allow-tool='shell(git:*)'で許可を絞る、--shareで会話をMarkdownに保存。サンドボックスの外で--allow-allは非推奨
+
+## 全体像・考え方
+
+工場という考え方と、ハーネスの言葉
+
+- **[ハーネスエンジニアリング](https://openai.com/index/harness-engineering/)**（記事・AIエージェントのうちモデル以外の全部（指示書、ツール、権限、テスト、フック、レビュー）を設計して、エージェントが失敗しにくくすること）— 2026年2月11日の OpenAIの記事（Ryan Lopopolo）で一気に広まった。Addy Osmaniは言い出したのを Viv Trivedy としている（Osmaniの記事）。Martin Fowlerのサイトの記事は「略語として生まれた」とだけ書いている
+- **[ソフトウェアファクトリー](https://factory.strongdm.ai/)**（記事・仕様やチケットを入れると、エージェントが実装・テスト・検証まで回して、確かめ済みの変更が出てくる仕組み）— 2026年2月6日の StrongDMの記事（CTO Justin McCarthy）が話題の発端。Simon Willisonが翌日に紹介。2026年12月10日に Warp が設計図の書き方 Open Factory Spec を公開
+- **[Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html)**（記事・Birgitta Böckeler（Thoughtworks）、2026-04-02）— ガイド（事前）とセンサー（事後）、決定論的なチェックと推論型のチェックの4分類。同じ問題が2回起きたらハーネスを直すのが人の仕事
+- **[Agent Harness Engineering](https://addyosmani.com/blog/agent-harness-engineering/)**（記事・Addy Osmani、2026-04-19）— 「ラチェット」：ミスを1回見たら永久ルール（AGENTS.mdの1行かフック）にする。成功は静かに、失敗は詳しく
+- **[The Anatomy of an Agent Harness](https://www.langchain.com/blog/the-anatomy-of-an-agent-harness)**（記事・Vivek Trivedy（LangChain）、2026-03-10）— Agent = Model + Harness。ハーネスだけ変えてTerminal Benchで約30位→5位
+- **[Skill issue: harness engineering for coding agents](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents)**（記事・HumanLayer、2026-03-12）— 悪い出力はたいてい設定の問題。CLAUDE.mdは60行未満、使わないMCPは文脈を食うので外す
+- **[Simon Willisonの紹介と批判](https://simonwillison.net/2026/Feb/7/software-factory/)**（記事・Simon Willison、2026-02-07）— 人がレビューしない危うさと、1人月2万ドル級のトークン代を指摘
+- **[ハーネスエンジニアリングを理解する](https://blog.serverworks.co.jp/harness-engineering-overview)**（記事・針生泰有（Serverworks）、2026-04-03）— 日本語の入門に一番いい。ルールファイル・フィードバック（テスト、Lint）・文脈管理が中心
+- **[AIエージェントを“使える戦力”に変えるハーネスエンジニアリング](https://www.nttdata.com/jp/ja/trends/data-insight/2026/0625)**（記事・岡本隆史（NTT DATA）、2026-06-25）— 知識・実行・制約・検証・運用の5領域。失敗を記録してテスト・Lint・ドキュメント修正に変える
+- **[「ソフトウェアファクトリー」とは結局何か](https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news002.html)**（記事・一色政彦（@IT）、2026-11-25）— 日本語でファクトリーを一番まとまって解説。ボトルネックは検証に移った。OpenAI、Uber、freeeの事例
+- **[Agentic Codingとハーネスエンジニアリング](https://gihyo.jp/article/2026/10/agentic-coding-and-harness-engineering)**（記事・渡邉洋平（gihyo.jp）、2026-10-02）— ベンダーが作る内側のハーネスと、チームが作る外側のハーネスを分けて考える
+- **[AIエージェントに頼るだけでは失敗する](https://atmarkit.itmedia.co.jp/ait/spv/2609/28/news027.html)**（記事・@IT（ITR 甲元宏明氏インタビュー）、2026-09-29）— 日本企業のハーネスの取り組みは「ほぼ皆無」。企業目線ではガードレール・セキュリティ・人の確認まで含む
+- **[ハーネスエンジニアリングとは？](https://weel.co.jp/media/harness-engineering/)**（記事・WEEL編集部、2026-09-21更新）— ルール化→機械チェック化→観察と改善の3段。ルールの入れすぎと「完成扱い」が落とし穴
+- **[ハーネスエンジニアリング入門（Zenn）](https://zenn.dev/zenchaine/articles/harness-engineering-intro)**（記事・zenchaine、2026-04-12）— CLAUDE.mdのルールは「お願い」、フックは「強制」。テストが落ちたらコミットを止める例
+- **[ハーネス・エンジニアリング — AIを“使う”から“操る”へ（Zenn本・有料）](https://zenn.dev/kenimo49/books/harness-engineering-guide)**（記事）— 日本語の有料本。著者と日付はページで確認できなかった
+
+## ①入口・②判断
+
+チケットの書き方、AGENTS.md・スキル・原則
+
+- **[Advanced Context Engineering for Coding Agents](https://humanlayer.dev/blog/advanced-context-engineering)**（記事・Dex Horthy（HumanLayer）、2025-08-29）— 調査→計画→実装の3段。人が見るのは調査と計画が一番効く。進み具合はMarkdownに書き出して文脈をこまめに作り直す
+- **[Effective context engineering for AI agents](https://anthropic.com/engineering/effective-context-engineering-for-ai-agents)**（記事・Anthropic、2025-09-29）— 文脈が長いほど思い出す力が落ちる（context rot）。要約・メモ・サブエージェントで絞る
+- **[Kiro の仕様（Specs）の考え方](https://kiro.dev/docs/specs/concepts)**（記事・Kiro公式ドキュメント）— requirements・design・tasksの3ファイルと段ごとの関門。チケットの型の参考になる
+- **[A deep dive into pstack（Flavio Copes）](https://flaviocopes.com/pstack/)**（記事）— CursorのLauren Tanさんのスキル集 pstack の解説。過去のミスを集めて、できるだけ強い場所（型→Lint・テスト→文書）で再発を防ぐ
+- **[agentsmd/agents.md](https://github.com/agentsmd/agents.md)**（リポジトリ・★26.3k・MIT）— AGENTS.mdの共通フォーマット。Linux Foundation配下のAgentic AI Foundationが管理<br>真似したい点：入れる中身の型（概要、ビルド・テスト手順、コード規約、セキュリティ）。サブフォルダに置くと近い方が優先<br>注意：書き方の型だけで、良い中身は自分で考える
+- **[https://github.github.com/spec-kit/](https://github.github.com/spec-kit/)**（リポジトリ）— 仕様駆動開発（Specify→Plan→Tasks→Implement）のツール。Copilotを含む41エージェント対応<br>真似したい点：各段がMarkdownを出して次の段に渡す流れ<br>注意：段が多くて小さな修正には重い
+- **[gotalab/cc-sdd](https://github.com/gotalab/cc-sdd)**（リポジトリ・★3.8k・MIT）— 日本発のKiro風仕様駆動ハーネス。--lang jaあり<br>真似したい点：EARS形式（「WHEN〜 THE SYSTEM SHALL〜」）でテストできる受け入れ条件を書く<br>注意：Copilot対応はまだベータ
+- **[obra/superpowers](https://github.com/obra/superpowers)**（リポジトリ・★345.7k・MIT）— 開発の作法をスキル集にしたもの。TDD、計画、サブエージェント開発、完了前の検証など<br>真似したい点：「直したと言う前に動くか確かめる」スキル。Copilot CLIを含む16エージェント対応<br>注意：スキルが多いので全部入れると重い。必要な分だけ
+- **[anthropics/skills](https://github.com/anthropics/skills)**（リポジトリ・★213.6k・ライセンス要確認）— Anthropic公式のスキル例とテンプレ<br>真似したい点：descriptionに「いつ使うか」を書くルール<br>注意：READMEに「デモ・学習用」とある
+- **[agentskills/agentskills](https://github.com/agentskills/agentskills)**（リポジトリ・★28.5k・Apache-2.0）— スキルフォルダの共通仕様。名前と説明だけ先に読み、本文は必要なときに読む（段階的開示）<br>真似したい点：1回書いたスキルを複数のエージェントで使い回す<br>注意：形式だけで中身の書き方は扱わない
+- **[humanlayer/12-factor-agents](https://github.com/humanlayer/12-factor-agents)**（リポジトリ・★27.8k・ライセンス要確認）— 本番で使えるエージェントの12原則<br>真似したい点：「人への確認はツール呼び出しで行う」。Jiraの承認待ちにそのまま当てはまる<br>注意：コーディング専用ではなく、エージェント一般の話
+- **[humanlayer/humanlayer](https://github.com/humanlayer/humanlayer)**（リポジトリ・★13.1k・Apache-2.0）— Claude Code・Codexなどを自分のPCで動かして操る道具。調査→計画→実装のスキル付き<br>真似したい点：実物のCLAUDE.md・AGENTS.mdが読める<br>注意：製品の形がよく変わっているので最新のREADMEから
+- **[hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code)**（リポジトリ・★61.1k・ライセンス要確認）— スキル・フック・プラグインのまとめリスト<br>真似したい点：探す入口として便利<br>注意：質はまちまちなので1つずつ確かめる
+
+## ③実行
+
+作業AIの動かし方と隔離
+
+- **[Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)**（記事・Justin Young（Anthropic）、2025-11-26）— 最初のエージェントが準備スクリプト・進捗ログを作り、以降は1回1機能・きれいなコミットで進める
+- **[Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps)**（記事・Prithvi Rajasekaran（Anthropic）、2026-03-24）— 計画役・作る役・疑う評価役を分ける。自分で自分を採点すると甘くなる
+- **[How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)**（記事・Anthropic、2025-06-13）— リーダーが子エージェントに並列で振る。トークンは通常チャットの約15倍なので、価値の高い並列作業向き
+- **[Minions: Stripe’s one-shot, end-to-end coding agents](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents)**（記事・Alistair Gray（Stripe）、2026-02-09）— 本番とネットから切り離したdevboxが約10秒で立ち上がる。週に1,000件超のPRを人がレビューしてマージ。Lintは5秒未満、CIは1〜2周まで
+- **[Designing agentic loops](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/)**（記事・Simon Willison、2025-09-30）— 何でもやらせるモードはDockerなどの中で。認証情報はテスト用に絞り、予算の上限を決める
+- **[Ralph loop（Thoughtworks Technology Radar）](https://www.thoughtworks.com/en-sg/radar/techniques/ralph-loop)**（記事・Thoughtworks、2026-04-15）— 同じ指示を毎回まっさらな文脈で回し続ける手法。評価は「Assess」。トークン代が高く、収束する保証はない
+- **[Copilot CLIをプログラムから動かす](https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically)**（記事・GitHub公式ドキュメント）— copilot -pで無人実行。--allow-tool='shell(git:*)'で許可を絞る、--shareで会話をMarkdownに保存。サンドボックスの外で--allow-allは非推奨
+- **[Codexの非対話モード](https://learn.chatgpt.com/docs/non-interactive-mode)**（記事・OpenAI公式ドキュメント）— codex exec。CIでは「読み取り専用のジョブで差分を作り、書き込み権限のある別ジョブでPRを出す」分け方
+- **[openai/symphony](https://github.com/openai/symphony)**（リポジトリ・★28.8k・Apache-2.0）— チケット（Linear）を監視して、タスクごとに隔離した作業場所でエージェントを動かしPRを返す。SPEC.md＋Elixirの参考実装<br>真似したい点：チケット管理ツールを司令塔にする。SPEC.mdをAIに渡して自分の言語で作らせる前提<br>注意：「信頼できる環境での試験版」で製品としては保守しないと明記
+- **[strongdm/attractor](https://github.com/strongdm/attractor)**（リポジトリ・★1.4k・Apache-2.0）— ファクトリー向けの無人コーディングエージェントの仕様書だけ（コードなし）<br>真似したい点：エージェントのループを自然言語の仕様にしてAIに実装させる<br>注意：参考実装がないので、出来は作らせたAI次第
+- **[gastownhall/gastown](https://github.com/gastownhall/gastown)**（リポジトリ・★19.2k・MIT）— Steve Yeggeのマルチエージェント管理。管理役Mayor、作業役Polecat、監視役Witness、マージ待ち行列Refinery<br>真似したい点：作業役はmainに直接pushしない。止まった作業役を見つけて立て直す役がいる。管理AI＋作業AI構想に一番近い<br>注意：tmux前提でWindowsは最小限。「20〜30体まで」は本人たちの主張
+- **[smtg-ai/claude-squad](https://github.com/smtg-ai/claude-squad)**（リポジトリ・★9.0k・AGPL-3.0）— 複数のエージェントをtmux＋worktreeで並べて動かすターミナル画面<br>真似したい点：「1タスク＝1worktree＋1ブランチ」が一番シンプルな隔離<br>注意：AGPL-3.0なので自分たちのツールに組み込むのは要注意。worktreeはネットや秘密情報までは分けない
+- **[dagger/container-use](https://github.com/dagger/container-use)**（リポジトリ・★4.1k・Apache-2.0）— エージェントごとに新しいコンテナとブランチを渡す<br>真似したい点：失敗した試みは捨てるだけ。レビューはブランチをcheckout<br>注意：実験的、初期開発段階<br>⚠️ 要確認：アーカイブ済み（更新停止）
+- **[OpenHands/OpenHands](https://github.com/OpenHands/OpenHands)**（リポジトリ・★96.7k・MIT）— 複数のエージェントをローカル・クラウドで動かす管理画面。会話ごとにコンテナを分けられる<br>真似したい点：会話ごとにまっさらなコンテナ<br>注意：READMEが名前変更の途中っぽい。サンドボックスなしだとPC全体に触れる
+- **[SWE-agent/mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent)**（リポジトリ・★11.0k・MIT）— 100行のエージェント。bashだけで動く<br>真似したい点：エージェントのループが読んで分かる大きさ。学習に最適<br>注意：隔離や権限は自分で。旧版のSWE-agentはこちらに置き換え済み
+- **[snarktank/ralph](https://github.com/snarktank/ralph)**（リポジトリ・★22.5k・MIT）— Ralph loopの実装。prd.jsonの未完了ストーリーを1つずつ実装→確認→コミット<br>真似したい点：機械が読めるタスク一覧＋追記だけの学びメモ<br>注意：隔離はないのでサンドボックスで
+- **[frankbria/ralph-claude-code](https://github.com/frankbria/ralph-claude-code)**（リポジトリ・★9.8k・MIT）— Claude Code向けの堅めのRalph loop<br>真似したい点：「3周進まない」「同じエラー5回」で止めるブレーカーと回数制限。無人運転に一番必要な部分<br>注意：シェルスクリプト製
+- **[ghuntley/how-to-ralph-wiggum](https://github.com/ghuntley/how-to-ralph-wiggum)**（リポジトリ）— Ralph loopの手引き。仕様→計画→実装の3段<br>真似したい点：計画モードではコードを触らせない<br>注意：似た名前の別アカウントがあるのでghuntleyのものだけ<br>⚠️ 要確認：今日の確認ではリポジトリを見つけられなかった（名前が変わったか消えた可能性）
+- **[openai/codex](https://github.com/openai/codex)**（リポジトリ・★140.7k・Apache-2.0）— OpenAIのコーディングCLI<br>真似したい点：サンドボックスの初期値が読み取り専用<br>注意：MCPサーバーはサンドボックスの外でコマンドを動かせる
+- **[anomalyco/opencode](https://github.com/anomalyco/opencode)**（リポジトリ）— オープンソースのコーディングエージェント<br>真似したい点：書ける「build」と読むだけの「plan」を権限で分ける<br>注意：組織名が変わった（anomalyco）<br>⚠️ 要確認：確かめられず
+- **[anthropics/claude-agent-sdk-python](https://github.com/anthropics/claude-agent-sdk-python)**（リポジトリ・★8.9k・MIT）— Claude CodeをPythonから部品として使うSDK<br>真似したい点：ツール実行前に止めるフックを無人作業役の関所にする<br>注意：allowed_toolsは自動承認だけで禁止にはならない。禁止はdisallowed_tools
+- **[Aider-AI/aider](https://github.com/Aider-AI/aider)**（リポジトリ・★50.7k・Apache-2.0）— ターミナルのペアプログラミングAI<br>真似したい点：変更ごとに自動コミットで戻しやすい<br>注意：無人実行の話はREADMEにない
+- **[ruvnet/claude-flow](https://github.com/ruvnet/claude-flow)**（リポジトリ）— マルチエージェントの管理ツール<br>⚠️ 要確認：根拠のない数字が多く、採用はおすすめしない。今日の確認ではリポジトリを見つけられなかった
+- **[BloopAI/vibe-kanban](https://github.com/BloopAI/vibe-kanban)**（リポジトリ・★29.1k・Apache-2.0）— エージェントの作業をカンバンで管理する画面<br>⚠️ 要確認：「終了予定」と書かれていたので、アイデアだけ参考にする
+
+## ④検証・⑤関門
+
+テスト・見張り・AIレビュー・人の承認
+
+- **[Maintainability sensors for coding agents](https://martinfowler.com/articles/sensors-for-coding-agents.html)**（記事・Birgitta Böckeler、2026-05-27）— Lintのメッセージに直し方を書くとMarkdownの指示より守られた。ミューテーションテストでカバレッジが隠していた穴が見えた
+- **[Red/green TDD](https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/)**（記事・Simon Willison、2026-02頃更新）— 先にテストを書いて落ちるのを確かめてから実装。最初から通るテストは何も証明しない
+- **[Agentic manual testing](https://simonwillison.net/guides/agentic-engineering-patterns/agentic-manual-testing)**（記事・Simon Willison、2026-03頃更新）— テストが通っても動く証拠にはならない。curlやブラウザで実際に動かし、コマンドと本物の出力を記録させる
+- **[Augmented Coding: Beyond the Vibes](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)**（記事・Kent Beck、2025-06-25）— AIが脱線するサイン：同じことの繰り返し、頼んでない機能、テストを消したり無効にしたりするズル
+- **[AnthropicのAIコードレビューの進め方（InfoQ）](https://infoq.com/news/2026/11/claude-code-review)**（記事・InfoQ、2026-11-15）— リスク判定で人の承認数を決める（低0人・中1人・高2人、CI変更は必ず人）。レビューは最大3往復。過去の障害や差し戻しをAIレビューの採点用データにする
+- **[まだPRで疲弊してるの？（同じ話の日本語版）](https://atmarkit.itmedia.co.jp/ait/articles/2611/30/news027.html)**（記事・@IT、2026-11-30）— マージキューで最新のmainに対して再チェック、すり抜けは機能フラグと段階リリースで受ける
+- **[コードレビューのボトルネックを両面から解消する](https://zenn.dev/atamaplus/articles/resolve-review-bottleneck)**（記事・atama plus（Zenn）、2026-05-12）— AIが自動承認するのはXS/Sの小さいPRだけ、自動マージは切ってある。確信度の高い指摘だけ出す
+- **[Claude Code GitHub ActionsでAIレビュー](https://zenn.dev/dely_jp/articles/aa9f6cd5e05a0d)**（記事・クラシル（Zenn）、2025-08-27）— 最初の1週間で83PR、1PR約0.31ドル。must/should/imo/nitのラベルで日本語指摘にして使えるようになった
+- **[Claude Code を安定運用するために「ハーネス」を育てる](https://zenn.dev/mita_hiro/articles/fc2ae0a318c019)**（記事・三谷浩康（Zenn）、2026-05-18）— pre-commitで読み取り専用のAIに仕様と実装が合っているか判定させ、BLOCK/WARN/OKを返す
+- **[Claude Code：フックのガイド](https://code.claude.com/docs/en/hooks-guide)**（公式）— 保護したいファイルの編集を exit 2 で止める例。入力が読めなければ止める。このサンプルの hook-protect の元
+- **[GitHub Docs：Copilot coding agent](https://docs.github.com/copilot/concepts/coding-agent/about-copilot-coding-agent)**（公式）— Issue を任せると PR を作る Copilot の機能<br>⚠️ 要確認：今日開くと別の題名のページが出た（ページが移った可能性）
+- **[GitHub Docs：Copilot code review](https://docs.github.com/en/copilot/concepts/agents/code-review)**（公式）— Copilot のコードレビュー。既定では必須の承認に数えない
+- **[GitHub Docs：マージキュー](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-a-pull-request-with-a-merge-queue)**（公式）— 最新の main に対してもう一度チェックしてからマージする仕組み
+- **[Claude Code：Code Review](https://code.claude.com/docs/en/code-review)**（公式）— レビューの指示はベースブランチから読み、PR 側の変更からは読まない。レビュー自体は承認もブロックもしない
+- **[Atlassian：Rovo Code Reviewer](https://support.atlassian.com/rovo/docs/activate-code-reviews-in-your-repository/)**（公式）— Bitbucket の AI レビュー。有料プランと Rovo クレジットが要る
+- **[anthropics/claude-code-action](https://github.com/anthropics/claude-code-action)**（リポジトリ・★11.3k・MIT）— IssueやPRで@claudeと呼ぶとレビュー・修正・実装をするGitHub Action<br>真似したい点：進み具合をチェックボックスのコメントで出す。結果をJSONで次の段に渡せる<br>注意：Issue本文からの指示の乗っ取りに注意。呼べる人と権限を絞る
+- **[anthropics/claude-code-security-review](https://github.com/anthropics/claude-code-security-review)**（リポジトリ・★7.5k・MIT）— PRの差分だけをセキュリティ観点でレビュー<br>真似したい点：「出さない指摘」の一覧を決めてノイズを減らす<br>注意：README自身が指示の乗っ取りに強くないと明記。信頼できるPRだけに使う
+- **[openai/codex-action](https://github.com/openai/codex-action)**（リポジトリ・★1.4k・Apache-2.0）— Codex CLIをGitHub Actionsで動かす<br>真似したい点：サンドボックスの段階と、呼べるユーザー・botの許可リスト<br>注意：使い回しのself-hosted runnerだと設定が残る。Windowsは安全モードなし
+- **[The-PR-Agent/pr-agent](https://github.com/The-PR-Agent/pr-agent)**（リポジトリ）— オープンソースのPRレビュー役。/review /improve など<br>真似したい点：Bitbucket対応、モデルを選べる、1ツール1回の呼び出しで安い<br>注意：コミュニティ保守の旧プロジェクト扱いで運営が移行中<br>⚠️ 要確認：確かめられず
+- **[pre-commit/pre-commit](https://github.com/pre-commit/pre-commit)**（リポジトリ・★15.8k・MIT）— git commit前のチェックをまとめて回す仕組み<br>真似したい点：人とAIが同じチェックを通る<br>注意：手元では飛ばせるので、同じものをCIでも回す
+- **[stryker-mutator/stryker-net](https://github.com/stryker-mutator/stryker-net)**（リポジトリ・★2.2k・Apache-2.0・このサンプルで使用）— C#（.NET）のミューテーションテスト<br>真似したい点：AIが書いたテストの強さを数字で見る。カバレッジはごまかせるがこちらは難しい<br>注意：一時的にソースを書き換えるのでコミット済みのコードで。対応.NETのバージョンは自分で確認
+- **[stryker-mutator/stryker-js](https://github.com/stryker-mutator/stryker-js)**（リポジトリ・★3.6k・Apache-2.0）— 同じくJS/TS版（React側で使える）<br>真似したい点：同上<br>注意：同上
+- **[microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp)**（リポジトリ・★41.7k・Apache-2.0）— エージェントがブラウザを操作できるMCPサーバー<br>真似したい点：WebアプリのE2Eをエージェント自身にやらせる<br>注意：「セキュリティの境界ではない」と明記
+- **[promptfoo/promptfoo](https://github.com/promptfoo/promptfoo)**（リポジトリ・★29.0k・MIT）— プロンプトやエージェントの評価をCIで回す<br>真似したい点：スキルや指示を変える前に点数で比べる<br>注意：現在はOpenAI傘下（MITのまま）
+- **[SWE-bench/SWE-bench](https://github.com/SWE-bench/SWE-bench)**（リポジトリ・★6.4k・MIT）— 実際のIssueを直させて隠しテストで採点するベンチマーク<br>真似したい点：「Issueを入れてパッチを出し、隠したテストで判定」を自分たちの評価の型に<br>注意：約120GBのディスクが要る
+- **[harbor-framework/terminal-bench](https://github.com/harbor-framework/terminal-bench)**（リポジトリ・★1.4k・Apache-2.0）— ターミナル作業のベンチマーク<br>真似したい点：課題ごとに正解例を付けて課題自体が正しいか確かめる<br>注意：版で課題が変わるので点数を比べにくい
+
+## ⑥記録・⑦改善
+
+記録を残し、失敗からルールを育てる
+
+- **[Self-Improving Coding Agents](https://addyosmani.com/blog/self-improving-agents/)**（記事・Addy Osmani、2026-01-31）— 合否のはっきりした小さいタスクを毎回まっさらな文脈で回す。ミスはAGENTS.mdのルールにし、git・進捗ログ・タスクファイルを記憶にする
+- **[Closing the loop with self-improving cloud software factories](https://warp.dev/blog/agent-self-improving-software-factories)**（記事・Warp、2026-08-27）— 工場の設定をコード（factory.yaml）にして、正しさ・コスト・冗長さで採点。改善役のAIが設定の差分を提案し、人がマージ
+- **[ハーネスエンジニアリング入門（Qiita）](https://qiita.com/nogataka/items/d1b3fcf355c630cd7fc8)**（記事・@nogataka、2026-03-24）— 同じ違反が3回続いたら強制の段階を上げる（文書→自動の構造テスト）。「ミスをルールに」の具体的な基準
+- **[Agent Harness 落とし穴：現場の実践知まとめ](https://qiita.com/ohe009528/items/78c706f79148b37739ec)**（記事・Hippo（Qiita）、2026-12-20）— 自動生成の長い指示書は成功率を下げることがある。ルールは本当に失敗してから足す。まず1体から始め、複数体は調査と独立レビューだけに
+- **[gastownhall/beads](https://github.com/gastownhall/beads)**（リポジトリ）— エージェント用の課題管理。依存関係つきのグラフで「今着手できる仕事」を出す<br>真似したい点：bd readyで着手可能な仕事を出し、--claimで取り合いを防ぐ。複数の作業AIで役立つ<br>注意：Doltというデータベースが前提。Jiraの代わりではなく横に置く形。gastownhall側に移った様子<br>⚠️ 要確認：確かめられず
+- **[strongdm/cxdb](https://github.com/strongdm/cxdb)**（リポジトリ・★537・Apache-2.0）— エージェントの会話とツール出力を保存する場所。分岐と重複排除つき<br>真似したい点：実行履歴を巻き戻したり分岐させたりできる<br>注意：小さいプロジェクトでリリースなし
+- **[langfuse/langfuse](https://github.com/langfuse/langfuse)**（リポジトリ・★39.2k・ライセンス要確認）— LLMとエージェントの記録・評価を自前サーバーで持てる<br>真似したい点：自分たちのサーバーに置けば記録が外に出ない<br>注意：Copilotの記録をどうつなぐかは自分で確かめる
+- **[open-telemetry/semantic-conventions-genai](https://github.com/open-telemetry/semantic-conventions-genai)**（リポジトリ・★644・Apache-2.0）— 生成AIの記録の共通項目名（OpenTelemetry）<br>真似したい点：項目名をそろえておくとツールを乗り換えやすい<br>注意：まだ確定前の様子
+- **[https://awesome.ecosyste.ms/projects/github.com%2Fdisler%2Fclaude-code-hooks-multi-agent-observability](https://awesome.ecosyste.ms/projects/github.com%2Fdisler%2Fclaude-code-hooks-multi-agent-observability)**（リポジトリ）— Claude Codeのフックから出来事をSQLiteに貯めて画面に流す<br>真似したい点：フックで出来事を拾い、ログはリポジトリ外に置く。共有フォルダ案に近い<br>注意：GitHubのページは直接は見ていない。最終更新2026-02-08、Claude Code専用
+- **[warpdotdev/open-factory-spec](https://github.com/warpdotdev/open-factory-spec)**（リポジトリ・★2.0k・MIT）— 工場全体の設計図の書き方（factory.yaml）<br>真似したい点：役割・流れ・きっかけ・権限・評価を1か所に書く。⑦の採点と改善もここに入る<br>注意：書き方の仕様なので単体では動かない。2コミットのみで若い
+
+## このサンプルで使った道具
+
+- **[go-gremlins/gremlins](https://github.com/go-gremlins/gremlins)**（リポジトリ・★551・Apache-2.0・このサンプルで使用）— Go のミューテーションテスト。このサンプルの夜間の段で使用
+- **[vitest-dev/vitest](https://github.com/vitest-dev/vitest)**（リポジトリ・★17.7k・MIT・このサンプルで使用）— 画面（React）のテスト。このサンプルで使用
+- **[microsoft/playwright](https://github.com/microsoft/playwright)**（リポジトリ・★103.9k・Apache-2.0・このサンプルで使用）— ブラウザを操作する E2E テスト。このサンプルの夜間の段で使用

@@ -3,7 +3,7 @@
 AIエージェント向けの目次。中身は各リンク先にある。ここは短く保つ（60行まで。工場の検証で数えている）。
 
 ## このリポジトリ
-- カメラ設置プランナー：Goの API（`app/api`）と React の画面（`app/web`）
+- IPアドレスプランナー：Goの API（`app/api`）と React の画面（`app/web`）
 - 工場ツール（`factory/`）：チケットを AI に渡して、検証して、証拠を残す仕組み
 - 全体の説明は [docs/index.html](docs/index.html)
 
@@ -32,3 +32,8 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 ## 方針と目標
 - 判断に迷ったら [harness/principles.md](harness/principles.md)
 - 工場の目標と測り方は [harness/goals.md](harness/goals.md)
+
+## スキルと役割（Claude Code 用）
+- スキル：[判断ルール](.claude/skills/design-principles/SKILL.md)・[目標と測り方](.claude/skills/project-goals/SKILL.md)・[小さく試す手順](.claude/skills/empirical-research/SKILL.md)
+- 役割：[作業役](.claude/agents/worker.md)・[レビュー役](.claude/agents/reviewer.md)
+- これらはお願い。守らせたいことはテスト・guard・フックの側にある

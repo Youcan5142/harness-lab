@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html" aria-current="page">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html">ほかの道具に読み替える</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html" aria-current="page">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
 
@@ -26,7 +26,7 @@
 
 <h2>7つの層</h2>
 <p>工場を7つの層に分けて考えます。タップすると各層の説明に飛びます。</p>
-<ol class="flow"><li><a class="layer" href="layers.html#intake" style="--c: var(--l1)"><span class="no">①</span><span><span class="name">入口</span><span class="what">チケット（完了条件つき）</span><code class="files">tickets/</code></span></a></li><li><a class="layer" href="layers.html#judge" style="--c: var(--l2)"><span class="no">②</span><span><span class="name">判断</span><span class="what">原則・目標・AGENTS.md</span><code class="files">AGENTS.md / harness/principles.md</code></span></a></li><li><a class="layer" href="layers.html#exec" style="--c: var(--l3)"><span class="no">③</span><span><span class="name">実行</span><span class="what">作業AI（隔離された作業場所）</span><code class="files">factory run / git worktree</code></span></a></li><li><a class="layer" href="layers.html#verify" style="--c: var(--l4)"><span class="no">④</span><span><span class="name">検証</span><span class="what">テストの段・Lint・証拠</span><code class="files">factory gate</code></span></a></li><li><a class="layer" href="layers.html#gate" style="--c: var(--l5)"><span class="no">⑤</span><span><span class="name">関門</span><span class="what">見張り → AIレビュー → 人の承認</span><code class="files">factory guard / .github/</code></span></a></li><li><a class="layer" href="layers.html#record" style="--c: var(--l6)"><span class="no">⑥</span><span><span class="name">記録</span><span class="what">証拠フォルダ・履歴</span><code class="files">.factory/evidence/</code></span></a></li><li><a class="layer" href="layers.html#improve" style="--c: var(--l7)"><span class="no">⑦</span><span><span class="name">改善</span><span class="what">同じミスはルールにする</span><code class="files">factory lessons / sensors</code></span></a></li></ol>
+<ol class="flow"><li><a class="layer" href="layers.html#intake" style="--c: var(--l1)"><span class="no">①</span><span><span class="name">入口</span><span class="what">チケット（完了条件つき）</span><code class="files">tickets/</code></span></a></li><li><a class="layer" href="layers.html#judge" style="--c: var(--l2)"><span class="no">②</span><span><span class="name">判断</span><span class="what">原則・目標・AGENTS.md・スキル</span><code class="files">AGENTS.md / harness/principles.md / .claude/skills</code></span></a></li><li><a class="layer" href="layers.html#exec" style="--c: var(--l3)"><span class="no">③</span><span><span class="name">実行</span><span class="what">作業AI（隔離された作業場所）</span><code class="files">factory run / git worktree</code></span></a></li><li><a class="layer" href="layers.html#verify" style="--c: var(--l4)"><span class="no">④</span><span><span class="name">検証</span><span class="what">テストの段・Lint・証拠</span><code class="files">factory gate</code></span></a></li><li><a class="layer" href="layers.html#gate" style="--c: var(--l5)"><span class="no">⑤</span><span><span class="name">関門</span><span class="what">見張り → AIレビュー → 人の承認</span><code class="files">factory guard / .github/</code></span></a></li><li><a class="layer" href="layers.html#record" style="--c: var(--l6)"><span class="no">⑥</span><span><span class="name">記録</span><span class="what">証拠フォルダ・履歴</span><code class="files">.factory/evidence/</code></span></a></li><li><a class="layer" href="layers.html#improve" style="--c: var(--l7)"><span class="no">⑦</span><span><span class="name">改善</span><span class="what">同じミスはルールにする</span><code class="files">factory lessons / sensors</code></span></a></li></ol>
 <p class="loop">⑦で見つけた「くり返す失敗」は、②（指示）や④（チェック）に足して戻す</p>
 <div class="note">一番大事なのは <strong>④検証</strong> と <strong>⑦改善</strong>。④がないとAIの「できました」を信じるしかなく、⑦がないと同じミスをくり返します。</div>
 
@@ -67,6 +67,7 @@
   <a class="card" href="files.html"><strong>ファイル地図</strong><br>全ファイルと層の対応</a>
   <a class="card" href="knowhow.html"><strong>ノウハウと改善</strong><br>参考にした記事と、反映した点・見送った点</a>
   <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket・C# などへの対応表</a>
+  <a class="card" href="links.html"><strong>参考リンク</strong><br>記事・公式ドキュメント・リポジトリ約90本を層ごとに</a>
 </div>
 
 </main>
