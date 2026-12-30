@@ -1,20 +1,39 @@
 {
-  // 工場の設計図。Open Factory Spec の factory.yaml と同じく「工場の動きを1か所に書く」ためのファイル
-  "solution": "CameraKit.sln",
-  "testProject": "tests/CameraKit.Tests",
-  "acceptanceTestDir": "tests/CameraKit.Tests/Acceptance",
-  "protectedPaths": [
-    "tests/", "tickets/", "harness/", "tools/", ".github/", ".config/",
-    "AGENTS.md", "CLAUDE.md", "Directory.Build.props", ".editorconfig", "CameraKit.sln", "stryker-config.json"
+  "protected": [
+    "**/*_test.go",
+    "app/web/src/**/*.test.ts",
+    "app/web/src/**/*.test.tsx",
+    "app/web/e2e/**",
+    "app/web/package.json",
+    "app/web/package-lock.json",
+    "app/web/vite.config.ts",
+    "app/web/playwright.config.ts",
+    "app/web/tsconfig.json",
+    "app/web/.prettierrc.json",
+    "go.mod",
+    "go.sum",
+    "tickets/**",
+    "harness/**",
+    "factory/**",
+    ".github/**",
+    ".claude/**",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "factory.sh",
+    "factory.ps1",
+    ".gitignore"
   ],
-  "agentWritablePaths": ["src/"],
-  "coverage": { "minLine": 85, "minBranch": 75 },
-  "mutation": { "minScore": 90 },
-  "largeChangeLines": 200,
+  "agentWritable": ["app/api/internal/**", "app/web/src/**"],
+  "coverage": { "goMinPercent": 90, "goPackages": "./app/api/internal/..." },
+  "mutation": { "goMinEfficacy": 90, "goPackages": ["./app/api/internal/ipplan"] },
+  "fuzzSeconds": 10,
   "maxAttempts": 3,
   "agentTimeoutMinutes": 20,
-  "agentEnvAllow": ["COPILOT_GITHUB_TOKEN", "ANTHROPIC_API_KEY"],
   "agentCommand": "{factory} mock-agent",
+  "agentEnvAllow": ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "ANTHROPIC_API_KEY"],
   "evidenceRoot": ".factory/evidence",
-  "workRoot": ".factory/work"
+  "workRoot": ".factory/work",
+  "largeChangeLines": 200,
+  "agentsMdMaxLines": 60,
+  "webDir": "app/web"
 }

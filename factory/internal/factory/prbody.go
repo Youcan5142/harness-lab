@@ -1,0 +1,40 @@
+package factory
+
+import (
+	"fmt"
+	"strings"
+)
+
+// BuildPRBody はPRの説明文を証拠から作る。「AIが動きました」ではなく「何で確かめたか」を人に渡す（openai/symphony の proof of work）。
+func BuildPRBody(t *Ticket, rec *RunRecord, guard *GuardResult, gate *GateResult, evidence string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "## %s: %s\n\n### 完了条件\n", t.ID, t.Title)
+	for _, ac := range t.AcceptanceCriteria() {
+		fmt.Fprintf(&b, "- [x] %s\n", ac)
+	}
+	b.WriteString("\n### 証拠（工場が自動で確かめたこと）\n| チェック | 結果 | 内容 |\n|---|---|---|\n")
+	fmt.Fprintf(&b, "| Red確認 | OK | %s |\n", rec.Red)
+	fmt.Fprintf(&b, "| 見張り（guard） | OK | 保護ファイルの変更なし・テストを弱める変更なし（変更 %d 行） |\n", guard.ChangedLines)
+	if gate != nil {
+		for _, s := range gate.Steps {
+			state := "OK"
+			if s.Skipped {
+				state = "飛ばした"
+			}
+			fmt.Fprintf(&b, "| %s | %s | %s |\n", s.Title, state, s.Summary)
+		}
+	}
+	fmt.Fprintf(&b, "\n試行 %d 回で合格（実行ID `%s`、証拠フォルダ `%s`）。\n", len(rec.Attempts), rec.RunID, evidence)
+	fmt.Fprintf(&b, "\n### リスクと承認\n- リスク: **%s**（%s）\n- 必要な人の承認: **%d 人**\n", guard.Risk.Level,
+		strings.Join(guard.Risk.Reasons, "、"), guard.Risk.RequiredApprovals)
+	b.WriteString("\n### 変更したファイル\n")
+	for _, c := range guard.Changed {
+		fmt.Fprintf(&b, "- `%s`\n", c)
+	}
+	b.WriteString("\n### 人が見るところ（機械では確かめられないこと）\n" +
+		"- [ ] チケットの「やらないこと」に手を出していない\n" +
+		"- [ ] 名前・設計がこのリポジトリの流儀に合っている\n" +
+		"- [ ] 受け入れテストが本当に欲しい振る舞いを表している（テスト自体の妥当性）\n" +
+		"- [ ] 夜間の段（ファズ・ミューテーション・E2E）の結果を次の朝に確認する\n")
+	return b.String()
+}

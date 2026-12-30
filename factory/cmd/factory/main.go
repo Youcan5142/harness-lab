@@ -1,0 +1,149 @@
+// 工場ツールの入口。使い方は README.md と docs/walkthrough.html を参照。
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strconv"
+
+	"harness-sample/factory/internal/factory"
+)
+
+const usage = `使い方:
+  factory run --ticket T-001 [--agent "<cmd>"]     1チケットを工場に流す（隔離→Red確認→AI→見張り→検証→記録）
+  factory gate --stage smoke|pr|nightly           決定論のチェックを段ごとに回す
+  factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
+                                                  保護ファイル・テストの弱体化・リスクを調べる（CI用）
+  factory lessons [--threshold 3]                 記録から、くり返している失敗とルール化の候補を出す
+  factory install-hooks                           git のコミット前フック（smoke段）を有効にする
+  factory hook-protect / hook-stop                Claude Code のフック用（.claude/settings.json から呼ぶ）
+`
+
+func main() { os.Exit(run(os.Args[1:])) }
+
+func opt(args []string, name, def string) string {
+	for i, a := range args {
+		if a == name && i+1 < len(args) {
+			return args[i+1]
+		}
+	}
+	return def
+}
+
+func flag(args []string, name string) bool {
+	for _, a := range args {
+		if a == name {
+			return true
+		}
+	}
+	return false
+}
+
+func run(args []string) int {
+	if len(args) == 0 {
+		fmt.Print(usage)
+		return 0
+	}
+	if args[0] == "mock-agent" {
+		return factory.MockAgent()
+	}
+	root, err := factory.Git(".", "rev-parse", "--show-toplevel")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "git のリポジトリの中で実行してください")
+		return 1
+	}
+	cfg, err := factory.LoadConfig(root)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	rest := args[1:]
+	switch args[0] {
+	case "gate":
+		stage := opt(rest, "--stage", "pr")
+		ev := opt(rest, "--evidence", filepath.Join(factory.Abs(root, cfg.EvidenceRoot), "_gate"))
+		fmt.Printf("▶ gate %s\n", stage)
+		g := &factory.Gate{Root: root, Config: cfg, Evidence: ev}
+		res, err := g.Run(stage)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		if !res.OK {
+			fmt.Println(factory.Feedback(res.FirstFailure()))
+			fmt.Printf("✖ gate %s 不合格（全ログ: %s/gate-%s.log）\n", stage, ev, stage)
+			return 1
+		}
+		fmt.Printf("✔ gate %s 合格\n", stage)
+		return 0
+
+	case "guard":
+		author := opt(rest, "--author", "human")
+		res, err := factory.CheckGuard(root, opt(rest, "--base", "origin/main"), cfg, author, opt(rest, "--risk", "medium"))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		for _, f := range res.Findings {
+			fmt.Printf("  [%s] %s: %s\n", f.Kind, f.Path, f.Message)
+		}
+		fmt.Printf("  リスク %s（%v）→ 人の承認 %d 人\n", res.Risk.Level, res.Risk.Reasons, res.Risk.RequiredApprovals)
+		if path := opt(rest, "--json", ""); path != "" {
+			if b, err := jsonBytes(res); err == nil {
+				_ = os.WriteFile(path, b, 0o644)
+			}
+		}
+		switch {
+		case res.OK:
+			fmt.Println("✔ guard: 問題なし")
+			return 0
+		case author == "human" && res.OnlyNeedsHumanReview() && flag(rest, "--approved"):
+			fmt.Println("✔ guard: 保護ファイルの変更あり。人の承認ラベルがあるので通します")
+			return 0
+		default:
+			fmt.Printf("✖ guard: %d 件（人のPRなら、レビューして承認ラベルを付けると通ります）\n", len(res.Findings))
+			return 3
+		}
+
+	case "run":
+		id := opt(rest, "--ticket", "")
+		if id == "" {
+			fmt.Fprintln(os.Stderr, "--ticket T-001 のように指定してください")
+			return 1
+		}
+		code, err := (&factory.Runner{Root: root, Config: cfg}).Run(id, opt(rest, "--agent", ""))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "エラー:", err)
+		}
+		return code
+
+	case "lessons":
+		th, _ := strconv.Atoi(opt(rest, "--threshold", "3"))
+		if err := factory.Lessons(root, cfg, th); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		return 0
+
+	case "install-hooks":
+		if _, err := factory.Git(root, "config", "core.hooksPath", "harness/hooks"); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		fmt.Println("✔ git のフックを harness/hooks に向けました（コミット前に smoke 段が回ります）")
+		return 0
+
+	case "hook-protect":
+		in, _ := io.ReadAll(os.Stdin)
+		return factory.HookProtect(in, root, cfg)
+
+	case "hook-stop":
+		in, _ := io.ReadAll(os.Stdin)
+		g := &factory.Gate{Root: root, Config: cfg, Evidence: filepath.Join(factory.Abs(root, cfg.EvidenceRoot), "_hook"), Quiet: true}
+		return factory.HookStop(in, func() (*factory.GateResult, error) { return g.Run("smoke") })
+	}
+	fmt.Print(usage)
+	return 1
+}

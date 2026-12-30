@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
 # コミット前に smoke 段を回す。人もAIも同じチェックを通る（手元では --no-verify で飛ばせるので、CIでも同じものを回す）
 set -euo pipefail
-root="$(git rev-parse --show-toplevel)"
-"$root/factory.sh" gate --stage smoke
+"$(git rev-parse --show-toplevel)/factory.sh" gate --stage smoke

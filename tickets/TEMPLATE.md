@@ -1,8 +1,9 @@
 ---
-id: T-000            # チケット番号（Jiraならキー、GitHubならIssue番号）
+id: T-000              # チケット番号（Jiraならキー、GitHubならIssue番号）
 title: ここに一言で
-risk: medium          # low / medium / high（人の承認の数を決める。docs/layers.html#gate）
-area: src/CameraKit   # AIが触っていい場所。ここ以外を触ったら guard が止める
+risk: medium           # low / medium / high（人の承認の数が決まる）
+lang: go               # go / web（Red確認と受け入れテストの回し方が変わる）
+acceptance_dir: app/api/internal/ipplan   # 受け入れテストを置く場所（Goはパッケージのフォルダ）
 ---
 
 ## なぜ（背景）
@@ -21,8 +22,9 @@ EARS形式（「〜のとき、システムは〜する」）で、1行＝1テ�
 
 ## 受け入れテスト
 `acceptance/` に置いたテストが完了条件そのもの。
+- Go：関数名を `TestT000_` で始める。画面：describe の名前を `T-000` で始める
 - 工場は作業前にこのテストが **落ちる（Red）** ことを確かめる。最初から通るテストは何も証明しないため
-- 工場がワークツリーに入れて固定する。AIは書き換え禁止（guard が検出）
+- 工場が作業場所に入れてコミットで固定する。AIは書き換え禁止（見張りが検出）
 
 ## 参考
 - 関係するファイル、似た実装、注意点

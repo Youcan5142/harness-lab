@@ -1,0 +1,351 @@
+package factory
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const (
+	botName = "factory-bot"
+	botMail = "factory-bot@localhost"
+)
+
+// Attempt は1回の試行の記録。
+type Attempt struct {
+	N        int       `json:"attempt"`
+	OK       bool      `json:"ok"`
+	FailedAt string    `json:"failedAt,omitempty"`
+	Summary  string    `json:"summary,omitempty"`
+	Findings []Finding `json:"findings,omitempty"`
+}
+
+// RunRecord は1チケット分の記録（run.json と history.jsonl の1行）。
+type RunRecord struct {
+	Ticket     string    `json:"ticket"`
+	Title      string    `json:"title"`
+	RunID      string    `json:"runId"`
+	Result     string    `json:"result"` // passed / gave-up / not-red
+	StopReason string    `json:"stopReason,omitempty"`
+	Red        string    `json:"red"`
+	Branch     string    `json:"branch"`
+	BaseCommit string    `json:"baseCommit"`
+	Head       string    `json:"head,omitempty"`
+	Risk       *Risk     `json:"risk,omitempty"`
+	Attempts   []Attempt `json:"attempts"`
+	Tags       []string  `json:"tags"`
+	Seconds    float64   `json:"seconds"`
+}
+
+// Runner は1チケットを「隔離 → 受け入れテスト固定 → Red確認 → AI作業 → 見張り → 検証 → 記録」と流す。
+type Runner struct {
+	Root   string
+	Config *Config
+}
+
+// Run は終了コードを返す（0=合格、2=差し戻し、4=Redにならない）。
+func (r *Runner) Run(id, agentOverride string) (int, error) {
+	started := time.Now()
+	t, err := LoadTicket(r.Root, id)
+	if err != nil {
+		return 1, err
+	}
+	runID := time.Now().Format("20060102-150405")
+	evidence := filepath.Join(Abs(r.Root, r.Config.EvidenceRoot), id, runID)
+	if err := os.MkdirAll(evidence, 0o755); err != nil {
+		return 1, err
+	}
+	rel := relPath(r.Root, evidence)
+	fmt.Printf("▶ %s「%s」 証拠フォルダ: %s\n", id, t.Title, rel)
+
+	// ③実行：チケットごとに git worktree で作業場所とブランチを分ける
+	branch := "ai/" + id
+	wt := filepath.Join(Abs(r.Root, r.Config.WorkRoot), id)
+	if err := r.prepareWorktree(wt, branch); err != nil {
+		return 1, err
+	}
+	// ①入口：チケットに付いた受け入れテストを工場が入れて、コミットで固定する
+	base, err := r.pinAcceptance(t, wt)
+	if err != nil {
+		return 1, err
+	}
+	rec := &RunRecord{Ticket: id, Title: t.Title, RunID: runID, Branch: branch, BaseCommit: base, Tags: []string{}}
+
+	// Red確認：作業前に受け入れテストが落ちることを確かめる。最初から通るテストは何も証明しない
+	red, msg := r.confirmRed(t, wt)
+	rec.Red = msg
+	fmt.Printf("  Red確認: %s\n", msg)
+	if !red {
+		rec.Result = "not-red"
+		r.finish(rec, evidence, started)
+		fmt.Println("✖ 受け入れテストが作業前から通っています。チケットかテストを人が見直してください。")
+		return 4, nil
+	}
+
+	agent := r.Config.AgentCommand
+	if agentOverride != "" {
+		agent = agentOverride
+	}
+	var feedback, lastDiff, lastFailure string
+	var lastGuard *GuardResult
+	var lastGate *GateResult
+	success := false
+	for n := 1; n <= r.Config.MaxAttempts; n++ {
+		fmt.Printf("── 試行 %d/%d\n", n, r.Config.MaxAttempts)
+		dir := filepath.Join(evidence, fmt.Sprintf("attempt-%d", n))
+		_ = os.MkdirAll(dir, 0o755)
+		prompt := filepath.Join(dir, "prompt.md")
+		_ = os.WriteFile(prompt, []byte(buildPrompt(t, feedback, n)), 0o644)
+
+		res := r.runAgent(agent, wt, prompt, t, n)
+		_ = os.WriteFile(filepath.Join(dir, "agent.log"), []byte(res.Output), 0o644)
+		fmt.Printf("  作業AI 終了コード %d（%.1fs）\n", res.Code, res.Duration.Seconds())
+
+		guard, err := CheckGuard(wt, base, r.Config, "ai", t.Risk)
+		if err != nil {
+			return 1, err
+		}
+		lastGuard = guard
+		_ = writeJSON(filepath.Join(dir, "guard.json"), guard)
+
+		// 回路ブレーカー①：前回と差分がまったく同じ＝進んでいない。回しても同じ結果なので止める
+		diff, _ := Git(wt, "diff", "--cached", base)
+		sum := sha256.Sum256([]byte(diff))
+		diffHash := hex.EncodeToString(sum[:])
+		if diffHash == lastDiff {
+			rec.StopReason = "no-progress"
+			rec.Tags = append(rec.Tags, "breaker:no-progress")
+			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "circuit-breaker", Summary: "前回と同じ差分（進捗なし）"})
+			fmt.Println("  ■ 回路ブレーカー: 前回から何も変わっていません。打ち切って人に返します。")
+			break
+		}
+		lastDiff = diffHash
+
+		var failure string
+		if !guard.OK {
+			fmt.Printf("  NG  見張り（guard）: 違反 %d 件\n", len(guard.Findings))
+			var lines []string
+			kinds := map[string]bool{}
+			for _, f := range guard.Findings {
+				lines = append(lines, fmt.Sprintf("- %s: %s", f.Path, f.Message))
+				kinds[f.Kind] = true
+				failure += f.Kind + f.Path + "|"
+			}
+			for k := range kinds {
+				rec.Tags = append(rec.Tags, "guard:"+k)
+			}
+			feedback = "見張り（guard）で止まりました:\n" + strings.Join(lines, "\n")
+			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "guard", Findings: guard.Findings})
+		} else {
+			gate := &Gate{Root: wt, Config: r.Config, Evidence: dir}
+			gr, err := gate.Run("pr")
+			if err != nil {
+				return 1, err
+			}
+			lastGate = gr
+			if gr.OK {
+				if _, err := Git(wt, "-c", "user.name="+botName, "-c", "user.email="+botMail, "commit", "-q", "-m",
+					fmt.Sprintf("%s: %s\n\nFactory-Run: %s\nFactory-Attempt: %d", id, t.Title, runID, n)); err != nil {
+					return 1, err
+				}
+				rec.Attempts = append(rec.Attempts, Attempt{N: n, OK: true})
+				success = true
+				break
+			}
+			f := gr.FirstFailure()
+			feedback = Feedback(f)
+			failure = Signature(f)
+			rec.Tags = append(rec.Tags, tagsOf(f)...)
+			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: f.ID, Summary: f.Summary})
+		}
+		_ = os.WriteFile(filepath.Join(dir, "feedback.md"), []byte(feedback), 0o644)
+
+		// 回路ブレーカー②：同じ失敗が2回続いた＝同じところで詰まっている
+		if failure == lastFailure {
+			rec.StopReason = "same-failure"
+			rec.Tags = append(rec.Tags, "breaker:same-failure")
+			fmt.Println("  ■ 回路ブレーカー: 同じ失敗が2回続きました。打ち切って人に返します。")
+			break
+		}
+		lastFailure = failure
+	}
+	rec.Head, _ = Git(wt, "rev-parse", "HEAD")
+	if lastGuard != nil {
+		rec.Risk = &lastGuard.Risk
+	}
+	if success {
+		rec.Result = "passed"
+		body := BuildPRBody(t, rec, lastGuard, lastGate, rel)
+		_ = os.WriteFile(filepath.Join(evidence, "pr-body.md"), []byte(body), 0o644)
+		r.finish(rec, evidence, started)
+		fmt.Printf("✔ %s 完了。ブランチ %s にコミットしました。\n", id, branch)
+		fmt.Printf("  PRの説明文（証拠つき）: %s/pr-body.md\n", rel)
+		fmt.Printf("  リスク %s：人の承認 %d 人が必要\n", lastGuard.Risk.Level, lastGuard.Risk.RequiredApprovals)
+		fmt.Printf("  次は人の番：差分を見て、よければ push して PR を作る（git push -u origin %s）\n", branch)
+		return 0, nil
+	}
+	rec.Result = "gave-up"
+	r.finish(rec, evidence, started)
+	why := map[string]string{"no-progress": "進捗がなくなった", "same-failure": "同じ失敗をくり返した"}[rec.StopReason]
+	if why == "" {
+		why = fmt.Sprintf("%d 回で通らなかった", r.Config.MaxAttempts)
+	}
+	fmt.Printf("✖ %s は%sので、人に差し戻します。証拠: %s\n", id, why, rel)
+	return 2, nil
+}
+
+// finish は run.json と history.jsonl（⑥記録）に書く。evidenceRoot を共有フォルダに向ければ、記録はリポジトリの外に残る。
+func (r *Runner) finish(rec *RunRecord, evidence string, started time.Time) {
+	rec.Seconds = time.Since(started).Round(100 * time.Millisecond).Seconds()
+	_ = writeJSON(filepath.Join(evidence, "run.json"), rec)
+	b, _ := json.Marshal(rec)
+	f, err := os.OpenFile(filepath.Join(Abs(r.Root, r.Config.EvidenceRoot), "history.jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err == nil {
+		_, _ = f.Write(append(b, '\n'))
+		_ = f.Close()
+	}
+}
+
+func (r *Runner) prepareWorktree(wt, branch string) error {
+	if _, err := os.Stat(wt); err == nil {
+		_, _ = Git(r.Root, "worktree", "remove", "--force", wt)
+	}
+	_, _ = Git(r.Root, "branch", "-D", branch)
+	if _, err := Git(r.Root, "worktree", "add", "-q", "-b", branch, wt, "HEAD"); err != nil {
+		return err
+	}
+	// 画面の依存（node_modules）は大きいので、元のリポジトリのものを共有する（なければ検証の段で npm ci する）
+	src := filepath.Join(r.Root, r.Config.WebDir, "node_modules")
+	if _, err := os.Stat(src); err == nil {
+		_ = os.Symlink(src, filepath.Join(wt, r.Config.WebDir, "node_modules"))
+	}
+	return nil
+}
+
+func (r *Runner) pinAcceptance(t *Ticket, wt string) (string, error) {
+	src := filepath.Join(t.Dir, "acceptance")
+	entries, err := os.ReadDir(src)
+	if err != nil {
+		return "", fmt.Errorf("%s に受け入れテストがありません: %w", t.ID, err)
+	}
+	dest := filepath.Join(wt, t.AcceptanceDir)
+	_ = os.MkdirAll(dest, 0o755)
+	for _, e := range entries {
+		b, err := os.ReadFile(filepath.Join(src, e.Name()))
+		if err != nil {
+			return "", err
+		}
+		if err := os.WriteFile(filepath.Join(dest, e.Name()), b, 0o644); err != nil {
+			return "", err
+		}
+	}
+	if _, err := Git(wt, "add", "-A"); err != nil {
+		return "", err
+	}
+	if _, err := Git(wt, "-c", "user.name="+botName, "-c", "user.email="+botMail, "commit", "-q", "-m",
+		t.ID+": 受け入れテストを固定（工場が追加）"); err != nil {
+		return "", err
+	}
+	return Git(wt, "rev-parse", "HEAD")
+}
+
+func (r *Runner) confirmRed(t *Ticket, wt string) (bool, string) {
+	var res Result
+	if t.Lang == "web" {
+		res = Run(filepath.Join(wt, r.Config.WebDir), 5*time.Minute, nil, "npx", "vitest", "run", "-t", t.TestPrefix())
+		if strings.Contains(res.Output, "No test files found") || strings.Contains(res.Output, "no tests") {
+			return false, "受け入れテストが見つからない"
+		}
+	} else {
+		res = Run(wt, 5*time.Minute, nil, "go", "test", "-count=1", "-run", "^"+t.TestPrefix(), "./"+t.AcceptanceDir)
+		if strings.Contains(res.Output, "no tests to run") {
+			return false, "受け入れテストが見つからない（関数名は " + t.TestPrefix() + " で始める）"
+		}
+	}
+	switch {
+	case res.OK():
+		return false, "受け入れテストが作業前から全部通る＝何も確かめていない"
+	case strings.Contains(res.Output, "undefined") || strings.Contains(res.Output, "is not a function") ||
+		strings.Contains(res.Output, "Failed to resolve import") || strings.Contains(res.Output, "build failed"):
+		return true, "受け入れテストがまだ動かない（APIがない）＝Red"
+	default:
+		return true, "受け入れテストが落ちる＝Red"
+	}
+}
+
+var secretName = regexp.MustCompile(`(?i)TOKEN|SECRET|PASSW|API_?KEY|CREDENTIAL|PRIVATE|SESSION|COOKIE`)
+
+// agentEnv は作業AIに渡す環境変数。秘密っぽいものは外す（許可リストにあるものだけ通す）。openai/symphony の SPEC と同じ考え方。
+func (r *Runner) agentEnv(t *Ticket, n int, prompt string) (env, stripped []string) {
+	allow := map[string]bool{}
+	for _, a := range r.Config.AgentEnvAllow {
+		allow[a] = true
+	}
+	for _, kv := range os.Environ() {
+		k, _, _ := strings.Cut(kv, "=")
+		if secretName.MatchString(k) && !allow[k] {
+			stripped = append(stripped, k)
+			continue
+		}
+		env = append(env, kv)
+	}
+	env = append(env, "FACTORY_REPO_ROOT="+r.Root, "FACTORY_TICKET="+t.ID, "FACTORY_ATTEMPT="+strconv.Itoa(n), "FACTORY_PROMPT_FILE="+prompt)
+	return env, stripped
+}
+
+func (r *Runner) runAgent(template, wt, prompt string, t *Ticket, n int) Result {
+	self, _ := os.Executable()
+	cmd := strings.ReplaceAll(template, "{factory}", `"`+self+`"`)
+	cmd = strings.ReplaceAll(cmd, "{prompt}", `"`+prompt+`"`)
+	env, stripped := r.agentEnv(t, n, prompt)
+	if len(stripped) > 0 {
+		fmt.Printf("  秘密っぽい環境変数 %d 個を外して作業AIを起動（名前は agent-env.json）\n", len(stripped))
+		_ = writeJSON(filepath.Join(filepath.Dir(prompt), "agent-env.json"), map[string]any{"stripped": stripped})
+	}
+	return Shell(wt, time.Duration(r.Config.AgentTimeoutMinute)*time.Minute, env, cmd)
+}
+
+func buildPrompt(t *Ticket, feedback string, n int) string {
+	var b strings.Builder
+	b.WriteString("# 作業指示（工場が自動で作成）\n\n")
+	b.WriteString("まず AGENTS.md を読んでください。以下のチケットを実装します。\n")
+	b.WriteString("受け入れテストは固定済みです。テスト・ハーネスの設定・依存関係は変更せず、実装で通してください。\n")
+	b.WriteString("終わったら `./factory.sh gate --stage smoke` で自分で確かめてから終了してください。\n\n")
+	b.WriteString(t.Text)
+	if feedback != "" {
+		fmt.Fprintf(&b, "\n\n## 前回（試行 %d）の結果\n%s\n", n-1, feedback)
+	}
+	return b.String()
+}
+
+var (
+	ruleTag = regexp.MustCompile(`\[([a-z0-9-]+)\] `)
+	testTag = regexp.MustCompile(`^FAILED ([^:]+):`)
+)
+
+func tagsOf(s *Step) []string {
+	tags := []string{"gate:" + s.ID}
+	for _, d := range s.Details {
+		if m := ruleTag.FindStringSubmatch(d); m != nil {
+			tags = append(tags, "rule:"+m[1])
+		}
+		if m := testTag.FindStringSubmatch(d); m != nil {
+			tags = append(tags, "test:"+m[1])
+		}
+	}
+	return tags
+}
+
+func relPath(root, p string) string {
+	if r, err := filepath.Rel(root, p); err == nil && !strings.HasPrefix(r, "..") {
+		return filepath.ToSlash(r)
+	}
+	return p
+}

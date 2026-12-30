@@ -1,6 +1,6 @@
 # 工場ツールの呼び出し口（Windows PowerShell / pwsh）
 $ErrorActionPreference = "Stop"
-$here = $PSScriptRoot
-dotnet build "$here/tools/Factory" -nologo -v q -o "$here/.factory/bin" | Out-Null
-dotnet "$here/.factory/bin/Factory.dll" @args
+Push-Location $PSScriptRoot
+try { go build -o .factory/bin/factory.exe ./factory/cmd/factory } finally { Pop-Location }
+& "$PSScriptRoot/.factory/bin/factory.exe" @args
 exit $LASTEXITCODE

@@ -1,6 +1,3 @@
-bin/
-obj/
 .factory/
-TestResults/
-StrykerOutput/
-*.swp
+*.out
+.DS_Store
