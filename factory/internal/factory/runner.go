@@ -214,6 +214,7 @@ func (r *Runner) finish(rec *RunRecord, evidence string, started time.Time) {
 }
 
 func (r *Runner) prepareWorktree(wt, branch string) error {
+	_, _ = Git(r.Root, "worktree", "prune") // 消えた作業場所の記録を掃除（残っているとブランチを消せない）
 	if _, err := os.Stat(wt); err == nil {
 		_, _ = Git(r.Root, "worktree", "remove", "--force", wt)
 	}

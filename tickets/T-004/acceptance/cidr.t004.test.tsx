@@ -12,7 +12,9 @@ describe("T-004 CIDRの書き間違いをその場で知らせる", () => {
   });
 
   it("AC2: / がなければ付け方を教える", () => {
-    expect(validateCidr("192.168.0.0")).toBe("/24 のようにプレフィックス長を付けてください");
+    expect(validateCidr("192.168.0.0")).toBe(
+      "/24 のようにプレフィックス長を付けてください",
+    );
   });
 
   it("AC3: プレフィックス長の範囲", () => {
@@ -39,7 +41,9 @@ describe("T-004 CIDRの書き間違いをその場で知らせる", () => {
     await userEvent.clear(input);
     await userEvent.type(input, "192.168.0.0");
     await userEvent.click(screen.getByRole("button", { name: "調べる" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("/24 のようにプレフィックス長を付けてください");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "/24 のようにプレフィックス長を付けてください",
+    );
     expect(called).toBe(false);
   });
 });
