@@ -19,7 +19,7 @@ internal sealed record StepResult(string Id, string Title, bool Ok, double Secon
         {
             "build" or "format" => Gate.Grep(Log, @"\berror\b", 20),
             "banned" or "docs" => Gate.Grep(Log, ".", 20),
-            _ when Id.StartsWith("test", StringComparison.Ordinal) => Gate.Grep(Log, @"\[FAIL\]|Assert\.|Expected|Actual|Exception|Stack Trace|カバレッジ", 40),
+            _ when Id.StartsWith("test", StringComparison.Ordinal) => Gate.Grep(Log, @"^FAILED |カバレッジ", 40),
             _ => Gate.Grep(Log, @"\berror\b|fail", 20),
         };
         return $"{Title} で落ちました: {Summary}\n直し方: {Gate.FixHint(Id)}\n```\n{keep}\n```";
@@ -144,6 +144,12 @@ internal sealed class Gate(string root, FactoryConfig config, string evidenceDir
         }
 
         var r = Proc.Run("dotnet", args, root);
+        var failures = ReadFailures(results);
+        if (failures.Length > 0)
+        {
+            r = r with { Output = r.Output + "\n" + failures };
+        }
+
         var summary = Regex.Match(r.Output, @"(Passed|Failed)!\s+-\s+Failed:\s+(\d+), Passed:\s+(\d+)");
         var text = summary.Success ? $"成功 {summary.Groups[3].Value} / 失敗 {summary.Groups[2].Value}" : "結果を読めません";
         if (!r.Ok || !coverage)
@@ -157,6 +163,29 @@ internal sealed class Gate(string root, FactoryConfig config, string evidenceDir
             : string.Create(CultureInfo.InvariantCulture, $"行 {cov.Value.Line:0.0}%（基準 {config.Coverage.MinLine}%）・分岐 {cov.Value.Branch:0.0}%（基準 {config.Coverage.MinBranch}%）");
         return new StepResult($"test-{label}", $"テスト＋カバレッジ（{label}）", covOk, r.Duration.TotalSeconds, $"{text}、{covText}",
             r.Output + $"\nカバレッジ: {covText}");
+    }
+
+    /// <summary>TRX（テスト結果のXML）から、落ちたテストの名前と理由を抜き出す。コンソール出力より確実。</summary>
+    private static string ReadFailures(string resultsDir)
+    {
+        var trx = Directory.Exists(resultsDir)
+            ? Directory.EnumerateFiles(resultsDir, "*.trx", SearchOption.AllDirectories).FirstOrDefault()
+            : null;
+        if (trx is null)
+        {
+            return "";
+        }
+
+        XNamespace ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";
+        var lines = XDocument.Load(trx).Descendants(ns + "UnitTestResult")
+            .Where(e => (string?)e.Attribute("outcome") == "Failed")
+            .Select(e =>
+            {
+                var msg = (string?)e.Descendants(ns + "Message").FirstOrDefault() ?? "";
+                var firstLines = string.Join(" / ", msg.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Take(4));
+                return $"FAILED {(string?)e.Attribute("testName")}: {firstLines}";
+            });
+        return string.Join('\n', lines);
     }
 
     private static (double Line, double Branch)? ReadCoverage(string resultsDir)
