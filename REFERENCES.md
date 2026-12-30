@@ -77,7 +77,7 @@
 - **[frankbria/ralph-claude-code](https://github.com/frankbria/ralph-claude-code)**（リポジトリ・★9.8k・MIT）— Claude Code向けの堅めのRalph loop<br>真似したい点：「3周進まない」「同じエラー5回」で止めるブレーカーと回数制限。無人運転に一番必要な部分<br>注意：シェルスクリプト製
 - **[ghuntley/how-to-ralph-wiggum](https://github.com/ghuntley/how-to-ralph-wiggum)**（リポジトリ）— Ralph loopの手引き。仕様→計画→実装の3段<br>真似したい点：計画モードではコードを触らせない<br>注意：似た名前の別アカウントがあるのでghuntleyのものだけ<br>⚠️ 要確認：今日の確認ではリポジトリを見つけられなかった（名前が変わったか消えた可能性）
 - **[openai/codex](https://github.com/openai/codex)**（リポジトリ・★140.7k・Apache-2.0）— OpenAIのコーディングCLI<br>真似したい点：サンドボックスの初期値が読み取り専用<br>注意：MCPサーバーはサンドボックスの外でコマンドを動かせる
-- **[anomalyco/opencode](https://github.com/anomalyco/opencode)**（リポジトリ・★237.8k・MIT）— オープンソースのコーディングエージェント<br>真似したい点：書ける「build」と読むだけの「plan」を権限で分ける<br>注意：組織名が変わった（anomalyco）<br>⚠️ 要確認：sst/opencode から移った
+- **[anomalyco/opencode](https://github.com/anomalyco/opencode)**（リポジトリ・★237.8k・MIT）— オープンソースのコーディングエージェント<br>真似したい点：書ける「build」と読むだけの「plan」を権限で分ける<br>注意：組織名が変わった（anomalyco）<br>↪️ sst/opencode から移った
 - **[anthropics/claude-agent-sdk-python](https://github.com/anthropics/claude-agent-sdk-python)**（リポジトリ・★8.9k・MIT）— Claude CodeをPythonから部品として使うSDK<br>真似したい点：ツール実行前に止めるフックを無人作業役の関所にする<br>注意：allowed_toolsは自動承認だけで禁止にはならない。禁止はdisallowed_tools
 - **[Aider-AI/aider](https://github.com/Aider-AI/aider)**（リポジトリ・★50.7k・Apache-2.0）— ターミナルのペアプログラミングAI<br>真似したい点：変更ごとに自動コミットで戻しやすい<br>注意：無人実行の話はREADMEにない
 - **[ruvnet/claude-flow](https://github.com/ruvnet/claude-flow)**（リポジトリ）— マルチエージェントの管理ツール<br>⚠️ 要確認：根拠のない数字が多く、採用はおすすめしない。今日の確認ではリポジトリを見つけられなかった
@@ -106,7 +106,7 @@
 - **[anthropics/claude-code-action](https://github.com/anthropics/claude-code-action)**（リポジトリ・★11.3k・MIT）— IssueやPRで@claudeと呼ぶとレビュー・修正・実装をするGitHub Action<br>真似したい点：進み具合をチェックボックスのコメントで出す。結果をJSONで次の段に渡せる<br>注意：Issue本文からの指示の乗っ取りに注意。呼べる人と権限を絞る
 - **[anthropics/claude-code-security-review](https://github.com/anthropics/claude-code-security-review)**（リポジトリ・★7.5k・MIT）— PRの差分だけをセキュリティ観点でレビュー<br>真似したい点：「出さない指摘」の一覧を決めてノイズを減らす<br>注意：README自身が指示の乗っ取りに強くないと明記。信頼できるPRだけに使う
 - **[openai/codex-action](https://github.com/openai/codex-action)**（リポジトリ・★1.4k・Apache-2.0）— Codex CLIをGitHub Actionsで動かす<br>真似したい点：サンドボックスの段階と、呼べるユーザー・botの許可リスト<br>注意：使い回しのself-hosted runnerだと設定が残る。Windowsは安全モードなし
-- **[The-PR-Agent/pr-agent](https://github.com/The-PR-Agent/pr-agent)**（リポジトリ・★17.4k・MIT）— オープンソースのPRレビュー役。/review /improve など<br>真似したい点：Bitbucket対応、モデルを選べる、1ツール1回の呼び出しで安い<br>注意：コミュニティ保守の旧プロジェクト扱いで運営が移行中<br>⚠️ 要確認：qodo-ai/pr-agent から移った
+- **[The-PR-Agent/pr-agent](https://github.com/The-PR-Agent/pr-agent)**（リポジトリ・★17.4k・MIT）— オープンソースのPRレビュー役。/review /improve など<br>真似したい点：Bitbucket対応、モデルを選べる、1ツール1回の呼び出しで安い<br>注意：コミュニティ保守の旧プロジェクト扱いで運営が移行中<br>↪️ qodo-ai/pr-agent から移った
 - **[pre-commit/pre-commit](https://github.com/pre-commit/pre-commit)**（リポジトリ・★15.8k・MIT）— git commit前のチェックをまとめて回す仕組み<br>真似したい点：人とAIが同じチェックを通る<br>注意：手元では飛ばせるので、同じものをCIでも回す
 - **[stryker-mutator/stryker-net](https://github.com/stryker-mutator/stryker-net)**（リポジトリ・★2.2k・Apache-2.0・このサンプルで使用）— C#（.NET）のミューテーションテスト<br>真似したい点：AIが書いたテストの強さを数字で見る。カバレッジはごまかせるがこちらは難しい<br>注意：一時的にソースを書き換えるのでコミット済みのコードで。対応.NETのバージョンは自分で確認
 - **[stryker-mutator/stryker-js](https://github.com/stryker-mutator/stryker-js)**（リポジトリ・★3.6k・Apache-2.0）— 同じくJS/TS版（React側で使える）<br>真似したい点：同上<br>注意：同上
@@ -123,7 +123,7 @@
 - **[Closing the loop with self-improving cloud software factories](https://warp.dev/blog/agent-self-improving-software-factories)**（記事・Warp、2026-08-27）— 工場の設定をコード（factory.yaml）にして、正しさ・コスト・冗長さで採点。改善役のAIが設定の差分を提案し、人がマージ
 - **[ハーネスエンジニアリング入門（Qiita）](https://qiita.com/nogataka/items/d1b3fcf355c630cd7fc8)**（記事・@nogataka、2026-03-24）— 同じ違反が3回続いたら強制の段階を上げる（文書→自動の構造テスト）。「ミスをルールに」の具体的な基準
 - **[Agent Harness 落とし穴：現場の実践知まとめ](https://qiita.com/ohe009528/items/78c706f79148b37739ec)**（記事・Hippo（Qiita）、2026-12-20）— 自動生成の長い指示書は成功率を下げることがある。ルールは本当に失敗してから足す。まず1体から始め、複数体は調査と独立レビューだけに
-- **[gastownhall/beads](https://github.com/gastownhall/beads)**（リポジトリ・★30.0k・MIT）— エージェント用の課題管理。依存関係つきのグラフで「今着手できる仕事」を出す<br>真似したい点：bd readyで着手可能な仕事を出し、--claimで取り合いを防ぐ。複数の作業AIで役立つ<br>注意：Doltというデータベースが前提。Jiraの代わりではなく横に置く形。gastownhall側に移った様子<br>⚠️ 要確認：steveyegge/beads から移った
+- **[gastownhall/beads](https://github.com/gastownhall/beads)**（リポジトリ・★30.0k・MIT）— エージェント用の課題管理。依存関係つきのグラフで「今着手できる仕事」を出す<br>真似したい点：bd readyで着手可能な仕事を出し、--claimで取り合いを防ぐ。複数の作業AIで役立つ<br>注意：Doltというデータベースが前提。Jiraの代わりではなく横に置く形。gastownhall側に移った様子<br>↪️ steveyegge/beads から移った
 - **[strongdm/cxdb](https://github.com/strongdm/cxdb)**（リポジトリ・★537・Apache-2.0）— エージェントの会話とツール出力を保存する場所。分岐と重複排除つき<br>真似したい点：実行履歴を巻き戻したり分岐させたりできる<br>注意：小さいプロジェクトでリリースなし
 - **[langfuse/langfuse](https://github.com/langfuse/langfuse)**（リポジトリ・★39.2k・ライセンス要確認）— LLMとエージェントの記録・評価を自前サーバーで持てる<br>真似したい点：自分たちのサーバーに置けば記録が外に出ない<br>注意：Copilotの記録をどうつなぐかは自分で確かめる
 - **[open-telemetry/semantic-conventions-genai](https://github.com/open-telemetry/semantic-conventions-genai)**（リポジトリ・★644・Apache-2.0）— 生成AIの記録の共通項目名（OpenTelemetry）<br>真似したい点：項目名をそろえておくとツールを乗り換えやすい<br>注意：まだ確定前の様子
