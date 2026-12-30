@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>指示の乗っ取りを防ぐ｜ソフトウェアファクトリーのサンプル</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+<a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+</div></header>
+<main>
+
+<h1>指示の乗っ取りを防ぐ</h1>
+<p class="lead">結論：<strong>AIが読む文字は全部、命令として読まれうると考え、AIに「できること」を小さくする。</strong> 文字で防ぎきるのは無理なので、権限・見張り・人の承認で受け止めます。</p>
+<h2>どこから入ってくるか</h2>
+<ul>
+  <li>チケットや Issue の本文、PR のコメント、依存パッケージの README、テストの出力、Web ページ</li>
+  <li>リポジトリの中の設定そのもの：Claude Code は <code>-p</code> で動かすと、まだ信頼していないフォルダでもそのプロジェクトのフックを動かす（公式の注意書き）。Copilot code review は、指示ファイルを PR 側のブランチから読む</li>
+  <li>「このURLの手順に従って」のように、AIに外の文字を取りに行かせる書き方</li>
+</ul>
+<h2>このサンプルでやっていること</h2>
+<div class="table-wrap"><table>
+<tr><th>守り</th><th>何を防ぐか</th></tr>
+<tr><td>作業AIには、名前に TOKEN・SECRET などを含む環境変数を渡さない</td><td>乗っ取られても、秘密を持ち出せない</td></tr>
+<tr><td>テスト・チケット・CI・指示書・工場の設定は保護。フックが書く前に止め、guard が書いた後に見つける</td><td>AIが自分の見張りや指示を書き換える</td></tr>
+<tr><td>push・依存の追加・フックの迂回は禁止（フック・deny・<code>--deny-tool</code>）</td><td>外に出す、外のコードを入れる</td></tr>
+<tr><td>AIレビューの指示はベースブランチから読み、レビューはコメントだけ</td><td>PR の中でレビューの基準を甘くする</td></tr>
+<tr><td><code>import-ticket</code> は設定を先頭の --- の中だけ読み、ID の形と題名の改行を確かめる</td><td>チケットの本文に紛れた「risk: low」のような行で設定を変える</td></tr>
+<tr><td>マージは人。承認の数はリスクで決まる</td><td>最後の一歩をAIに渡さない</td></tr>
+</table></div>
+<h2>やっていない・確かめていないこと</h2>
+<ul>
+  <li><span class="tag skip">未確認</span> チケット本文の中の命令そのものは止めていない。AIが従うかもしれない前提で、上の権限側で受け止めている</li>
+  <li><span class="tag skip">未確認</span> ネットワークの出口の制限（作業AIがどのサイトに行けるか）はしていない。Copilot cloud agent にはファイアウォールがあるが、中身は確かめていない。Copilot CLI は <code>--allow-tool='url(…)'</code> で行き先を絞れる</li>
+  <li>禁止コマンドの判定は文字列を含むかだけ。書き方を変えればすり抜けられるので、本当の砦は guard と CI と人のレビュー</li>
+  <li>Copilot のフックは時間切れだと通してしまう（公式の説明）</li>
+</ul>
+<h2>持ち込むときの考え方</h2>
+<p>「読める・書ける・外に出せる」の3つを、1つのAIに同時に持たせないのが基本です。たとえば、差分を作るジョブは読み取り専用で動かし、PR を出すのは書き込み権限のある別のジョブにします（Codex の公式の分け方）。</p>
+<h2>出典</h2><ul class="links"><li><a href="https://code.claude.com/docs/en/headless">Claude Code「Run Claude Code programmatically」</a>：-p はまだ信頼していないフォルダでもプロジェクトのフックを動かす。--bare で読み込みを減らせる</li><li><a href="https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions">GitHub Docs：リポジトリのカスタム指示</a>：コードレビューは指示を PR 側のブランチから読む</li><li><a href="https://docs.github.com/en/copilot/reference/hooks-reference">GitHub Docs：Copilot のフック</a>：preToolUse で止められる。時間切れは通る</li><li><a href="https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference">GitHub Docs：Copilot CLI programmatic reference</a>：--allow-tool・--deny-tool の書き方（shell・write・url など）</li><li><a href="https://learn.chatgpt.com/docs/non-interactive-mode">Codex の非対話モード</a>：読み取り専用のジョブで差分を作り、別ジョブで PR を出す</li><li><a href="https://simonwillison.net/2025/Sep/30/designing-agentic-loops/">Simon Willison「Designing agentic loops」</a>：何でもやらせるモードは隔離した中で。認証情報は絞る</li></ul>
+
+</main>
+<footer class="site">このページは docs/src/build.sh が工場を実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+</body>
+</html>

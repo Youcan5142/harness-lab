@@ -30,6 +30,9 @@
 - **[ハーネスエンジニアリングとは？](https://weel.co.jp/media/harness-engineering/)**（記事・WEEL編集部、2026-09-21更新）— ルール化→機械チェック化→観察と改善の3段。ルールの入れすぎと「完成扱い」が落とし穴
 - **[ハーネスエンジニアリング入門（Zenn）](https://zenn.dev/zenchaine/articles/harness-engineering-intro)**（記事・zenchaine、2026-04-12）— CLAUDE.mdのルールは「お願い」、フックは「強制」。テストが落ちたらコミットを止める例
 - **[ハーネス・エンジニアリング — AIを“使う”から“操る”へ（Zenn本・有料）](https://zenn.dev/kenimo49/books/harness-engineering-guide)**（記事）— 日本語の有料本。著者と日付はページで確認できなかった
+- **[講演「All Code Is Slop (Except Mine)」の紹介](https://aiengineerguide.com/til/all-code-is-slop-except-mine-by-lauren-tan/)**（記事・AI Engineer Guide、2026-11-15）— 直されたら指示書に1行足すのでなく機械のチェックにする。コードベースが一番大きなプロンプト。力を入れる順は作り→静的チェック→検証→文書
+- **[Lauren Tan: 11,000 Agent PRs a Month, 0.5% Reverted](https://www.teamday.ai/ai/lauren-tan-spacexsi-grok-bot-11000-agent-prs-lint-rules)**（記事・Teamday（講演の紹介記事））— 月1.1万件のPR、差し戻し約0.5%。useEffect の禁止、コメントの禁止、機能地図を使った検証、トークンの多くは検証に<br>⚠️ 要確認：講演そのものは見ていない。紹介記事どうしで数字や所属が食い違う箇所がある
+- **[Lauren Tan の紹介ページ](https://www.teamday.ai/ai/people/lauren-tan)**（記事・Teamday）— X は @poteto。pstack の作者<br>⚠️ 要確認：GitHub の poteto が同じ人かは、pstack の README（x.com/poteto へのリンク）とリポジトリの中身からの推測。所属は情報源で食い違う（Cursor・SpaceXSI）
 
 ## ①入口・②判断
 
@@ -52,6 +55,8 @@
 - **[humanlayer/12-factor-agents](https://github.com/humanlayer/12-factor-agents)**（リポジトリ・★27.8k・ライセンス要確認）— 本番で使えるエージェントの12原則<br>真似したい点：「人への確認はツール呼び出しで行う」。Jiraの承認待ちにそのまま当てはまる<br>注意：コーディング専用ではなく、エージェント一般の話
 - **[humanlayer/humanlayer](https://github.com/humanlayer/humanlayer)**（リポジトリ・★13.1k・Apache-2.0）— Claude Code・Codexなどを自分のPCで動かして操る道具。調査→計画→実装のスキル付き<br>真似したい点：実物のCLAUDE.md・AGENTS.mdが読める<br>注意：製品の形がよく変わっているので最新のREADMEから
 - **[hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code)**（リポジトリ・★61.1k・ライセンス要確認）— スキル・フック・プラグインのまとめリスト<br>真似したい点：探す入口として便利<br>注意：質はまちまちなので1つずつ確かめる
+- **[cursor/plugins の pstack](https://github.com/cursor/plugins/tree/main/pstack)**（リポジトリ・★31.5k（cursor/plugins）・MIT）— Lauren Tan のスキル・原則・手順集。36のスキル、24の原則、22の手順。Claude Code にも入る<br>真似したい点：「ビルドが通った」は証拠ではない。同じ失敗は構造→型→Lint→テスト→文書の順で強い場所に。判断は1行ずつ証拠つきで残す（show-me-your-work）<br>注意：pstack は MIT（Copyright 2026 Lauren Tan）。入れ物の cursor/plugins 全体のライセンスは API では出ない
+- **[poteto/how](https://github.com/poteto/how)**（リポジトリ・★1.4k・MIT）— コードベースの仕組みを説明させるスキル。複雑な質問は2〜4の観点に分けて並行に調べる
 
 ## ③実行
 
@@ -66,6 +71,8 @@
 - **[Copilot CLIをプログラムから動かす](https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically)**（記事・GitHub公式ドキュメント）— copilot -pで無人実行。--allow-tool='shell(git:*)'で許可を絞る、--shareで会話をMarkdownに保存。サンドボックスの外で--allow-allは非推奨
 - **[Codexの非対話モード](https://learn.chatgpt.com/docs/non-interactive-mode)**（記事・OpenAI公式ドキュメント）— codex exec。CIでは「読み取り専用のジョブで差分を作り、書き込み権限のある別ジョブでPRを出す」分け方
 - **[GitHub Docs：cloud agent の作業環境](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-environment)**（公式）— copilot-setup-steps.yml。ジョブ名は copilot-setup-steps、使える項目は限られる
+- **[Claude Code「CLI reference」](https://code.claude.com/docs/en/cli-reference)**（公式）— --model、--max-budget-usd（見積もりの費用で止める）、--max-turns、--allowedTools
+- **[GitHub Docs：Copilot CLI programmatic reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference)**（公式）— -p・--model・--output-format=json・--allow-tool / --deny-tool の書き方。使用量の項目は書かれていない
 - **[openai/symphony](https://github.com/openai/symphony)**（リポジトリ・★28.8k・Apache-2.0）— チケット（Linear）を監視して、タスクごとに隔離した作業場所でエージェントを動かしPRを返す。SPEC.md＋Elixirの参考実装<br>真似したい点：チケット管理ツールを司令塔にする。SPEC.mdをAIに渡して自分の言語で作らせる前提<br>注意：「信頼できる環境での試験版」で製品としては保守しないと明記
 - **[strongdm/attractor](https://github.com/strongdm/attractor)**（リポジトリ・★1.4k・Apache-2.0）— ファクトリー向けの無人コーディングエージェントの仕様書だけ（コードなし）<br>真似したい点：エージェントのループを自然言語の仕様にしてAIに実装させる<br>注意：参考実装がないので、出来は作らせたAI次第
 - **[gastownhall/gastown](https://github.com/gastownhall/gastown)**（リポジトリ・★19.2k・MIT）— Steve Yeggeのマルチエージェント管理。管理役Mayor、作業役Polecat、監視役Witness、マージ待ち行列Refinery<br>真似したい点：作業役はmainに直接pushしない。止まった作業役を見つけて立て直す役がいる。管理AI＋作業AI構想に一番近い<br>注意：tmux前提でWindowsは最小限。「20〜30体まで」は本人たちの主張
@@ -82,6 +89,7 @@
 - **[Aider-AI/aider](https://github.com/Aider-AI/aider)**（リポジトリ・★50.7k・Apache-2.0）— ターミナルのペアプログラミングAI<br>真似したい点：変更ごとに自動コミットで戻しやすい<br>注意：無人実行の話はREADMEにない
 - **[ruvnet/claude-flow](https://github.com/ruvnet/claude-flow)**（リポジトリ）— マルチエージェントの管理ツール<br>⚠️ 要確認：根拠のない数字が多く、採用はおすすめしない。今日の確認ではリポジトリを見つけられなかった
 - **[BloopAI/vibe-kanban](https://github.com/BloopAI/vibe-kanban)**（リポジトリ・★29.1k・Apache-2.0）— エージェントの作業をカンバンで管理する画面<br>⚠️ 要確認：「終了予定」と書かれていたので、アイデアだけ参考にする
+- **[poteto/noodle](https://github.com/poteto/noodle)**（リポジトリ・★2.1k・MIT）— スキルでエージェントを動かす管理ツール（Go 製）<br>注意：README は導入をAIに外のURLを読ませて進める書き方。そのまま渡さず中身を読んでから
 
 ## ④検証・⑤関門
 
@@ -103,6 +111,7 @@
 - **[Claude Code：Code Review](https://code.claude.com/docs/en/code-review)**（公式）— レビューの指示はベースブランチから読み、PR 側の変更からは読まない。レビュー自体は承認もブロックもしない
 - **[Atlassian：Rovo Code Reviewer](https://support.atlassian.com/rovo/docs/activate-code-reviews-in-your-repository/)**（公式）— Bitbucket の AI レビュー。有料プランと Rovo クレジットが要る
 - **[GitHub Docs：Copilot のフック](https://docs.github.com/en/copilot/reference/hooks-reference)**（公式）— .github/hooks/*.json。preToolUse で道具の実行を止められる。時間切れは通してしまう
+- **[Claude Code「Run Claude Code programmatically」](https://code.claude.com/docs/en/headless)**（公式）— -p の無人実行。JSON 出力に費用とトークン（見積もり）。信頼していないフォルダでもプロジェクトのフックが動く注意
 - **[anthropics/claude-code-action](https://github.com/anthropics/claude-code-action)**（リポジトリ・★11.3k・MIT）— IssueやPRで@claudeと呼ぶとレビュー・修正・実装をするGitHub Action<br>真似したい点：進み具合をチェックボックスのコメントで出す。結果をJSONで次の段に渡せる<br>注意：Issue本文からの指示の乗っ取りに注意。呼べる人と権限を絞る
 - **[anthropics/claude-code-security-review](https://github.com/anthropics/claude-code-security-review)**（リポジトリ・★7.5k・MIT）— PRの差分だけをセキュリティ観点でレビュー<br>真似したい点：「出さない指摘」の一覧を決めてノイズを減らす<br>注意：README自身が指示の乗っ取りに強くないと明記。信頼できるPRだけに使う
 - **[openai/codex-action](https://github.com/openai/codex-action)**（リポジトリ・★1.4k・Apache-2.0）— Codex CLIをGitHub Actionsで動かす<br>真似したい点：サンドボックスの段階と、呼べるユーザー・botの許可リスト<br>注意：使い回しのself-hosted runnerだと設定が残る。Windowsは安全モードなし
@@ -114,6 +123,7 @@
 - **[promptfoo/promptfoo](https://github.com/promptfoo/promptfoo)**（リポジトリ・★29.0k・MIT）— プロンプトやエージェントの評価をCIで回す<br>真似したい点：スキルや指示を変える前に点数で比べる<br>注意：現在はOpenAI傘下（MITのまま）
 - **[SWE-bench/SWE-bench](https://github.com/SWE-bench/SWE-bench)**（リポジトリ・★6.4k・MIT）— 実際のIssueを直させて隠しテストで採点するベンチマーク<br>真似したい点：「Issueを入れてパッチを出し、隠したテストで判定」を自分たちの評価の型に<br>注意：約120GBのディスクが要る
 - **[harbor-framework/terminal-bench](https://github.com/harbor-framework/terminal-bench)**（リポジトリ・★1.4k・Apache-2.0）— ターミナル作業のベンチマーク<br>真似したい点：課題ごとに正解例を付けて課題自体が正しいか確かめる<br>注意：版で課題が変わるので点数を比べにくい
+- **[poteto/verification-skill-example](https://github.com/poteto/verification-skill-example)**（リポジトリ・★397）— プロジェクト専用の「確かめ方スキル」と、機能ごとの短い地図の見本（架空のアプリ）<br>真似したい点：変えた機能の1ファイルだけ読ませ、利用者と同じ操作で確かめて証拠を残す<br>注意：ライセンスの表示がない
 
 ## ⑥記録・⑦改善
 
@@ -129,6 +139,7 @@
 - **[open-telemetry/semantic-conventions-genai](https://github.com/open-telemetry/semantic-conventions-genai)**（リポジトリ・★644・Apache-2.0）— 生成AIの記録の共通項目名（OpenTelemetry）<br>真似したい点：項目名をそろえておくとツールを乗り換えやすい<br>注意：まだ確定前の様子
 - **[https://awesome.ecosyste.ms/projects/github.com%2Fdisler%2Fclaude-code-hooks-multi-agent-observability](https://awesome.ecosyste.ms/projects/github.com%2Fdisler%2Fclaude-code-hooks-multi-agent-observability)**（リポジトリ）— Claude Codeのフックから出来事をSQLiteに貯めて画面に流す<br>真似したい点：フックで出来事を拾い、ログはリポジトリ外に置く。共有フォルダ案に近い<br>注意：GitHubのページは直接は見ていない。最終更新2026-02-08、Claude Code専用
 - **[warpdotdev/open-factory-spec](https://github.com/warpdotdev/open-factory-spec)**（リポジトリ・★2.0k・MIT）— 工場全体の設計図の書き方（factory.yaml）<br>真似したい点：役割・流れ・きっかけ・権限・評価を1か所に書く。⑦の採点と改善もここに入る<br>注意：書き方の仕様なので単体では動かない。2コミットのみで若い
+- **[poteto/brainmaxxing](https://github.com/poteto/brainmaxxing)**（リポジトリ・★682・MIT）— Claude Code 向けの持ち越しメモ。会話のあとに学びを書き、定期的に見直してスキルを直す<br>真似したい点：reflect（直されたら書く）→ meditate（見直して削る）の回し方
 
 ## このサンプルで使った道具
 

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>文脈とトークンを守る｜ソフトウェアファクトリーのサンプル</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+<a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+</div></header>
+<main>
+
+<h1>文脈とトークンを守る</h1>
+<p class="lead">結論：<strong>AIに読ませるものを、その回に要るものだけにする。</strong> 指示書は短い目次にし、失敗は理由と直し方だけ返し、1チケットごとにまっさらな作業場所で始めます。</p>
+<h2>なぜ</h2>
+<ul>
+  <li>文脈（AIが一度に見ている文字の量）があふれると、判断の質が落ち、要約で大事なことが抜ける</li>
+  <li>長い指示書は、大事な1行を埋もれさせる。読み返すたびにトークン代もかかる</li>
+  <li>AIは近くのコードを真似る。コードベースそのものが一番大きなプロンプトなので、悪い見本を残すと何度でも真似される</li>
+</ul>
+<h2>このサンプルでやっていること</h2>
+<div class="table-wrap"><table>
+<tr><th>工夫</th><th>場所</th></tr>
+<tr><td>AGENTS.md は60行までの目次。超えたら検証で落ちる</td><td>gate の docs の手</td></tr>
+<tr><td>場所ごとの指示は、その場所を触るときだけ読ませる</td><td><code>.github/instructions/*.instructions.md</code>（applyTo）、スキル</td></tr>
+<tr><td>落ちたときは生のログでなく「落ちた理由＋直し方」だけ返す</td><td><code>feedback.md</code></td></tr>
+<tr><td>1チケット＝1つの振る舞い、毎回まっさらな作業場所</td><td>git worktree</td></tr>
+<tr><td>判断の記録は説明文でなく、証拠ファイルへの指し示し</td><td><code>decisions.tsv</code></td></tr>
+<tr><td>成功は静かに（Stop フックは合格なら何も出さない）</td><td><code>factory hook-stop</code></td></tr>
+</table></div>
+<h2>持ち込むときに足したいこと</h2>
+<ul>
+  <li><strong>大きな読み込みは別のAIに：</strong> ファイルを大量に読む調べものはサブエージェント（子のAI）に任せ、要約だけ受け取る</li>
+  <li><strong>機能ごとの短い地図：</strong> 全部の説明を読ませるのでなく、変えた機能の1ファイルだけ読ませる（verification-skill-example の考え方）</li>
+  <li><strong>古い書き方を消す：</strong> 回避策や古いパターンは、AIが真似る前に消す</li>
+</ul>
+<div class="note warn"><span class="tag skip">未確認</span> このサンプルでは本物のAIを動かしていないので、これらでトークンがどれだけ減るかは測っていません。</div>
+<h2>出典</h2><ul class="links"><li><a href="https://github.com/cursor/plugins/tree/main/pstack">pstack「Guard the Context Window」</a>：大量の読み込みはサブエージェントへ、本筋には要約だけ</li><li><a href="https://openai.com/index/harness-engineering/">OpenAI「Harness engineering」</a>：AGENTS.md は目次。中身はリンク先へ</li><li><a href="https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents">HumanLayer「Skill issue」</a>：成功は静かに、失敗だけ詳しく</li><li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Anthropic「Effective harnesses for long-running agents」</a>：状態はファイルと git に。1回1機能</li><li><a href="https://github.com/poteto/verification-skill-example">poteto/verification-skill-example</a>：AIは読み返すたびに払う。機能ごとの短い地図</li><li><a href="https://aiengineerguide.com/til/all-code-is-slop-except-mine-by-lauren-tan/">講演「All Code Is Slop (Except Mine)」の紹介</a>：コードベースが一番大きなプロンプト</li></ul>
+
+</main>
+<footer class="site">このページは docs/src/build.sh が工場を実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+</body>
+</html>

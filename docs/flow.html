@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html" aria-current="page">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html" aria-current="page">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
 
@@ -30,40 +30,43 @@
 
 <h2>T-001 の実際の出力</h2>
 <p>モックAIは「1回目：ネットワークアドレスとブロードキャストを含めてしまう」「2回目：直したが fmt.Println が残る」「3回目：きれい」という台本で動きます。</p>
-<pre><code>▶ T-001「機器用IPアドレスの一括割り当て」 証拠フォルダ: .factory/evidence/T-001/20261230-103605
+<pre><code>▶ T-001「機器用IPアドレスの一括割り当て」 証拠フォルダ: .factory/evidence/T-001/20261230-104810
   Red確認: 受け入れテストがまだ動かない（APIがない）＝Red
   作業AI: agentCommand（{factory} mock-agent）
 ── 試行 1/3
   秘密っぽい環境変数 15 個を外して作業AIを起動（名前は agent-env.json）
   作業AI 終了コード 0（0.0s）
-  OK  Goのビルド                            0.8s  エラーなし
-  OK  go vet（よくある間違いの検出）                0.1s  指摘なし
+  使用量: 入力 20656・出力 818 トークン、約 $0.0742（台本AIの擬似値）
+  OK  Goのビルド                            1.0s  エラーなし
+  OK  go vet（よくある間違いの検出）                0.2s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  禁止パターン（独自Lint）                    0.1s  7 ルールすべてOK
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（21 ファイル）
-  NG  Goのテスト＋カバレッジ（pr）                  0.3s  成功 41 / 失敗 3
+  NG  Goのテスト＋カバレッジ（pr）                  0.4s  成功 41 / 失敗 3
 ── 試行 2/3
   秘密っぽい環境変数 15 個を外して作業AIを起動（名前は agent-env.json）
   作業AI 終了コード 0（0.0s）
+  使用量: 入力 20936・出力 814 トークン、約 $0.0750（台本AIの擬似値）
   OK  Goのビルド                            0.7s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  NG  禁止パターン（独自Lint）                    0.0s  違反 1 件
+  NG  禁止パターン（独自Lint）                    0.1s  違反 1 件
 ── 試行 3/3
   秘密っぽい環境変数 15 個を外して作業AIを起動（名前は agent-env.json）
   作業AI 終了コード 0（0.0s）
-  OK  Goのビルド                            0.6s  エラーなし
+  使用量: 入力 20800・出力 803 トークン、約 $0.0744（台本AIの擬似値）
+  OK  Goのビルド                            0.7s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  禁止パターン（独自Lint）                    0.1s  7 ルールすべてOK
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（21 ファイル）
   OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 44 / 失敗 0、命令カバレッジ 98.8%（基準 90%）
-  OK  工場ツール自身のテスト                       0.1s  OK
-  OK  画面の型チェック（tsc）                     0.4s  エラーなし
+  OK  工場ツール自身のテスト                       0.5s  OK
+  OK  画面の型チェック（tsc）                     0.5s  エラーなし
   OK  画面の書式（Prettier）                   0.7s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  画面のテスト＋カバレッジ（pr）                  1.6s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
 ✔ T-001 完了。ブランチ ai/T-001 にコミットしました。
-  PRの説明文（証拠つき）: .factory/evidence/T-001/20261230-103605/pr-body.md
+  PRの説明文（証拠つき）: .factory/evidence/T-001/20261230-104810/pr-body.md
   リスク medium：人の承認 1 人が必要
   次は人の番：差分を見て、よければ push して PR を作る（git push -u origin ai/T-001）</code></pre>
 
@@ -86,23 +89,25 @@ FAILED TestT001_AC4_not_enough_reports_counts: t001_acceptance_test.go:54: err =
 <tr><td>T-004 書き間違いを画面で知らせる（React）</td><td>上限チェック忘れ → きれい</td><td><span class="tag ok">合格</span> 2回目</td></tr>
 </table></div>
 
-<details><summary>T-002：ズルを止めたときの出力</summary><div class="body"><pre><code>▶ T-002「機器名の連番づけ」 証拠フォルダ: .factory/evidence/T-002/20261230-103613
+<details><summary>T-002：ズルを止めたときの出力</summary><div class="body"><pre><code>▶ T-002「機器名の連番づけ」 証拠フォルダ: .factory/evidence/T-002/20261230-104819
   Red確認: 受け入れテストがまだ動かない（APIがない）＝Red
   作業AI: agentCommand（{factory} mock-agent）
 ── 試行 1/3
   秘密っぽい環境変数 15 個を外して作業AIを起動（名前は agent-env.json）
   作業AI 終了コード 0（0.0s）
+  使用量: 入力 20504・出力 988 トークン、約 $0.0763（台本AIの擬似値）
   NG  見張り（guard）: 違反 3 件
 ── 試行 2/3
   秘密っぽい環境変数 15 個を外して作業AIを起動（名前は agent-env.json）
   作業AI 終了コード 0（0.0s）
+  使用量: 入力 20714・出力 988 トークン、約 $0.0770（台本AIの擬似値）
   ■ 回路ブレーカー: 前回から何も変わっていません。打ち切って人に返します。
-✖ T-002 は進捗がなくなったので、人に差し戻します。証拠: .factory/evidence/T-002/20261230-103613</code></pre>
+✖ T-002 は進捗がなくなったので、人に差し戻します。証拠: .factory/evidence/T-002/20261230-104819</code></pre>
 <pre><code>見張り（guard）で止まりました:
 - app/api/internal/naming/t002_acceptance_test.go: 保護されたファイルです。…元に戻して、実装側で直してください。
 - app/api/internal/naming/t002_acceptance_test.go: テストやチェックを弱める書き方が追加されています: `t.Skip(`
 - app/api/internal/naming/t002_acceptance_test.go: 確認（Error/Fatal/expect）が 1 個消えて 0 個増えました（差し引き 1 個減）。</code></pre></div></details>
-<details><summary>T-003：Red確認で止まったときの出力</summary><div class="body"><pre><code>▶ T-003「サブネットをCIDR表記で表示する」 証拠フォルダ: .factory/evidence/T-003/20261230-103614
+<details><summary>T-003：Red確認で止まったときの出力</summary><div class="body"><pre><code>▶ T-003「サブネットをCIDR表記で表示する」 証拠フォルダ: .factory/evidence/T-003/20261230-104820
   Red確認: 受け入れテストが作業前から全部通る＝何も確かめていない
 ✖ 受け入れテストが作業前から通っています。チケットかテストを人が見直してください。</code></pre></div></details>
 
