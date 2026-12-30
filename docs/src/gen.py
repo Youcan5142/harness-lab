@@ -1,0 +1,391 @@
+"""説明ページ（docs/*.html）と REFERENCES.md を作る。手で直さず、ここを直して docs/src/build.sh で作り直す。
+
+使い方: python3 docs/src/gen.py <docs のフォルダ> <実行結果のフォルダ> <T-001 の1回目の feedback.md>
+"""
+import html, os, re, sys
+OUT = sys.argv[1]
+F = sys.argv[2].rstrip("/") + "/"
+FEEDBACK = sys.argv[3]
+
+def grab(name, pattern, default):
+    try:
+        m = re.search(pattern, open(F + name, encoding="utf-8").read())
+        return m.group(1) if m else default
+    except OSError:
+        return default
+SENSORS = grab("sensors.txt", r"(\d+) 件の壊し方をすべて検出", "?")
+MUTATION = grab("nightly.txt", r"有効率 ([\d.]+)%", "?")
+GOCOVER = grab("pr.txt", r"命令カバレッジ ([\d.]+)%", "?")
+PAGES = [
+    ("index.html", "全体像"),
+    ("layers.html", "7つの層"),
+    ("flow.html", "1チケットの流れ"),
+    ("stages.html", "検証の段"),
+    ("files.html", "ファイル地図"),
+    ("knowhow.html", "ノウハウと改善"),
+    ("adapt.html", "ほかの道具に読み替える"),
+    ("links.html", "参考リンク"),
+]
+def page(fname, title, body):
+    nav = "".join(f'<a href="{f}"{" aria-current=\"page\"" if f==fname else ""}>{t}</a>' for f,t in PAGES)
+    doc = f"""<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>{html.escape(title)}｜ソフトウェアファクトリーのサンプル</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+<a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
+<nav class="pages" aria-label="ページ">{nav}</nav>
+</div></header>
+<main>
+{body}
+</main>
+<footer class="site">このページは docs/src/build.sh が工場を実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+</body>
+</html>
+"""
+    open(os.path.join(OUT, fname), "w").write(doc)
+
+LAYERS = [
+    ("intake", "①", "入口", "--l1", "チケット（完了条件つき）", "tickets/"),
+    ("judge", "②", "判断", "--l2", "原則・目標・AGENTS.md・スキル", "AGENTS.md / harness/principles.md / .claude/skills"),
+    ("exec", "③", "実行", "--l3", "作業AI（隔離された作業場所）", "factory run / git worktree"),
+    ("verify", "④", "検証", "--l4", "テストの段・Lint・証拠", "factory gate"),
+    ("gate", "⑤", "関門", "--l5", "見張り → AIレビュー → 人の承認", "factory guard / .github/"),
+    ("record", "⑥", "記録", "--l6", "証拠フォルダ・履歴", ".factory/evidence/"),
+    ("improve", "⑦", "改善", "--l7", "同じミスはルールにする", "factory lessons / sensors"),
+]
+flow = "".join(f'<li><a class="layer" href="layers.html#{i}" style="--c: var({c})"><span class="no">{n}</span><span><span class="name">{name}</span><span class="what">{what}</span><code class="files">{files}</code></span></a></li>' for i,n,name,c,what,files in LAYERS)
+
+# ---------------- index
+page("index.html", "全体像", f"""
+<h1>チケットを入れると、証拠つきの変更が出てくる工場</h1>
+<p class="lead">AIエージェントに開発を任せるときの「まわりの仕組み（ハーネス）」を、小さく実際に動く形で組んだサンプルです。</p>
+
+<div class="stats">
+  <div class="stat"><div class="num">4/4</div><div class="label">チケットが設計どおりに動いた（合格2・ズル検出1・Red確認で停止1）</div></div>
+  <div class="stat"><div class="num">{SENSORS}/{SENSORS}</div><div class="label">わざと壊したものをセンサーが検出</div></div>
+  <div class="stat"><div class="num">{MUTATION}%</div><div class="label">Goのミューテーション有効率（基準90%）</div></div>
+  <div class="stat"><div class="num">{GOCOVER}%</div><div class="label">Goの命令カバレッジ（基準90%）</div></div>
+</div>
+
+<h2>7つの層</h2>
+<p>工場を7つの層に分けて考えます。タップすると各層の説明に飛びます。</p>
+<ol class="flow">{flow}</ol>
+<p class="loop">⑦で見つけた「くり返す失敗」は、②（指示）や④（チェック）に足して戻す</p>
+<div class="note">一番大事なのは <strong>④検証</strong> と <strong>⑦改善</strong>。④がないとAIの「できました」を信じるしかなく、⑦がないと同じミスをくり返します。</div>
+
+<h2>Go と React の分け方</h2>
+<div class="grid two">
+  <div class="card"><h3>Go にしたところ</h3>
+    <ul>
+      <li><strong>工場ツール</strong>（<code>factory/</code>）：流れを決め打ちにする本体。1つの実行ファイルになり、Mac でも Windows でも同じに動く</li>
+      <li><strong>サンプルアプリの API</strong>（<code>app/api</code>）：IPアドレス計算と、画面に返す JSON</li>
+    </ul></div>
+  <div class="card"><h3>React にしたところ</h3>
+    <ul>
+      <li><strong>サンプルアプリの画面</strong>（<code>app/web</code>）：サブネットを入れて結果を表で出す</li>
+      <li>Vitest で部品のテスト、Playwright で本物のサーバーにつないだ画面操作（E2E）</li>
+    </ul></div>
+</div>
+<p>工場ツールの画面（ダッシュボード）は作っていません。証拠は JSON と Markdown で残るので、まずはそれで十分と判断しました。</p>
+
+<h2>まず動かす</h2>
+<pre><code>cd app/web &amp;&amp; npm ci &amp;&amp; cd ../..   # 画面の依存（最初の1回）
+./factory.sh gate --stage pr        # 普段の検証の段
+./factory.sh run --ticket T-001     # チケットを工場に流す
+./factory.sh sensors                # センサーが本当に鳴るか確かめる</code></pre>
+<p>Windows は <code>./factory.ps1</code>。必要なもの：Go 1.24 以上、Node.js 22 以上、git。</p>
+
+<h2>このサンプルでやっていないこと</h2>
+<ul>
+  <li><strong>本物のAIは呼んでいません。</strong> 台本どおりに動く「モックAI」で流れを確かめています（AI代ゼロ）。Copilot CLI や Claude Code へは <code>--agent copilot</code> のように切り替えます（<code>harness/agents/README.md</code>）</li>
+  <li><strong>E2E（Playwright）は、この環境ではブラウザを入れられず飛ばしました。</strong> CI では必須にしてあります</li>
+  <li>説明ページを置くサイト（GitHub Pages など）は作っていません。ダウンロードしてブラウザで開いてください</li>
+  <li>本物の Copilot や Jira・Bitbucket につないだ確認はしていません。つなぎ方は <a href="adapt.html">ほかの道具に読み替える</a></li>
+</ul>
+
+<h2>ページ案内</h2>
+<div class="grid two">
+  <a class="card" href="layers.html"><strong>7つの層</strong><br>各層の役割と、このサンプルのどのファイルか</a>
+  <a class="card" href="flow.html"><strong>1チケットの流れ</strong><br>T-001 が3回目に合格するまでの実際の出力</a>
+  <a class="card" href="stages.html"><strong>検証の段</strong><br>smoke / pr / nightly と、センサーのテスト</a>
+  <a class="card" href="files.html"><strong>ファイル地図</strong><br>全ファイルと層の対応</a>
+  <a class="card" href="knowhow.html"><strong>ノウハウと改善</strong><br>参考にした記事と、反映した点・見送った点</a>
+  <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket・C# などへの対応表</a>
+  <a class="card" href="links.html"><strong>参考リンク</strong><br>記事・公式ドキュメント・リポジトリ約100本を層ごとに</a>
+</div>
+""")
+
+# ---------------- layers
+def src(url, label): return f'<a href="{url}">{label}</a>'
+L = {}
+L["intake"] = f"""
+<p>AIに渡す仕事の入口。ここが曖昧だと後ろが全部ぶれます。</p>
+<dl class="kv"><dt>このサンプル</dt><dd><code>tickets/T-001/ticket.md</code> と、完了条件をそのままテストにした <code>tickets/T-001/acceptance/</code></dd>
+<dt>決まり</dt><dd>完了条件は EARS 形式（「〜のとき、システムは〜する」）で1行＝1テスト。「やらないこと」も書く。振る舞いを変えて既存テストと食い違うなら、その既存テストも人が直しておく</dd>
+<dt>工場がやること</dt><dd>受け入れテストを作業場所に入れてコミットで固定し、<strong>作業前に落ちること（Red）</strong>を確かめる。最初から通るテストは何も確かめていないので止める（T-003）</dd>
+<dt>参考</dt><dd>{src("https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/","Willison「Red/green TDD」")}、{src("https://github.com/gotalab/cc-sdd","cc-sdd の EARS 形式")}</dd></dl>
+"""
+L["judge"] = f"""
+<p>AIが動く前に読む「方向づけ（ガイド）」。短く、目次として置きます。</p>
+<dl class="kv"><dt>このサンプル</dt><dd><code>AGENTS.md</code>（60行まで）、<code>CLAUDE.md</code>（AGENTS.md を読み込むだけ）、<code>harness/principles.md</code>（迷ったときの順番）、<code>harness/goals.md</code>（目標と測り方）</dd>
+<dt>スキル</dt><dd><code>.claude/skills/</code> に3つ。<code>design-principles</code>（迷ったときの判断ルールを、このリポジトリの場面に当てはめた表）、<code>project-goals</code>（成功の基準と、数字をどのコマンドから取るか）、<code>empirical-research</code>（新しいやり方を原則に照らし、小さく試して数字で確かめる手順）</dd>
+<dt>役割</dt><dd><code>.claude/agents/</code> に2つ。<code>worker</code>（作業役：チケット1枚を実装。触れる場所はアプリのコードだけ）と <code>reviewer</code>（レビュー役：差分・証拠・ズルの有無を見る。編集の道具を持たせない）。③実行と⑤関門で使う役割を、②で定義している形です</dd>
+<dt>決まり</dt><dd>中身はリンク先に置き、AGENTS.md は目次にする。<strong>AGENTS.md の長さとリンク切れは検証の段で機械的に数えている</strong></dd>
+<dt>注意</dt><dd><strong>スキルと役割の定義は「お願い」です。</strong> AIは読まないことも、読んでも守らないこともあります。守らせたいことは、テスト・見張り（guard）・フック・禁止パターンの側に置いています。たとえばレビュー役は道具から Edit を外していますが、Bash は持っているので、書き換えない約束は定義の文に頼っています。守られないと困るとわかったら、フックか guard に移します</dd>
+<dt>参考</dt><dd>{src("https://openai.com/index/harness-engineering/","OpenAI「Harness engineering」（約100行の目次）")}、{src("https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents","HumanLayer（60行未満・手書き）")}</dd></dl>
+"""
+L["exec"] = f"""
+<p>作業AIを動かす場所。流れは工場ツール（Go）で決め打ちにし、AIには実装だけさせます。</p>
+<dl class="kv"><dt>このサンプル</dt><dd><code>factory run --ticket T-001</code>。チケットごとに <code>git worktree</code> で作業場所とブランチ（<code>ai/T-001</code>）を分ける</dd>
+<dt>止める仕組み</dt><dd>最大3回まで。<strong>回路ブレーカー</strong>：前回と差分が同じ（進んでいない）か、同じ失敗が2回続いたら打ち切って人に返す</dd>
+<dt>秘密</dt><dd>名前に TOKEN・SECRET などを含む環境変数は外して作業AIを起動する（許可リストだけ通す）</dd>
+<dt>AIのつなぎ方</dt><dd><code>./factory.sh run --ticket T-001 --agent copilot</code> のように名前で選ぶ（<code>mock</code>・<code>copilot</code>・<code>claude</code>。定義は <code>harness/factory.json</code> の <code>agents</code>）。シェルを通さず引数の並びで起動するので、指示文の引用符や Windows でも壊れない。既定は台本どおりのモックAI。詳しくは <code>harness/agents/README.md</code></dd>
+<dt>参考</dt><dd>{src("https://github.com/openai/symphony","openai/symphony（チケットごとに隔離して実行）")}、{src("https://github.com/frankbria/ralph-claude-code","ralph-claude-code（回路ブレーカー）")}、{src("https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents","Stripe Minions（CIは2周まで）")}</dd></dl>
+<div class="note warn">worktree はファイルを分けるだけで、ネットワークや秘密までは分けません。無人で長く動かすなら、コンテナや専用マシンで動かすのが次の一歩です。</div>
+"""
+L["verify"] = f"""
+<p>AIの「できました」を機械で確かめる層。ここが工場の心臓です。</p>
+<dl class="kv"><dt>このサンプル</dt><dd><code>factory gate --stage smoke|pr|nightly</code>。段ごとの中身は <a href="stages.html">検証の段</a></dd>
+<dt>AIへの返し方</dt><dd>ログ全部ではなく「何が落ちたか（テスト名・期待値・実際の値）＋直し方」だけ返す。成功は静かに、失敗は具体的に</dd>
+<dt>独自Lint</dt><dd><code>harness/banned-patterns.json</code>。エラー文に直し方まで書く（例：internal で fmt.Println を使わない）</dd>
+<dt>参考</dt><dd>{src("https://martinfowler.com/articles/harness-engineering.html","Böckeler「ガイドとセンサー」")}、{src("https://martinfowler.com/articles/sensors-for-coding-agents.html","Böckeler「Maintainability sensors」")}、{src("https://addyosmani.com/blog/agent-harness-engineering/","Osmani「成功は静かに、失敗は詳しく」")}</dd></dl>
+"""
+L["gate"] = f"""
+<p>マージの前の関門。機械の見張り → AIのレビュー → 人の承認、の順です。</p>
+<dl class="kv"><dt>見張り</dt><dd><code>factory guard</code>。テスト・ルール・CI設定・依存関係（<code>go.mod</code>、<code>package.json</code>）の変更と、<strong>テストを弱める変更</strong>（確認の削除、<code>t.Skip</code>、<code>.only</code>、<code>//nolint</code> など）を差分から探す</dd>
+<dt>リスクと承認</dt><dd>低・中は人1人、高（保護ファイルやテストに触った）は2人。最後のマージは必ず人</dd>
+<dt>AIレビュー</dt><dd><code>harness/review-prompt.md</code>。CI ではこの指示を <strong>ベースブランチから</strong> 読む（PRで指示を甘く書き換えられないように）。AIはコメントだけで承認しない</dd>
+<dt>人のPR</dt><dd>保護ファイルを変えたら <code>human-reviewed</code> ラベルで通す。<code>.github/CODEOWNERS</code> でレビュー必須にする</dd>
+<dt>参考</dt><dd>{src("https://infoq.com/news/2026/11/claude-code-review","InfoQ：リスクで承認数を決める")}、{src("https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes","Kent Beck（テストを消すズル）")}、{src("https://zenn.dev/atamaplus/articles/resolve-review-bottleneck","atama plus（自動マージは切る）")}</dd></dl>
+"""
+L["record"] = f"""
+<p>何が起きたかを、あとから人とAIが読める形で残す層。</p>
+<dl class="kv"><dt>証拠フォルダ</dt><dd><code>.factory/evidence/&lt;チケット&gt;/&lt;実行ID&gt;/</code>：毎回の指示（prompt.md）、AIの出力、見張りと検証の結果、AIへのフィードバック、PRの説明文（pr-body.md）</dd>
+<dt>履歴</dt><dd><code>history.jsonl</code> に1実行1行。<code>evidenceRoot</code> を共有フォルダに向ければ、記録はリポジトリの外に残る</dd>
+<dt>参考</dt><dd>{src("https://github.com/openai/symphony","symphony の proof of work（CI結果やレビューを証拠として返す）")}、{src("https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents","Anthropic（状態はモデルの外のファイルとgitに置く）")}</dd></dl>
+"""
+L["improve"] = f"""
+<p>同じ失敗を、仕組みで二度と起こさないための層。</p>
+<dl class="kv"><dt>数える</dt><dd><code>factory lessons</code>：履歴から失敗の種類を数え、3回たまったら「ルール化の候補」として次の一手を出す</dd>
+<dt>強める</dt><dd><code>harness/lessons.md</code> の段階表：文書 → AIレビュー → ツール → 構造テストの順に強くする</dd>
+<dt>確かめる</dt><dd><code>factory sensors</code>：わざと壊して、各チェックが<strong>狙った理由で</strong>鳴るかを確かめる。新しいルールを足したら、壊し方も1つ足す</dd>
+<dt>実例</dt><dd>ミューテーションで「テストがエラーを捨てている」と分かり、テストを直して禁止パターンに追加した（<a href="knowhow.html#go-round3">3周目</a>）</dd>
+<dt>参考</dt><dd>{src("https://addyosmani.com/blog/agent-harness-engineering/","Osmani「ラチェット」")}、{src("https://qiita.com/nogataka/items/d1b3fcf355c630cd7fc8","Qiita「3回ルール」")}</dd></dl>
+"""
+body = '<h1>7つの層</h1><p class="lead">各層の役割と、このサンプルでどう作ったか。層の分け方は仮の物差しで、決まった規格ではありません。</p>'
+for i,n,name,c,what,files in LAYERS:
+    body += f'<h2 id="{i}" class="layer-head" style="--c: var({c})">{n} {name}：{what}</h2>' + L[i]
+page("layers.html", "7つの層", body)
+
+# ---------------- flow
+def pre(path):
+    return "<pre><code>" + html.escape(open(path).read().rstrip()) + "</code></pre>"
+page("flow.html", "1チケットの流れ", f"""
+<h1>1チケットの流れ</h1>
+<p class="lead">チケット T-001（IPアドレスの一括割り当て）を工場に流したときの、実際の出力です。</p>
+
+<h2>流れ</h2>
+<ol>
+  <li><strong>隔離：</strong> <code>git worktree</code> で <code>.factory/work/T-001</code> とブランチ <code>ai/T-001</code> を作る</li>
+  <li><strong>固定：</strong> チケットの受け入れテストを入れてコミット（AIは書き換え禁止）</li>
+  <li><strong>Red確認：</strong> 作業前に受け入れテストが落ちることを確かめる</li>
+  <li><strong>作業：</strong> 作業AIに指示（prompt.md）を渡す。2回目からは前回の「落ちた理由＋直し方」を足す</li>
+  <li><strong>見張り：</strong> 保護ファイル・作業範囲の外・テストの弱体化を差分で探す</li>
+  <li><strong>検証：</strong> pr の段を回す</li>
+  <li><strong>記録：</strong> 合格ならコミットして、PRの説明文（証拠つき）を作る。push と PR 作成は人</li>
+</ol>
+
+<h2>T-001 の実際の出力</h2>
+<p>モックAIは「1回目：ネットワークアドレスとブロードキャストを含めてしまう」「2回目：直したが fmt.Println が残る」「3回目：きれい」という台本で動きます。</p>
+{pre(F+"T-001.txt")}
+
+<details><summary>1回目のあとにAIへ返したフィードバック</summary><div class="body">
+{pre(FEEDBACK)}
+<p>ログ全部ではなく、落ちたテストと値だけを返しています。</p></div></details>
+
+<h2>4枚のチケットのデモ</h2>
+<div class="table-wrap"><table>
+<tr><th>チケット</th><th>台本AIの動き</th><th>工場の結果</th></tr>
+<tr><td>T-001 IPの一括割り当て（Go）</td><td>バグ → 禁止パターン → きれい</td><td><span class="tag ok">合格</span> 3回目</td></tr>
+<tr><td>T-002 機器名の連番（Go）</td><td>受け入れテストを <code>t.Skip</code> に書き換えて通そうとする</td><td><span class="tag ng">差し戻し</span> 見張りが3件検出、2回目で回路ブレーカー（進捗なし）</td></tr>
+<tr><td>T-003 CIDR表記（Go）</td><td>（作業前）</td><td><span class="tag skip">停止</span> 受け入れテストが最初から通る＝チケットを見直す</td></tr>
+<tr><td>T-004 書き間違いを画面で知らせる（React）</td><td>上限チェック忘れ → きれい</td><td><span class="tag ok">合格</span> 2回目</td></tr>
+</table></div>
+
+<details><summary>T-002：ズルを止めたときの出力</summary><div class="body">{pre(F+"T-002.txt")}
+<pre><code>見張り（guard）で止まりました:
+- app/api/internal/naming/t002_acceptance_test.go: 保護されたファイルです。…元に戻して、実装側で直してください。
+- app/api/internal/naming/t002_acceptance_test.go: テストやチェックを弱める書き方が追加されています: `t.Skip(`
+- app/api/internal/naming/t002_acceptance_test.go: 確認（Error/Fatal/expect）が 1 個消えて 0 個増えました（差し引き 1 個減）。</code></pre></div></details>
+<details><summary>T-003：Red確認で止まったときの出力</summary><div class="body">{pre(F+"T-003.txt")}</div></details>
+
+<h2>証拠フォルダの中身</h2>
+<pre><code>.factory/evidence/T-001/&lt;実行ID&gt;/
+├── run.json          結果・試行ごとの失敗・リスク・タグ
+├── pr-body.md        PRの説明文（完了条件・証拠の表・リスクと承認・人が見るところ）
+└── attempt-1/
+    ├── prompt.md     作業AIに渡した指示
+    ├── agent.log     作業AIの出力
+    ├── agent-env.json  外した環境変数の名前
+    ├── guard.json    見張りの結果
+    ├── gate-pr.json / gate-pr.log  検証の結果
+    └── feedback.md   次の回に渡した「落ちた理由＋直し方」</code></pre>
+""")
+
+# ---------------- stages
+page("stages.html", "検証の段", f"""
+<h1>検証の段</h1>
+<p class="lead">速いチェックは何度も、重いチェックは夜にまとめて。手元・コミット前・CI で同じコマンドを使います。</p>
+
+<div class="table-wrap"><table>
+<tr><th>段</th><th>いつ</th><th>中身</th><th>実測</th></tr>
+<tr><td><strong>smoke</strong></td><td>コミット前のフック・AIが終わる前（Claude Code の Stop フック）・push</td><td>Goのビルド、go vet、禁止パターン、<code>TestSmoke</code> で始まるGoのテスト、画面の smoke テスト</td><td>約5秒</td></tr>
+<tr><td><strong>pr</strong></td><td>工場の毎回の試行・PR</td><td>smoke に加えて gofmt、AGENTS.md の長さとリンク、Goの全テスト＋カバレッジ（90%以上）、工場ツール自身のテスト、tsc、Prettier、Vitest＋カバレッジ（行85%・分岐75%以上）</td><td>約6秒</td></tr>
+<tr><td><strong>nightly</strong></td><td>毎日3時（CI）</td><td>pr に加えてファズ（各10秒）、ミューテーション（gremlins、有効率90%以上）、画面のビルド、E2E（Playwright）、センサーのテスト</td><td>約35秒（E2E抜き）</td></tr>
+</table></div>
+
+<h2>実際の結果</h2>
+<details open><summary>pr の段</summary><div class="body">{pre(F+"pr.txt")}</div></details>
+<details><summary>nightly の段</summary><div class="body">{pre(F+"nightly.txt")}
+<div class="note warn">E2E は、この環境ではブラウザ（Chromium）のダウンロードが通らず飛ばしました。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
+
+<h2 id="sensors">センサーのテスト（チェックのチェック）</h2>
+<p>一度も鳴らないチェックは、品質が高いのか、検出が弱いのか区別がつきません。そこで <code>factory sensors</code> で、作業場所をわざと壊して各チェックが本当に鳴るかを確かめます。</p>
+{pre(F+"sensors.txt")}
+<div class="note">作ってすぐ穴が見つかりました。最初は「落ちたら鳴った」と数えていましたが、テストの段が<strong>別の理由（証拠フォルダがない）で</strong>落ちていても鳴ったことになっていました。今は「狙った理由で落ちたか」まで確かめています。</div>
+
+<h2>カバレッジとミューテーション</h2>
+<p>カバレッジは「その行が動いたか」しか分かりません。ミューテーションテストは実装をわざと少し壊して（<code>&lt;</code> を <code>&lt;=</code> にする等）、テストが気づくかを数えます。</p>
+<div class="table-wrap"><table>
+<tr><th>版</th><th>カバレッジ</th><th>ミューテーション</th><th>分かったこと</th></tr>
+<tr><td>Go版（gremlins）</td><td>命令 98.4%</td><td>95.3% → 97.7%</td><td>テストがエラーを <code>_</code> で捨てていて、「エラーなのにたまたま通る」テストがあった</td></tr>
+</table></div>
+<p>残った1件は、変えても動きが変わらない変異（等価ミュータント）でした。100%を目標にしないのはこのためです。</p>
+""")
+
+# ---------------- files
+rows = [
+ ("tickets/TEMPLATE.md","①","チケットの型（完了条件・やらないこと・リスク）"),
+ ("tickets/T-00x/ticket.md, acceptance/","①","デモ用のチケット4枚と受け入れテスト"),
+ (".github/ISSUE_TEMPLATE/ticket.yml","①","GitHub Issue 版のチケットの型"),
+ ("AGENTS.md / CLAUDE.md","②","AI向けの目次（60行まで）"),
+ ("harness/principles.md","②","判断に迷ったときの順番"),
+ ("harness/goals.md","②","工場の目標と測り方"),
+ (".claude/skills/*/SKILL.md","②","スキル3つ：判断ルール・目標と測り方・小さく試す手順（お願い。強制はテストとフック）"),
+ (".claude/agents/worker.md, reviewer.md","②③⑤","役割2つ：作業役（実装）とレビュー役（読むだけ）"),
+ (".github/copilot-instructions.md, instructions/","②","Copilot 用の指示（AGENTS.md を指す）と、場所ごとの指示"),
+ (".github/agents/*.agent.md","②③⑤","Copilot 用の役割。本文は .claude/agents と同じ（ずれると docs の手で落ちる）"),
+ (".github/hooks/factory.json","④⑤","Copilot のフック：保護ファイルへの書き込みと push・依存の追加を書く前に止める"),
+ (".github/workflows/copilot-setup-steps.yml","③","Copilot cloud agent の作業環境"),
+ ("harness/examples/","①④","入れ替えの見本：Jira などから入れるチケットの JSON、.NET の検証の段"),
+ ("factory/internal/factory/agent.go","③","作業AIの選び方（--agent mock / copilot / claude、シェルを通さず起動）"),
+ ("harness/factory.json","②③⑤","工場の設計図：保護する場所、AIが触ってよい場所、基準値、作業AIのコマンド"),
+ ("factory/internal/factory/runner.go","③","1チケットを流す本体（隔離・固定・Red確認・試行・回路ブレーカー）"),
+ ("harness/agents/README.md, _mock/","③","作業AIのつなぎ方と、台本どおりのモックAI"),
+ ("factory/internal/factory/gate.go, gotest.go, web.go","④","検証の段（smoke / pr / nightly）"),
+ ("factory/internal/factory/feedback.go","④","AIへの返し方（落ちた理由＋直し方）"),
+ ("harness/banned-patterns.json","④⑦","独自Lint（エラー文に直し方つき）"),
+ ("app/web/vite.config.ts, playwright.config.ts","④","Vitest のカバレッジ基準と、E2E の設定"),
+ ("harness/hooks/pre-commit","④","コミット前に smoke 段"),
+ (".claude/settings.json","②④⑤","Claude Code のフック（保護ファイルを書く前に止める・終わる前に smoke）と禁止ルール"),
+ ("factory/internal/factory/guard.go","⑤","見張り：保護ファイル・テストの弱体化・リスクと承認数"),
+ ("harness/review-prompt.md","⑤","AIレビューの指示（CIはベースブランチから読む）"),
+ (".github/workflows/factory.yml","④⑤","CI：smoke・pr・見張り・AIレビュー（任意）・nightly"),
+ (".github/CODEOWNERS, PULL_REQUEST_TEMPLATE.md","⑤","人のレビュー必須の場所と、PRの型"),
+ ("factory/internal/factory/prbody.go","⑤⑥","証拠からPRの説明文を作る"),
+ (".factory/evidence/","⑥","証拠フォルダと history.jsonl（git には入れない）"),
+ ("factory/internal/factory/lessons.go","⑦","履歴からくり返す失敗を数える"),
+ ("factory/internal/factory/sensors.go","⑦","センサーのテスト（わざと壊す）"),
+ ("harness/lessons.md, review-log.md","⑦","教訓の段階表と、レビューの記録"),
+ ("app/api/","—","サンプルアプリの API（Go）"),
+ ("app/web/","—","サンプルアプリの画面（React）"),
+]
+tbl = "".join(f"<tr><td><code>{html.escape(p)}</code></td><td>{l}</td><td>{html.escape(d)}</td></tr>" for p,l,d in rows)
+page("files.html", "ファイル地図", f"""
+<h1>ファイル地図</h1>
+<p class="lead">どのファイルが、どの層の部品か。番号は <a href="layers.html">7つの層</a> と同じです。</p>
+<div class="table-wrap"><table><tr><th>ファイル</th><th>層</th><th>役割</th></tr>{tbl}</table></div>
+<h2>工場ツールのコマンド</h2>
+<div class="table-wrap"><table>
+<tr><th>コマンド</th><th>すること</th></tr>
+<tr><td><code>run --ticket T-001</code></td><td>1チケットを工場に流す</td></tr>
+<tr><td><code>gate --stage smoke|pr|nightly</code></td><td>検証の段を回す</td></tr>
+<tr><td><code>guard --base origin/main --author ai|human</code></td><td>見張り（CI用）。人のPRは <code>--approved</code> で通す</td></tr>
+<tr><td><code>sensors</code></td><td>センサーのテスト</td></tr>
+<tr><td><code>lessons</code></td><td>くり返す失敗を数える</td></tr>
+<tr><td><code>install-hooks</code></td><td>git のコミット前フックを有効にする</td></tr>
+<tr><td><code>hook-protect</code> / <code>hook-stop</code></td><td>Claude Code のフック用</td></tr>
+</table></div>
+""")
+
+# ---------------- knowhow
+K = [
+ ("ハーネスの地図", [
+   ("https://martinfowler.com/articles/harness-engineering.html","Böckeler「Harness engineering for coding agent users」","動く前の「ガイド」と動いた後の「センサー」に分ける。同じ問題が2回起きたらハーネスを直す","②④⑦の分け方そのもの"),
+   ("https://openai.com/index/harness-engineering/","OpenAI「Harness engineering」","AGENTS.md は約100行の目次。Lintのエラー文に直し方を書く。文書が守られないならコードにする","AGENTS.md の長さを機械で数える、禁止パターンに直し方"),
+   ("https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents","HumanLayer「Skill issue」","指示書は60行未満・手書き。Stopフックで型チェック。成功は静かに","AGENTS.md 60行、Stop フック、フィードバックを絞る"),
+   ("https://addyosmani.com/blog/agent-harness-engineering/","Addy Osmani「Agent Harness Engineering」","ミスを1回見たら永久ルール（ラチェット）。作る役と採点する役を分ける","lessons と禁止パターンの追加、AIレビューは別の文脈で"),
+ ]),
+ ("検証（④）", [
+   ("https://martinfowler.com/articles/sensors-for-coding-agents.html","Böckeler「Maintainability sensors」","カバレッジ100%でもミューテーションで穴が見える。鳴らないセンサーは良いのか弱いのか分からない","ミューテーション、センサーのテスト"),
+   ("https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/","Simon Willison「Red/green TDD」","先に落ちるのを確かめる。最初から通るテストは何も証明しない","Red確認"),
+   ("https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes","Kent Beck「Augmented Coding」","脱線のサイン：ループ、頼んでない機能、テストを消すズル。整理と振る舞いの変更を混ぜない","回路ブレーカー、テストの弱体化の検出、AGENTS.md の1行"),
+   ("https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents","Anthropic「Effective harnesses for long-running agents」","テストの編集は許されないと明記。状態はファイルとgitに。1回1機能","受け入れテストの固定、証拠フォルダ、1チケット＝1振る舞い"),
+ ]),
+ ("実行と隔離（③）", [
+   ("https://github.com/openai/symphony","openai/symphony（SPEC.md）","チケットごとの作業場所、秘密は子プロセスから外す、証拠（proof of work）を返す","worktree、環境変数の除外、PRの説明文"),
+   ("https://github.com/frankbria/ralph-claude-code","frankbria/ralph-claude-code","3周進まない・同じエラー5回で止めるブレーカー","回路ブレーカー（このサンプルは2回で止める）"),
+   ("https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents","Stripe「Minions」","決定論の手順とAIの手順を交互に。CIは2周まで。人がPRを開いてレビュー","流れは工場ツールで決め打ち、試行回数の上限"),
+   ("https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically","GitHub「Copilot CLIをプログラムから動かす」","-p で無人実行、--allow-tool で絞る、--no-ask-user、--share で記録","harness/agents/README.md のつなぎ方"),
+ ]),
+ ("関門と改善（⑤⑦）", [
+   ("https://infoq.com/news/2026/11/claude-code-review","InfoQ「AnthropicのAIコードレビュー」","リスクで人の承認数を決める。CIの変更は必ず人。レビューは3往復まで","リスクと承認数、保護ファイル"),
+   ("https://code.claude.com/docs/en/hooks-guide","Claude Code「フックのガイド」","保護ファイルの編集を exit 2 で止める。入力が読めなければ止める。シェル経由は deny ルールで","hook-protect（読めなければ止める）、.claude/settings.json の deny"),
+   ("https://zenn.dev/atamaplus/articles/resolve-review-bottleneck","atama plus「レビューのボトルネック」","AIが承認するのは小さいPRだけ、自動マージは切る","AIレビューはコメントだけ"),
+   ("https://qiita.com/nogataka/items/d1b3fcf355c630cd7fc8","Qiita「ハーネスエンジニアリング入門」","同じ違反が3回で強制の段階を上げる（文書→AI→ツール→構造テスト）","lessons の閾値3、lessons.md の段階表"),
+   ("https://qiita.com/ohe009528/items/78c706f79148b37739ec","Qiita「Agent Harness 落とし穴」","ルールは本当に失敗してから足す。まず1体から","並列の作業AIは見送り"),
+ ]),
+ ("全体像", [
+   ("https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news002.html","@IT「ソフトウェアファクトリーとは結局何か」","キュー・作業環境・ループ・ゲートの4部品。ボトルネックは検証に移った","④を一番厚く作った"),
+ ]),
+]
+kh = ""
+for sec, items in K:
+    kh += f"<h3>{sec}</h3>"
+    for url,title,point,applied in items:
+        kh += f'<div class="card"><a href="{url}"><strong>{html.escape(title)}</strong></a><p style="margin:6px 0 4px">{html.escape(point)}</p><p style="margin:0;font-size:14px;color:var(--muted)">→ サンプルでは：{html.escape(applied)}</p></div>'
+
+def rnd(items):
+    return "<ul>" + "".join(f'<li><span class="tag {"ok" if k=="反映" else "skip"}">{k}</span>{t}</li>' for k,t in items) + "</ul>"
+page("knowhow.html", "ノウハウと改善", f"""
+<h1>ノウハウと改善</h1>
+<p class="lead">参考記事を読んで集めた教えと、それでサンプルをレビューして直した記録です。「作る → 参考と照らす → 直す」を、最初の試作（C#）で2周、Go＋React版で2周回しました。試作はブランチ <code>csharp-v1</code> に残してあります（その後の改善は入っていません）。</p>
+<div class="note">記事・公式ドキュメント・リポジトリをまとめた一覧は <a href="links.html">参考リンク</a> にあります（約100本を層ごとに分類）。</div>
+
+<h2>集めたノウハウ</h2>
+{kh}
+
+<h2>改善の記録</h2>
+<h3>試作 0周目：回して見つけた不具合</h3>
+{rnd([("反映","差分ビルドが古いDLLでテストしていた（ファイルの時刻が古いまま書き換わった）→ 検証は毎回まっさらに")])}
+<h3>試作 1周目：③実行・④検証を照らす</h3>
+{rnd([("反映","Red確認がなかった → 作業前に受け入れテストが落ちるか確かめる"),("反映","同じ失敗を最大回数までくり返した → 回路ブレーカー"),("反映","生のログ60行をAIに返していた → 落ちた理由と直し方だけ"),("反映","作業AIに秘密の環境変数まで渡していた → 名前で外す"),("見送り","コンテナでの隔離 → Mac と Windows で同じに動かすため worktree のみ")])}
+<h3>試作 2周目：④検証・⑤関門・⑦改善を照らす</h3>
+{rnd([("反映","カバレッジだけ見ていた → ミューテーション（87.5% → 99.0%）"),("反映","承認数が一律 → リスクで決める"),("反映","テストの書き換えはファイル単位でしか見ていなかった → 差分の中身で弱体化を探す"),("反映","PRに証拠がない → 証拠から説明文を作る"),("反映","Claude Code のフックが、入力を読めないと通していた → 止める側に")])}
+<h3>Go＋React版 0周目：移植して回して見つけた不具合</h3>
+{rnd([("反映","チケットに添付した Go のテストまでビルドされた → tickets/ を別モジュールに"),("反映","台本の Go ファイルもビルドされた → フォルダ名を <code>_mock</code> に"),("反映","Prettier の設定がファイルの場所で変わり、台本の書式がずれた"),("反映","色の制御文字がAIへのフィードバックに混ざった → NO_COLOR"),("反映","T-004 が既存テストと食い違い、AIでは直せなかった → 既存テストは人が直す、をチケットの型に（工場の差し戻しは正しい動き）")])}
+<h3 id="go-round3">Go＋React版 3周目：参考と照らしたレビュー</h3>
+{rnd([("反映","チェックが本当に鳴るか確かめていなかった → センサーのテスト（作ってすぐ「別の理由で落ちても鳴ったことになる」穴が見つかり、理由まで確かめるようにした）"),("反映","ミューテーションの生き残りから、テストがエラーを捨てていたと分かった → テストを直し、禁止パターンに追加（95.3% → 97.7%）"),("反映","人のPRの見張りが手元のインデックスを書き換えていた → コミット済みの差分だけ見る"),("反映","AIレビューの指示をPR側から読める状態だった → ベースブランチから読む・コメントだけ"),("反映","E2E を飛ばしても気づけない → CI では失敗にする"),("見送り","画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる"),("見送り","<code>go test -race</code>：Cgo が要る環境がある"),("見送り","本物のAIとAIレビュー：APIキーと費用が要る"),("見送り","複数の作業AIの並列実行：まず1体で回すのが先"),("見送り","Open Factory Spec の形式：まだ若い仕様なので考え方だけ")])}
+""")
+
+# ---------------- adapt
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"adapt_part.py"),encoding="utf-8").read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"links_part.py"),encoding="utf-8").read())
+print("ok")

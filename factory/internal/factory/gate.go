@@ -275,8 +275,8 @@ func (g *Gate) docs() *Step {
 	} else if lines := strings.Count(string(b), "\n"); lines > g.Config.AgentsMdMaxLines {
 		bad(fmt.Sprintf("AGENTS.md が %d 行あります（上限 %d 行）", lines, g.Config.AgentsMdMaxLines))
 	}
-	files := []string{"AGENTS.md", ".github/copilot-instructions.md"}
-	for _, pat := range []string{".claude/skills/*/SKILL.md", ".claude/agents/*.md", ".github/agents/*.agent.md", ".github/instructions/*.instructions.md"} {
+	files := []string{"AGENTS.md", "README.md", ".github/copilot-instructions.md"}
+	for _, pat := range []string{"harness/*.md", "harness/*/README.md", "docs/src/README.md", ".claude/skills/*/SKILL.md", ".claude/agents/*.md", ".github/agents/*.agent.md", ".github/instructions/*.instructions.md"} {
 		m, _ := filepath.Glob(filepath.Join(g.Root, pat))
 		for _, f := range m {
 			rel, _ := filepath.Rel(g.Root, f)

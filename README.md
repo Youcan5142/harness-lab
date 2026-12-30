@@ -1,36 +1,61 @@
-# ソフトウェアファクトリーのサンプルハーネス（Go＋React）
+# harness-lab：ソフトウェアファクトリーのサンプル（Go＋React）
 
-チケットを入れると、AIが作業し、機械が検証し、証拠つきで人に返ってくる流れを、小さく再現したサンプル。
-説明は [docs/index.html](docs/index.html)（ブラウザで開く。スマホでも読める）。参考にした記事・リポジトリは [REFERENCES.md](REFERENCES.md) にまとめてある。
+## これは何
+チケットを入れると、AIが作業し、機械が検証し、証拠つきで人に返ってくる。その「AIのまわりの仕組み（ハーネス）」を、小さく実際に動く形で組んだサンプル。
 
-## すぐ試す
+- **工場ツール（Go）：** チケットごとに作業場所を分け、受け入れテストを固定し、作業AIを呼び、ズルを見張り、検証して、証拠を残す
+- **サンプルアプリ（Go の API＋React の画面）：** 工場に流す題材。IPアドレスの計算をする小さなアプリ
+- **AIは台本どおりに動くモック：** AI代ゼロで流れを確かめられる。`--agent copilot` や `--agent claude` で本物に切り替える
+
+仕組みは7つの層に分けて考えている：①入口（チケット）②判断（指示・原則）③実行（作業AI）④検証 ⑤関門（見張りと人の承認）⑥記録 ⑦改善。
+
+## 3分で動かす
+必要なもの：Go 1.24 以上、Node.js 22 以上、git。Windows は `./factory.sh` を `./factory.ps1` に読み替える。
+
 ```bash
-cd app/web && npm ci && cd ../..       # 画面の依存を入れる（最初の1回）
-./factory.sh gate --stage pr            # 普段の検証の段
-./factory.sh run --ticket T-001         # チケットを工場に流す（台本どおりのAIが3回目で合格。--agent copilot で本物に）
-./factory.sh run --ticket T-002         # ズルするAI → 見張りが止め、回路ブレーカーが打ち切る
-./factory.sh sensors                    # わざと壊して、各チェックが本当に鳴るか確かめる
-./factory.sh lessons                    # 記録から、くり返している失敗を数える
+cd app/web && npm ci && cd ../..   # 画面の依存を入れる（最初の1回）
+./factory.sh gate --stage pr       # 普段の検証の段（数秒）
+./factory.sh run --ticket T-001    # チケットを工場に流す → 台本のAIが3回目で合格
+./factory.sh run --ticket T-002    # ズルするAI → 見張りが止め、回路ブレーカーが打ち切る
+./factory.sh sensors               # わざと壊して、各チェックが本当に鳴るか確かめる
 ```
-Windows は `./factory.ps1`。必要なもの：Go 1.24 以上、Node.js 22 以上、git。
+
+結果は `.factory/evidence/<チケット>/<時刻>/` に残る（`pr-body.md`・`diff.patch`・`guard.json` など）。
+
+## どこに何がある
+| 読みたいこと | 場所 |
+|---|---|
+| 全体の説明（7つの層・1チケットの流れ・検証の段・ファイル地図） | [docs/index.html](docs/index.html)（ダウンロードしてブラウザで開く。スマホでも読める） |
+| Copilot・Jira・Bitbucket・C# への読み替え | [docs/adapt.html](docs/adapt.html) |
+| 参考にした記事・公式ドキュメント・リポジトリ | [REFERENCES.md](REFERENCES.md) |
+| AI向けの目次（作業AIが最初に読む） | [AGENTS.md](AGENTS.md) |
+| 判断の原則・目標と測り方・失敗から作ったルール | [harness/principles.md](harness/principles.md)・[harness/goals.md](harness/goals.md)・[harness/lessons.md](harness/lessons.md) |
+| 作業AIのつなぎ方（mock・copilot・claude） | [harness/agents/README.md](harness/agents/README.md) |
+| 入れ替えの見本（チケットの JSON・.NET の検証の段） | [harness/examples/](harness/examples/README.md) |
+
+| フォルダ | 中身 |
+|---|---|
+| `app/api`・`app/web` | サンプルアプリ（Go の API と React の画面） |
+| `factory/` | 工場ツール（Go）。run / gate / guard / sensors / lessons / import-ticket |
+| `harness/` | 工場の設定（`factory.json`）・禁止パターン・原則・目標・教訓・台本AI |
+| `tickets/` | チケット（完了条件つき）と受け入れテスト |
+| `.github/` | CI・PRとチケットの型・CODEOWNERS、Copilot 用の指示・役割・フック・作業環境 |
+| `.claude/` | Claude Code のフック・禁止ルール、スキル3つ、役割2つ（Copilot と共通） |
+| `docs/` | 説明ページ。元は `docs/src/`（手で直さず `docs/src/build.sh` で作り直す） |
 
 ## チームで使うときに最初にやる3手順
-1. **守る場所を合わせる：** `harness/factory.json` の `protected`（AIに触らせない場所）と `agentWritable`（触ってよい場所）を自分のリポジトリに合わせ、検証の段を `gate.skip`・`gate.extra` で入れ替える（.NET の見本は [harness/examples/factory.dotnet.json](harness/examples/factory.dotnet.json)）
+1. **守る場所を合わせる：** `harness/factory.json` の `protected`（AIに触らせない場所）と `agentWritable`（触ってよい場所）を自分のリポジトリに合わせる。検証の段は `gate.skip`・`gate.extra` で入れ替える（.NET の見本は [harness/examples/factory.dotnet.json](harness/examples/factory.dotnet.json)）
 2. **作業AIを決める：** `./factory.sh run --ticket <ID> --agent copilot`（または `claude`）。無人実行してよいかを先に確かめ、CI に guard（`./factory.sh guard`）を入れる
-3. **1枚だけ流す：** 完了条件つきのチケットを `./factory.sh import-ticket --json <file>` で入れ、受け入れテストを人が書いてから `run` で1周。証拠フォルダ（`.factory/evidence/`）の `pr-body.md` と `diff.patch` を読んで、仕組みが期待どおりか確かめる
+3. **1枚だけ流す：** 完了条件つきのチケットを `./factory.sh import-ticket --json <file>` で入れ、受け入れテストを人が書いてから `run` で1周。証拠フォルダの `pr-body.md` と `diff.patch` を読んで、仕組みが期待どおりか確かめる
 
-Copilot・Jira・Bitbucket・C# への読み替えは [docs/adapt.html](docs/adapt.html)。
+## 参考リンク
+約100本を7つの層ごとにまとめた一覧は [REFERENCES.md](REFERENCES.md)。最初に読むなら次の4本。
 
-## 中身
-| 場所 | 役割 |
-|---|---|
-| `app/api` | Go のAPI（サンプルアプリ） |
-| `app/web` | React の画面（サンプルアプリ） |
-| `factory/` | 工場ツール（Go）。run / gate / guard / sensors / lessons |
-| `harness/` | 工場の設計図・禁止パターン・原則・目標・教訓・台本AI |
-| `tickets/` | チケット（完了条件つき）と受け入れテスト |
-| `.github/` | CI・PRとチケットの型・CODEOWNERS・Copilot 用の指示・役割・フック・作業環境 |
-| `.claude/` | Claude Code のフック・禁止ルール・スキル3つ・役割2つ（作業役とレビュー役） |
+1. [「ソフトウェアファクトリー」とは結局何か](https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news002.html)（@IT）：日本語で一番まとまった解説
+2. [Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html)（Birgitta Böckeler）：ガイドとセンサーの考え方
+3. [openai/symphony](https://github.com/openai/symphony)：チケットを監視して隔離した作業場所でAIを動かす参考実装
+4. [Copilot CLIをプログラムから動かす](https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically)（GitHub公式）：無人実行と許可の絞り方
 
-## ライセンス
-MIT（[LICENSE](LICENSE)）
+## そのほか
+- 最初に C#（.NET）で作った試作は、ブランチ `csharp-v1` に残してある。その後の改善は入っていないので、仕組みは main を見る
+- ライセンスは MIT（[LICENSE](LICENSE)）
