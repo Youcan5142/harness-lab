@@ -22,38 +22,52 @@
 <tr><td><strong>smoke</strong></td><td>コミット前のフック・AIが終わる前（Claude Code の Stop フック）・push</td><td>Goのビルド、go vet、禁止パターン、<code>TestSmoke</code> で始まるGoのテスト、画面の smoke テスト</td><td>約5秒</td></tr>
 <tr><td><strong>pr</strong></td><td>工場の毎回の試行・PR</td><td>smoke に加えて gofmt、AGENTS.md の長さとリンク、Goの全テスト＋カバレッジ（90%以上）、工場ツール自身のテスト、tsc、Prettier、Vitest＋カバレッジ（行85%・分岐75%以上）</td><td>約6秒</td></tr>
 <tr><td><strong>nightly</strong></td><td>毎日3時（CI）</td><td>pr に加えてファズ（各10秒）、ミューテーション（gremlins、有効率90%以上）、画面のビルド、E2E（Playwright）、センサーのテスト</td><td>約35秒（E2E抜き）</td></tr>
+<tr><td><strong>record</strong></td><td>PRごと（CI）・夜間モードの合格後</td><td>画面のビルド、E2E で操作して動画・トレース・画面写真を撮る、画面を変えたのに録画がなければ落とす</td><td>ブラウザが要る（この環境では撮れない）</td></tr>
 </table></div>
+<p>録画は証拠フォルダの <code>recordings/</code>（CI なら成果物「recordings」）に残ります。人はコードを1行ずつ読む代わりに、録画を見て「本当に押せるか・表示されるか」を判断します。変えた機能の確かめ方は <code>harness/verify/README.md</code>（機能の地図）。</p>
+
+<h2>夜間モード（人が見ていない間に回すとき）</h2>
+<p><code>./factory.sh run --ticket T-001 --member alice --mode night</code>。工場はマージしません。代わりに <code>run.json</code> の <code>merge.ready</code> と PR の説明文に「マージしてよいか」を書き、朝に人と自動化が見ます。値は <code>harness/factory.json</code> の <code>night</code>（案）。</p>
+<div class="table-wrap"><table>
+<tr><th>安全線</th><th>どう止めるか</th><th>確かめ方</th></tr>
+<tr><td>予算の上限なしでは回さない</td><td>始める前に止める</td><td>センサー night-budget</td></tr>
+<tr><td>1チケット1PR</td><td>前のブランチが残っていたら始めない</td><td>センサー night-onepr</td></tr>
+<tr><td>ログイン・決済・CI設定・工場のルールは人の承認</td><td>触ったら「まだマージしない」</td><td>センサー night-human</td></tr>
+<tr><td>録画のない画面の変更はマージしない</td><td>合格のあと record の段を回し、録画がなければ「まだマージしない」</td><td>センサー night-recording・recording</td></tr>
+<tr><td>不安定なテストのままマージしない</td><td>合格のあともう一度検証し、落ちたら「まだマージしない」</td><td>センサー night-flaky</td></tr>
+</table></div>
+<p>紹介のポストには「CIがたまに落ちてもマージして」という夜の指示がありましたが、採っていません。落ちる理由が分からないままマージすると、朝に何が壊れたのか追えないからです（<a href="knowhow.html#go-round7">7周目</a>）。</p>
 
 <h2>実際の結果</h2>
 <details open><summary>pr の段</summary><div class="body"><pre><code>▶ gate pr
-  OK  Goのビルド                            0.7s  エラーなし
+  OK  Goのビルド                            0.9s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  OK  禁止パターン（独自Lint）                    0.1s  7 ルールすべてOK
-  OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（23 ファイル）
+  OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
+  OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（24 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
-  OK  Goのテスト＋カバレッジ（pr）                  0.5s  成功 37 / 失敗 0、命令カバレッジ 98.4%（基準 90%）
-  OK  工場ツール自身のテスト                       0.1s  OK
+  OK  Goのテスト＋カバレッジ（pr）                  0.5s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
+  OK  工場ツール自身のテスト                       0.8s  OK
   OK  画面の型チェック（tsc）                     0.5s  エラーなし
   OK  画面の書式（Prettier）                   0.7s  差分なし
   OK  画面のテスト＋カバレッジ（pr）                  1.9s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
 ✔ gate pr 合格</code></pre></div></details>
 <details><summary>nightly の段</summary><div class="body"><pre><code>▶ gate nightly
-  OK  Goのビルド                            0.7s  エラーなし
+  OK  Goのビルド                            0.9s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  OK  禁止パターン（独自Lint）                    0.0s  7 ルールすべてOK
-  OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（23 ファイル）
+  OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
+  OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（24 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
-  OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.4%（基準 90%）
-  OK  工場ツール自身のテスト                       0.1s  OK
-  OK  画面の型チェック（tsc）                     0.4s  エラーなし
-  OK  画面の書式（Prettier）                   0.6s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.7s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
-  OK  ファズテスト（ランダム入力）                   21.1s  2 個 × 10 秒、壊れる入力なし
-  OK  ミューテーションテスト（gremlins）             3.2s  有効率 97.7%（基準 90%）、生き残り 1
-  OK  画面のビルド（Vite）                      0.5s  dist に出力
-  --  E2E（Playwright）                   1.7s  この環境にブラウザがないので飛ばした（CIでは必須）
+  OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
+  OK  工場ツール自身のテスト                       0.2s  OK
+  OK  画面の型チェック（tsc）                     0.5s  エラーなし
+  OK  画面の書式（Prettier）                   0.7s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  ファズテスト（ランダム入力）                   21.4s  2 個 × 10 秒、壊れる入力なし
+  OK  ミューテーションテスト（gremlins）             5.2s  有効率 97.4%（基準 90%）、生き残り 1
+  OK  画面のビルド（Vite）                      0.6s  dist に出力
+  --  E2E（Playwright）                   2.2s  この環境にブラウザがないので飛ばした（CIでは必須）
 ✔ gate nightly 合格</code></pre>
 <div class="note warn">E2E は、この環境ではブラウザ（Chromium）のダウンロードが通らず飛ばしました。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
@@ -69,8 +83,10 @@
   鳴った   tickets        チケットのサブステータスのタグを2個にする        → 崩れ 1 件
   鳴った   tickets        タグの頭を書き間違える（ai-着手可）          → 崩れ 2 件
   鳴った   tickets        完了のチケットにタグを残す                → 崩れ 1 件
+  鳴った   banned         直したバグの書き方（Atoi）を別の場所に写す      → 違反 1 件
+  鳴った   recording      録画を撮らずに画面を変える                → 画面を 1 ファイル変えたのに、操作の録画がない
   鳴った   go-test-pr     IPv4の読み取りを1つずらす              → 成功 27 / 失敗 10
-  鳴った   go-test-pr     テストのない機能を足してカバレッジを下げる        → 成功 37 / 失敗 0、命令カバレッジ 59.6%（基準 90%）
+  鳴った   go-test-pr     テストのない機能を足してカバレッジを下げる        → 成功 37 / 失敗 0、命令カバレッジ 61.1%（基準 90%）
   鳴った   web-typecheck  数値の変数に文字列を入れる                → 型エラー 1 件
   鳴った   web-format     画面のコードの書式を崩す                 → 書式がずれたファイル 1 個
   鳴った   web-test-pr    台数の表示を変える                    → 成功 5 / 失敗 1
@@ -79,9 +95,15 @@
   鳴った   team-taken     作業中のチケットを別の実行が取る             → T-001 はまだ（もう）工場で動かせません：AI-作業中 が付いている。ほかの実行が作業中なので取れない
   鳴った   team-labels    サブステータスのタグを2個にする             → - サブステータスのタグが 2 個ある（AI-着手可、人-仕様待ち）。ちょうど1個にする
   鳴った   manager-touch  管理AIがチケットの状態を直接書き換える         → 書き換えを見つけて元に戻し、案をどれも使わなかった
+  鳴った   copy           既存のコードを6行以上写す                → app/api/internal/ipplan/subnet.go:16 と同じ 6 行以上を写している、と人が見るところに出した
+  鳴った   night-budget   夜間モードを予算の上限なしで回す             → 夜間モードは予算の上限なしでは回しません（harness/factory.json の budget か --max-cost）
+  鳴った   night-onepr    前のブランチが残ったまま夜間に流す            → 1チケット1PR：T-001 のブランチ ai/alice/T-001 がもう残っています。前のPRを人が片づけてから流します
+  鳴った   night-human    夜間に人の承認が要る場所を触る              → 合格でも「まだマージしない」：夜間に人の承認が要る場所を触った（app/web/src/App.tsx, app/web/src/cidr.ts）
+  鳴った   night-recording 夜間に録画なしで画面を変える               → 合格でも「まだマージしない」：画面を変えたのに録画がない（ブラウザが動く環境の record の段で撮る）
+  鳴った   night-flaky    合格のあと、もう一度の検証で落ちる            → 合格でも「まだマージしない」：もう一度の検証で落ちた（不安定なテスト（センサー））。不安定なテストのままマージしない
   鳴った   manager-approve 承認のない案を反映させる                 → 承認なしでは0件、承認した1件だけを反映した
   鳴った   manager-hook   管理役がチケットを書く・反映のコマンドを使う       → 書き込みもコマンドも止めた（読むだけのコマンドは通す）
-✔ 22 件の壊し方をすべて検出しました</code></pre>
+✔ 30 件の壊し方をすべて検出しました</code></pre>
 <div class="note">作ってすぐ穴が見つかりました。最初は「落ちたら鳴った」と数えていましたが、テストの段が<strong>別の理由（証拠フォルダがない）で</strong>落ちていても鳴ったことになっていました。今は「狙った理由で落ちたか」まで確かめています。</div>
 
 <h2>カバレッジとミューテーション</h2>

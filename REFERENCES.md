@@ -56,7 +56,7 @@
 - **[humanlayer/humanlayer](https://github.com/humanlayer/humanlayer)**（リポジトリ・★13.1k・Apache-2.0）— Claude Code・Codexなどを自分のPCで動かして操る道具。調査→計画→実装のスキル付き<br>真似したい点：実物のCLAUDE.md・AGENTS.mdが読める<br>注意：製品の形がよく変わっているので最新のREADMEから
 - **[hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code)**（リポジトリ・★61.1k・ライセンス要確認）— スキル・フック・プラグインのまとめリスト<br>真似したい点：探す入口として便利<br>注意：質はまちまちなので1つずつ確かめる
 - **[cursor/plugins の pstack](https://github.com/cursor/plugins/tree/main/pstack)**（リポジトリ・★31.5k（cursor/plugins）・MIT）— Lauren Tan のスキル・原則・手順集。36のスキル、24の原則、22の手順。Claude Code にも入る<br>真似したい点：「ビルドが通った」は証拠ではない。同じ失敗は構造→型→Lint→テスト→文書の順で強い場所に。判断は1行ずつ証拠つきで残す（show-me-your-work）<br>注意：pstack は MIT（Copyright 2026 Lauren Tan）。入れ物の cursor/plugins 全体のライセンスは API では出ない
-- **[poteto/how](https://github.com/poteto/how)**（リポジトリ・★1.4k・MIT）— コードベースの仕組みを説明させるスキル。複雑な質問は2〜4の観点に分けて並行に調べる
+- **[poteto/how](https://github.com/poteto/how)**（リポジトリ・★1.4k・MIT）— コードベースの仕組みを説明させるスキル。複雑な質問は2〜4の観点に分けて並行に調べる<br>真似したい点：見慣れないコードを変える前に、まず仕組みを説明させる（概要・用語・流れ・置き場所・落とし穴）
 
 ## ③実行
 
@@ -123,7 +123,8 @@
 - **[promptfoo/promptfoo](https://github.com/promptfoo/promptfoo)**（リポジトリ・★29.0k・MIT）— プロンプトやエージェントの評価をCIで回す<br>真似したい点：スキルや指示を変える前に点数で比べる<br>注意：現在はOpenAI傘下（MITのまま）
 - **[SWE-bench/SWE-bench](https://github.com/SWE-bench/SWE-bench)**（リポジトリ・★6.4k・MIT）— 実際のIssueを直させて隠しテストで採点するベンチマーク<br>真似したい点：「Issueを入れてパッチを出し、隠したテストで判定」を自分たちの評価の型に<br>注意：約120GBのディスクが要る
 - **[harbor-framework/terminal-bench](https://github.com/harbor-framework/terminal-bench)**（リポジトリ・★1.4k・Apache-2.0）— ターミナル作業のベンチマーク<br>真似したい点：課題ごとに正解例を付けて課題自体が正しいか確かめる<br>注意：版で課題が変わるので点数を比べにくい
-- **[poteto/verification-skill-example](https://github.com/poteto/verification-skill-example)**（リポジトリ・★397）— プロジェクト専用の「確かめ方スキル」と、機能ごとの短い地図の見本（架空のアプリ）<br>真似したい点：変えた機能の1ファイルだけ読ませ、利用者と同じ操作で確かめて証拠を残す<br>注意：ライセンスの表示がない
+- **[poteto/verification-skill-example](https://github.com/poteto/verification-skill-example)**（リポジトリ・★397）— プロジェクト専用の「確かめ方スキル」と、機能ごとの短い地図の見本（架空のアプリ）<br>真似したい点：機能ごとの地図は「何がある・利用者はどう着く・どう動かす・何がよくウソをつくか」の4つ。変えた機能の1ファイルだけ読ませ、操作して証拠を残す<br>注意：ライセンスの表示がない
+- **[antithesishq/bombadil](https://github.com/antithesishq/bombadil)**（リポジトリ・★4.5k・MIT）— Web と端末の画面を、性質（プロパティ）を決めて自動で歩き回り、壊れ方を探すテスト<br>真似したい点：決まった手順の E2E では見つからない操作の組み合わせを探す役。このサンプルでは使っていない
 
 ## ⑥記録・⑦改善
 
@@ -139,7 +140,7 @@
 - **[open-telemetry/semantic-conventions-genai](https://github.com/open-telemetry/semantic-conventions-genai)**（リポジトリ・★644・Apache-2.0）— 生成AIの記録の共通項目名（OpenTelemetry）<br>真似したい点：項目名をそろえておくとツールを乗り換えやすい<br>注意：まだ確定前の様子
 - **[https://awesome.ecosyste.ms/projects/github.com%2Fdisler%2Fclaude-code-hooks-multi-agent-observability](https://awesome.ecosyste.ms/projects/github.com%2Fdisler%2Fclaude-code-hooks-multi-agent-observability)**（リポジトリ）— Claude Codeのフックから出来事をSQLiteに貯めて画面に流す<br>真似したい点：フックで出来事を拾い、ログはリポジトリ外に置く。共有フォルダ案に近い<br>注意：GitHubのページは直接は見ていない。最終更新2026-02-08、Claude Code専用
 - **[warpdotdev/open-factory-spec](https://github.com/warpdotdev/open-factory-spec)**（リポジトリ・★2.0k・MIT）— 工場全体の設計図の書き方（factory.yaml）<br>真似したい点：役割・流れ・きっかけ・権限・評価を1か所に書く。⑦の採点と改善もここに入る<br>注意：書き方の仕様なので単体では動かない。2コミットのみで若い
-- **[poteto/brainmaxxing](https://github.com/poteto/brainmaxxing)**（リポジトリ・★682・MIT）— Claude Code 向けの持ち越しメモ。会話のあとに学びを書き、定期的に見直してスキルを直す<br>真似したい点：reflect（直されたら書く）→ meditate（見直して削る）の回し方
+- **[poteto/brainmaxxing](https://github.com/poteto/brainmaxxing)**（リポジトリ・★693・MIT）— Claude Code 向けの持ち越しメモ。会話のあとに学びを書き、定期的に見直してスキルを直す<br>真似したい点：reflect（直されたら書く）→ meditate（見直して削る）の回し方。原則「Encode Lessons in Structure」：くり返す注意は文書でなく Lint や仕組みにする
 
 ## このサンプルで使った道具
 
