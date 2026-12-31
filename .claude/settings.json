@@ -7,7 +7,6 @@
       "Edit(/.github/**)",
       "Edit(/AGENTS.md)",
       "Edit(/go.mod)",
-      "Edit(/app/web/package.json)",
       "Bash(git push *)",
       "Bash(git commit --no-verify *)",
       "Bash(npm install *)",

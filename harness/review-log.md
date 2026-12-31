@@ -120,7 +120,7 @@ Martin Fowler のサイトの「Harness engineering for coding agent users」と
 - [反映] 層の決まり（フィットネス関数）：harness/architecture.json と arch の手（smoke・pr）。Go は go list の import、画面は import と書き方。センサー2件
 - [反映] 常時センサー（watch の段）：govulncheck・npm audit・deadcode・使われていない画面の export。最初の実行で使われていない関数（Runner.Run）を見つけて消した。脆弱性の情報が取れない手元では飛ばし、CI では失敗
 - [反映] ハーネスのカバー率：sensors の最後に検出率と手のカバー率、まだ確かめていない手の一覧。harness-coverage.json
-- [反映] ひな形（factory scaffold）：ガイドとセンサーの一式を新しいリポジトリに写す。写した先で pr の段が通るかを CI で確かめる。作ってすぐ gofmt とテストの段が app/ を決め打ちしていたのを直した
+- [反映] ひな形：ガイドとセンサーの一式を新しいリポジトリに写す（13周目に install・uninstall へ育てた）。写した先で pr の段が通るかを CI で確かめる。作ってすぐ gofmt とテストの段が app/ を決め打ちしていたのを直した
 - [反映] ブラウザの道具の使い分け：残すのは Playwright のテスト、作業中に触るのは agent-browser（browse の段で毎晩動作確認）、測るのは CDP（探索テストで、同じ見た目のままイベントリスナーと DOM が増え続けないか見る。最初は見た目を区別せず誤検出したので直した）
 - [反映] watch の段が初日に本物を見つけた：CI の Go が go.mod どおり 1.27.0 のままで、標準ライブラリの脆弱性 16 件を呼んでいた（Windows の CI）。CI は 1.27 の最新の修正版を使うようにした
 - [反映] C# の記述を消した（.NET の見本 factory.dotnet.json・読み替えの節・試作の案内）
@@ -134,3 +134,10 @@ Martin Fowler のサイトの「Harness engineering for coding agent users」と
 - [反映] スキル「原因を見つけてから直す」（obra/superpowers の systematic-debugging）
 - [見送り] スプリント契約（Anthropic）：受け入れテストを人が先に固定する形のほうが強い
 - [見送り] 採点役とベンチマーク（Warp）：skill-eval で近いことができている
+
+## Go＋React版：工場と製品を分け、ハーネスを入れる・外す形にする（説明ページでは13周目）
+ユーザーの希望「ソフトウェアファクトリーの仕組みと製品開発の部分を分けておきたい」で、リポジトリごと分けた。題材アプリは harness-lab-sample-app、harness-lab は工場とハーネスだけ。
+- [反映] factory install / uninstall（部品を選べる・--dry-run・ぶつかったら止まる・指紋で入れたときのままのものだけ消す）
+- [反映] 入れる先に工場のソースを置かない。呼び出し口が FACTORY_HOME・.harness-lab・../harness-lab の順に工場を探してビルドする。Go の道具も harness-lab の版でビルド
+- [反映] アプリの場所の決め打ちを外した（goTestPackages、工場自身のテストは工場の本体がある場所だけ、Go のコードがない先では Go の手を外す）
+- [反映] CI：harness-lab は工場・題材アプリでの夜間の段とセンサー・入れて外す確かめ。題材アプリは自分の CI で harness-lab を取り出す

@@ -1,26 +1,22 @@
-# ハーネスのひな形（scaffold で写す中身）
+# ハーネス（factory install で入れたもの）
 
-`./factory.sh scaffold --dest <新しいリポジトリ> --module <Goのモジュール名>` で、ガイド（AIへの指示）とセンサー（見張り）の一式を新しいリポジトリに写す。
-写した先には `HARNESS.md`（このファイル）が置かれる。下の「写したあとにやること」を上から順に進める。
+このリポジトリには、ソフトウェアファクトリーのハーネス（AI へのガイドと、見張りの設定）が入っている。
+工場の本体（Go のコマンド）は harness-lab にあり、ここには設定・ルール・呼び出し口だけがある。説明は harness-lab の docs/。
 
-## 写すもの
-| 種類 | ファイル | 写し方 |
-|---|---|---|
-| ガイド | `AGENTS.md`・`CLAUDE.md`・`.claude/skills/`・`.claude/agents/`・`.github/agents/`・`.github/copilot-instructions.md` | AGENTS.md はひな形、ほかはそのまま |
-| センサー | `factory/`（工場ツール）・`factory.sh`・`factory.ps1`・`harness/hooks/` | そのまま（Go の import だけモジュール名に直す） |
-| 決まり | `harness/factory.json`・`harness/architecture.json`・`harness/banned-patterns.json` | ひな形（画面・アプリ固有の設定は外してある） |
-| 方針 | `harness/principles.md`・`harness/goals.md`・`harness/lessons.md`・`harness/review-prompt.md` | principles と review-prompt はそのまま、goals と lessons はひな形 |
-| CI | `.github/workflows/factory.yml`・`.github/hooks/factory.json`・`.github/PULL_REQUEST_TEMPLATE.md` | CI はひな形（smoke・pr・watch・センサー、Linux と Windows） |
-| そのほか | `go.mod`・`go.sum`・`.gitattributes`・`tickets/TEMPLATE.md`・`.gitignore` | go.mod はモジュール名を変えて作る |
+## 使い方
+- 工場を動かす：`./factory.sh gate --stage smoke`（Windows の PowerShell は `./factory.ps1`）
+- 工場の本体の場所：`FACTORY_HOME` に harness-lab を取り出した場所を入れる。入れなければ `.harness-lab/`（CI が取り出す場所）か、隣の `../harness-lab` を探す
+- 入れたもの：`harness/installed.json`（ファイルごとの指紋と、入れた部品・harness-lab の版）
+- 外す：harness-lab で `./factory.sh uninstall --target <このリポジトリ>`。入れたときのままのファイルだけが消え、書き換えたファイルは残る（どれを残したかが出る）
 
-写さないもの：サンプルのアプリ（`app/`）、チケットの実物、説明ページ（`docs/`）、改善の記録（`harness/review-log.md`）。
-
-## 写したあとにやること
-1. `git init` してから `./factory.sh gate --stage smoke` が通ることを確かめる（Windows の PowerShell は `./factory.ps1`）
+## 入れたあとにやること
+1. `./factory.sh gate --stage smoke` が通ることを確かめる
 2. `harness/factory.json` の `agentWritable`（AI が触ってよい場所）と `protected` を、自分のコードの置き場所に合わせる
 3. `AGENTS.md` の「このリポジトリ」「触っていい場所」を書く（60行まで）
-4. `.claude/agents/worker.md` と `.github/agents/worker.agent.md` の「触っていい場所」の行を、手順2と同じにする（2つの本文がずれると docs の手が落ちる）
+4. `.claude/agents/worker.md` と `.github/agents/worker.agent.md` の「触っていい場所」の行は、手順2の設定を指している。必要なら2つとも同じに直す（ずれると docs の手が落ちる）
 5. `harness/architecture.json` に層の決まりを1つ書く（例：計算のパッケージは HTTP を知らない）
-6. 画面（React など）があるなら、`harness/factory.json` の `webDir` を書き、`gate.skip` から `web-*` などを外す
-7. `harness/factory.json` の `sensors` に「わざと壊す場所」を書き、`./factory.sh sensors` で見張りが本当に鳴るか確かめる（まだ書いていない見張りは、カバー率の一覧に「まだ確かめていない手」と出る）
-8. 自分のリポジトリにしかないチェックは、工場のコードを変えずに `harness/factory.json` の `gate.extra` に足す
+6. ファズ・ミューテーションを使うなら、`harness/factory.json` に `mutation.goPackages` を書いて `gate.skip` から外す
+7. `harness/factory.json` に `sensors`（わざと壊す場所）を書き、`./factory.sh sensors` で見張りが本当に鳴るか確かめる
+8. 自分のリポジトリにしかないチェックは、工場のコードを変えずに `gate.extra` に足す
+
+書き換えたファイルは自分のものになる（外すときに残る）。

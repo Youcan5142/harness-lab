@@ -69,7 +69,9 @@ type Config struct {
 	Browse  BrowseConfig  `json:"browse"`
 	Size    SizeConfig    `json:"size"`
 	Secrets SecretsConfig `json:"secrets"`
-	WebDir  string        `json:"webDir"`
+	// GoTestPackages は go test に渡すパッケージ。既定は ./...（工場の本体がある harness-lab では工場のテストを外す）
+	GoTestPackages []string `json:"goTestPackages"`
+	WebDir         string   `json:"webDir"`
 }
 
 // LoadConfig は root/harness/factory.json を読む。
@@ -225,3 +227,10 @@ func (s SensorConfig) withDefaults() SensorConfig {
 
 // GoPackage は GoDir のパッケージ名。
 func (s SensorConfig) GoPackage() string { return path.Base(s.GoDir) }
+
+func (c *Config) goTestPackages() []string {
+	if len(c.GoTestPackages) > 0 {
+		return c.GoTestPackages
+	}
+	return []string{"./..."}
+}

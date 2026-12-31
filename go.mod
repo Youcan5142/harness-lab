@@ -1,4 +1,4 @@
-module harness-sample
+module harness-lab
 
 go 1.27.0
 

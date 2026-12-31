@@ -77,7 +77,7 @@ func (g *Gate) goTest(label, run string, coverage bool) *Step {
 		args = append(args, "-coverprofile="+profile, "-coverpkg="+g.Config.Coverage.GoPackages)
 		s.Title = "Goのテスト＋カバレッジ（" + label + "）"
 	}
-	args = append(args, "./app/...")
+	args = append(args, g.Config.goTestPackages()...)
 	r := Run(g.Root, 10*time.Minute, nil, "go", args...)
 	s.Log = r.Output
 	failed, passed := parseGoTestJSON(r.Output)
@@ -159,7 +159,12 @@ func (g *Gate) mutationRun(id, title, report string, pkgs []string, diff string)
 	s := &Step{ID: id, Title: title}
 	out := filepath.Join(g.Evidence, report)
 	_ = os.MkdirAll(g.Evidence, 0o755)
-	args := []string{"tool", "gremlins", "unleash", "--output", out}
+	name, args, err := goTool(g.Root, "gremlins")
+	if err != nil {
+		s.Summary, s.Seconds = err.Error(), time.Since(start).Seconds()
+		return s
+	}
+	args = append(args, "unleash", "--output", out)
 	for _, d := range g.Config.DataFiles {
 		args = append(args, "--exclude-files", globRegexp(d))
 	}
@@ -167,7 +172,7 @@ func (g *Gate) mutationRun(id, title, report string, pkgs []string, diff string)
 		args = append(args, "--diff", diff)
 	}
 	args = append(args, pkgs...)
-	r := Run(g.Root, 30*time.Minute, nil, "go", args...)
+	r := Run(g.Root, 30*time.Minute, nil, name, args...)
 	s.Log = r.Output
 	if diff != "" && (r.Code == 20 || strings.Contains(r.Output, "no mutant")) {
 		s.OK, s.Summary, s.Seconds = true, "変わった行に試せる変異はない", time.Since(start).Seconds()

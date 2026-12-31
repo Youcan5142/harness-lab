@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"harness-sample/factory/internal/factory"
+	"harness-lab/factory/internal/factory"
 )
 
 const usage = `使い方:
@@ -39,8 +39,10 @@ const usage = `使い方:
   factory lessons [--threshold 3]                 記録から、くり返している失敗とルール化の候補を出す
   factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に鳴るか確かめる（最後にハーネスのカバー率）
   factory serve [--addr 127.0.0.1:8080]           アプリを立てる（harness/factory.json の browse.server）。作業役が agent-browser で触るときに使う
-  factory scaffold --dest DIR --module NAME [--force]
-                                                 ハーネス（ガイドとセンサーの一式）を新しいリポジトリに写す。次の手順は写した先の HARNESS.md
+  factory install --target DIR [--with e2e,explore,browse,watch,night] [--base-only] [--dry-run]
+                                                 ハーネスをほかのリポジトリに入れる（工場の本体は入れない）。--with を省くと1つずつ聞く
+                                                 もうあって中身が違うファイルがあれば、何も書かずに違いを見せて止まる
+  factory uninstall [--target DIR] [--dry-run]    install で入れたものだけを外す（書き換えたファイルは残して知らせる）
   factory install-hooks                           git のコミット前フック（smoke段）を有効にする
   factory hook-protect / hook-stop                Claude Code のフック用（.claude/settings.json から呼ぶ）
   factory hook-copilot                            GitHub Copilot の preToolUse フック用（.github/hooks/factory.json から呼ぶ）
@@ -62,6 +64,12 @@ func first(args []string) string {
 		return args[0]
 	}
 	return ""
+}
+
+// isTerminal は、入力が人の端末か（パイプや CI ではないか）。
+func isTerminal(f *os.File) bool {
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
 }
 
 func flag(args []string, name string) bool {
@@ -91,6 +99,14 @@ func run(args []string) int {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "git のリポジトリの中で実行してください")
 		return 1
+	}
+	// 工場が作るもの（証拠・作業場所・ビルドした道具）は .factory/ に置き、git には入れない。ハーネスを入れた先の
+	// .gitignore を書き換えずに済むよう、.factory/ の中に「全部無視」の印を置く
+	if err := os.MkdirAll(filepath.Join(root, ".factory"), 0o755); err == nil {
+		ig := filepath.Join(root, ".factory", ".gitignore")
+		if _, err := os.Stat(ig); err != nil {
+			_ = os.WriteFile(ig, []byte("*\n"), 0o644)
+		}
 	}
 	cfg, err := factory.LoadConfig(root)
 	if err != nil {
@@ -312,18 +328,31 @@ func run(args []string) int {
 		}
 		return 0
 
-	case "scaffold":
-		dest := opt(rest, "--dest", "")
-		if dest == "" {
-			fmt.Fprintln(os.Stderr, "--dest に写す先のフォルダを書いてください")
+	case "install":
+		target := opt(rest, "--target", "")
+		if target == "" {
+			fmt.Fprintln(os.Stderr, "--target に入れる先のリポジトリを書いてください")
 			return 1
 		}
-		wrote, err := factory.Scaffold(root, dest, opt(rest, "--module", ""), flag(rest, "--force"))
-		if err != nil {
+		var with []string
+		if w := opt(rest, "--with", ""); w != "" {
+			with = strings.Split(w, ",")
+		} else if !flag(rest, "--base-only") && isTerminal(os.Stdin) {
+			fmt.Println("入れる部品を選んでください（基本セットは必ず入ります）")
+			with = factory.AskParts(os.Stdin, os.Stdout)
+		}
+		if err := factory.Install(root, factory.InstallOptions{Target: target, With: with, DryRun: flag(rest, "--dry-run")}); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
 		}
-		fmt.Printf("✔ ハーネスを %s に写しました（%d ファイル）。次にやることは %s\n", dest, len(wrote), filepath.Join(dest, "HARNESS.md"))
+		return 0
+
+	case "uninstall":
+		target := opt(rest, "--target", root)
+		if err := factory.Uninstall(target, flag(rest, "--dry-run"), os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
 		return 0
 
 	case "serve":

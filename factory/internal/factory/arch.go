@@ -59,7 +59,7 @@ func (g *Gate) arch() *Step {
 		s.Summary = err.Error()
 		return s
 	}
-	if len(rules.Go) > 0 {
+	if len(rules.Go) > 0 && exists(filepath.Join(g.Root, "go.mod")) { // Go のコードがなければ Go の決まりは見ない
 		v, err := goArchViolations(g.Root, rules.Go)
 		if err != nil {
 			s.Summary = err.Error()

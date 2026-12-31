@@ -4,8 +4,11 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 
 ## このリポジトリ
 - （ここに、何のリポジトリかを1〜3行で書く）
-- 工場ツール（`factory/`）：チケットを AI に渡して、検証して、証拠を残す仕組み
-- ハーネスの始め方は [HARNESS.md](HARNESS.md)
+- 工場ツール：チケットを AI に渡して、検証して、証拠を残す仕組み。本体は harness-lab にあり、ここには設定と呼び出し口（`factory.sh`・`factory.ps1`）だけがある
+- 入れたものと次にやることは [HARNESS.md](HARNESS.md)、詳しい説明は harness-lab の docs/
+
+## 入っている部品
+<!-- parts -->
 
 ## 作業のしかた
 1. チケット（`tickets/<ID>/ticket.md`）の「完了条件」と「やらないこと」を読む
@@ -17,7 +20,7 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 
 ## 触っていい場所 / だめな場所
 - 触っていい：（ここに書く。harness/factory.json の agentWritable と同じにする）
-- だめ：テスト、`tickets/`、`harness/`、`factory/`、`.github/`、`go.mod`
+- だめ：テスト、`tickets/`、`harness/`、`.github/`、`go.mod`
 - 一覧の正本は [harness/factory.json](harness/factory.json) の `protected`。触ると見張り（guard）が止める
 
 ## コードの決まり

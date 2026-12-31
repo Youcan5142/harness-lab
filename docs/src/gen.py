@@ -101,11 +101,36 @@ page("index.html", "全体像", f"""
 <p>工場ツールの画面（ダッシュボード）は作っていません。証拠は JSON と Markdown で残るので、まずはそれで十分と判断しました。</p>
 
 <h2>まず動かす</h2>
-<pre><code>cd app/web &amp;&amp; npm ci &amp;&amp; cd ../..   # 画面の依存（最初の1回）
+<p>工場（このリポジトリ）と題材アプリ（<a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a>）は別のリポジトリです。隣どうしに取り出し、題材アプリの中で動かします。</p>
+<pre><code>git clone https://github.com/Youcan5142/harness-lab
+git clone https://github.com/Youcan5142/harness-lab-sample-app
+cd harness-lab-sample-app
+(cd app/web &amp;&amp; npm ci)              # 画面の依存（最初の1回）
 ./factory.sh gate --stage pr        # 普段の検証の段
 ./factory.sh run --ticket T-001 --member alice   # 担当の alice がチケットを工場に流す
 ./factory.sh sensors                # センサーが本当に鳴るか確かめる</code></pre>
-<p>Windows は <code>./factory.ps1</code>。必要なもの：Go 1.24 以上、Node.js 22 以上、git。</p>
+<p>Windows は <code>./factory.ps1</code>。必要なもの：Go 1.27 以上、Node.js 22 以上、git。自分のリポジトリに入れるなら <a href="#install">factory install</a>。</p>
+
+<h2 id="install">自分のリポジトリに入れる・外す</h2>
+<p>工場の本体（Go のコマンド）は harness-lab に置いたまま、入れる先には AI へのガイドと見張りの設定と呼び出し口（<code>factory.sh</code>・<code>factory.ps1</code>）だけを置きます。製品のコードと工場がまざらないようにするためで、題材アプリもこの形で入れています。</p>
+<pre><code>./factory.sh install --target ../my-repo --dry-run          # 何が入るかだけ見る
+./factory.sh install --target ../my-repo --with e2e,watch   # 基本セット＋選んだ部品（--with を省くと1つずつ聞く）
+./factory.sh uninstall --target ../my-repo                  # 入れたときのままのファイルだけ消す</code></pre>
+<div class="table-wrap"><table>
+<tr><th>部品</th><th>中身</th></tr>
+<tr><td>base（必須）</td><td>AGENTS.md・原則・見張りのルール・検証の段の設定・CI・呼び出し口・スキル（判断ルール・目標・小さく試す・原因を探す）・役割</td></tr>
+<tr><td>e2e</td><td>ブラウザの E2E と録画の手（テストは自分のリポジトリで書く）</td></tr>
+<tr><td>explore</td><td>探索テストの手</td></tr>
+<tr><td>browse</td><td>agent-browser の手と、ブラウザの道具の使い分けのスキル</td></tr>
+<tr><td>watch</td><td>常時センサー（脆弱性・使われていないコード・重複・ルールの見直し時期）を毎晩</td></tr>
+<tr><td>night</td><td>夜間モードの安全線</td></tr>
+</table></div>
+<ul>
+  <li>もうあって中身が違うファイルがあれば、何も書かずに違いを見せて止まります（上書きしない）</li>
+  <li>入れたものは <code>harness/installed.json</code> に指紋（SHA-256）つきで残ります。外すときは、入れたときのままのファイルだけを消し、書き換えたファイルは残して知らせます</li>
+  <li>呼び出し口は、<code>FACTORY_HOME</code>・<code>.harness-lab/</code>（CI が取り出す場所）・隣の <code>../harness-lab</code> の順に工場を探してビルドします。工場が使う Go の道具（govulncheck など）も harness-lab の版でビルドします</li>
+  <li>CI では、空のリポジトリに全部の部品を入れて pr の段を通し、外して何も残らないことを、Linux と Windows で毎回確かめています</li>
+</ul>
 
 <h2>このサンプルでやっていないこと</h2>
 <ul>
@@ -345,7 +370,7 @@ page("stages.html", "検証の段", f"""
 # ---------------- files
 rows = [
  ("tickets/TEMPLATE.md","①","チケットの型（完了条件・やらないこと・リスク）"),
- ("tickets/T-00x/ticket.md, acceptance/","①","デモ用のチケット4枚と受け入れテスト。T-005 は分け方の案を出してもらう親チケット"),
+ ("tickets/T-00x/ticket.md, acceptance/","①","（題材アプリの側）デモ用のチケット4枚と受け入れテスト。T-005 は分け方の案を出してもらう親チケット"),
  ("factory/internal/factory/record.go, precedent.go","④⑥","録画（record の段・録画のない画面の変更を落とす）、悪い前例を探して禁止パターンにする、写した書き方の見つけ方"),
  ("factory/internal/factory/queue.go, skilleval.go","④⑥","マージキュー（まとめて正確なコミットで検証、落ちたら二分探索で原因だけ差し戻す）、スキルの見分けのつかない A/B と抜いた版との比べ"),
  ("factory/internal/factory/arch.go, harness/architecture.json","④⑥","層の決まり（フィットネス関数）：Go と画面の import と書き方を、決まりと照らす"),
@@ -354,11 +379,11 @@ rows = [
  ("factory/internal/factory/size.go, secrets.go","④","関数の大きさ（長さ・分岐・引数の上限）と、秘密（API キー・秘密鍵）の書き込みの見張り"),
  (".claude/skills/debugging/","②","原因を見つけてから直す（再現・小さくする・原因を1文で・一番小さく直す）"),
  ("factory/internal/factory/coverage.go","⑦","ハーネスのカバー率：検出率と手のカバー率、まだ確かめていない手"),
- ("factory/internal/factory/scaffold.go, harness/templates/","⑦","ひな形：ガイドとセンサーの一式を新しいリポジトリに写す"),
+ ("factory/internal/factory/install.go, home.go, harness/templates/","⑦","ハーネスを入れる・外す（install・uninstall）、工場の置き場所（FACTORY_HOME）と道具のビルド、入れる先のひな形"),
  (".claude/skills/browser-tools/","②④","ブラウザの道具の使い分け（Playwright・探索テスト・agent-browser・CDP）"),
  ("factory/internal/factory/explore.go","④","探索テストの手：Playwright で回し、破れた性質・直前の操作・最後の画面・くり返し方を返す"),
- ("app/web/explore/, playwright.explore.config.ts","④","探索テストの性質（properties.ts）・操作（explore.spec.ts）・入れてみる値（cidrs.json）"),
- ("harness/verify/README.md","④","機能の地図：変えた機能の確かめ方（何がある・どう着く・どう動かす・何がよくウソをつくか）"),
+ ("app/web/explore/, playwright.explore.config.ts","④","（題材アプリの側）探索テストの性質（properties.ts）・操作（explore.spec.ts）・入れてみる値（cidrs.json）"),
+ ("harness/verify/README.md","④","（題材アプリの側）機能の地図：変えた機能の確かめ方（何がある・どう着く・どう動かす・何がよくウソをつくか）"),
  ("factory/internal/factory/manager.go","⑥","管理役：割り振り・ぶつかり・詰まり・崩れ・日報の案、承認と反映、管理AIの書き換えの見張り"),
  (".claude/agents/manager.md, .github/agents/manager.agent.md","⑥","管理役の役割定義（案を出すだけ）"),
  (".github/ISSUE_TEMPLATE/ticket.yml","①","GitHub Issue 版のチケットの型"),
@@ -379,11 +404,11 @@ rows = [
  ("factory/internal/factory/agent.go","③","作業AIの選び方（--agent mock / copilot / claude、シェルを通さず起動）"),
  ("harness/factory.json","②③⑤","工場の設計図：保護する場所、AIが触ってよい場所、基準値、作業AIのコマンド"),
  ("factory/internal/factory/runner.go","③","1チケットを流す本体（隔離・固定・Red確認・試行・回路ブレーカー）"),
- ("harness/agents/README.md, _mock/","③","作業AIのつなぎ方と、台本どおりのモックAI"),
+ ("harness/agents/README.md","③","作業AIのつなぎ方（台本どおりのモックAIの台本 _mock/ は題材アプリの側）"),
  ("factory/internal/factory/gate.go, gotest.go, web.go","④","検証の段（smoke / pr / nightly）"),
  ("factory/internal/factory/feedback.go","④","AIへの返し方（落ちた理由＋直し方）"),
  ("harness/banned-patterns.json","④⑦","独自Lint（エラー文に直し方つき）"),
- ("app/web/vite.config.ts, playwright.config.ts","④","Vitest のカバレッジ基準と、E2E の設定"),
+ ("app/web/vite.config.ts, playwright.config.ts","④","（題材アプリの側）Vitest のカバレッジ基準と、E2E の設定"),
  ("harness/hooks/pre-commit","④","コミット前に smoke 段"),
  (".claude/settings.json","②④⑤","Claude Code のフック（保護ファイルを書く前に止める・終わる前に smoke）と禁止ルール"),
  ("factory/internal/factory/guard.go","⑤","見張り：保護ファイル・テストの弱体化・リスクと承認数"),
@@ -395,8 +420,8 @@ rows = [
  ("factory/internal/factory/lessons.go","⑦","履歴からくり返す失敗を数える"),
  ("factory/internal/factory/sensors.go","⑦","センサーのテスト（わざと壊す）"),
  ("harness/lessons.md, review-log.md","⑦","教訓の段階表と、レビューの記録"),
- ("app/api/","—","サンプルアプリの API（Go）"),
- ("app/web/","—","サンプルアプリの画面（React）"),
+ ("app/api/","—","（題材アプリの側）サンプルアプリの API（Go）"),
+ ("app/web/","—","（題材アプリの側）サンプルアプリの画面（React）"),
 ]
 tbl = "".join(f"<tr><td><code>{html.escape(p)}</code></td><td>{l}</td><td>{html.escape(d)}</td></tr>" for p,l,d in rows)
 page("files.html", "ファイル地図", f"""
@@ -540,10 +565,13 @@ page("knowhow.html", "ノウハウと改善", f"""
 {rnd([("反映","Bombadil は Linux と Apple シリコンの Mac にしか実行ファイルがない → 外した。同じ考え方（性質・種でくり返す・連打や読み直しを混ぜる）を Playwright の探索テストで書き直した。新しい依存はない"),("反映","Windows の git は改行を CRLF にすることがあり、gofmt と Prettier が「書式がずれた」と言う → .gitattributes で LF にそろえ、Windows の CI で CRLF が混ざっていないか確かめる"),("反映","作業場所で node_modules を使い回す symlink は、Windows のふつうのアカウントでは作れない → 作れなければジャンクション（mklink /J）にする"),("反映","センサーとそのテストが sh を使っていた → node で書き直した"),("反映","Windows の環境変数は大文字と小文字を区別しない → 作業AIに渡す許可リストもそろえて比べる"),("反映","Windows のファイル名は大文字と小文字を区別しない → 保護ファイルの見張りも区別せずに比べる（App.TSX で書いてもすり抜けない）"),("反映","Git Bash で factory.sh を使うと実行ファイルに .exe が付かない → Windows では .exe を付ける"),("反映","Windows で本当に動くか確かめていなかった → CI に windows の段（factory.ps1 で nightly とセンサーのテスト）"),("反映","Windows の CI で見つかった：受け入れテストの置き場所に /etc や C:x を書くと、Windows では絶対パスと見なさずに通していた → 先頭の / と \\ とドライブ名も弾く"),("反映","Windows の CI で見つかった：設定に書いた1行のコマンドで、引用符つきのパスを cmd.exe が読めず、管理AIの台本が動いていなかった（センサー manager-touch が鳴らなかった）→ cmd.exe にはコマンドの行をそのまま渡す"),("反映","Windows の CI で見つかった：チケットの状態を20本同時に取るテストが、たまに「Access is denied」で落ちた（消している途中のロックファイルを作ろうとした）→ Windows ではそれも「使用中」として待つ。置き換えも少し待ってやり直す")])}
 <h3 id="go-round11">Go＋React版 11周目：Fowler のハーネスの記事と照らし、ブラウザの道具を使い分ける</h3>
 <p>Martin Fowler のサイトの「Harness engineering for coding agent users」（ガイドとセンサー、計算と推論、左に寄せる）と照らして足りないものを4つ挙げ、ユーザーが「全部入れて」と決めました。あわせて、Playwright・CDP・agent-browser を使い分けるよう組み込み、C# の記述は全部消しました（工場は Go で確定）。</p>
-{rnd([("反映","層の決まりが文書にしかなかった → arch の手（Go 3つ・画面 3つ）。わざと net/http を import する・直接 fetch するセンサーで鳴るのを確かめた"),("反映","コードを変えない日に見つかる脆弱性と、たまっていく使われていないコードを見ていなかった → watch の段。最初の実行で使われていない関数を1つ見つけて消した"),("反映","見張りが黙っている理由を数字で言えなかった → ハーネスのカバー率（検出率と手のカバー率、まだ確かめていない手の一覧）"),("反映","新しいリポジトリに持っていく手順がなかった → scaffold。写した先で pr の段が通るかを CI（Linux と Windows）で毎回確かめる。作ってすぐ、gofmt とテストの段が app/ を決め打ちしていたのが見つかり直した"),("反映","ブラウザの道具が Playwright だけだった → 作業中に触る agent-browser（browse の段）と、Playwright で測れない値を測る CDP（同じ見た目のままリスナーが増え続けたら止める）を足し、使い分けをスキルに書いた。最初は見た目を区別せずに比べて、壊していない画面でも鳴った（誤検出）"),("見送り","画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる（前と同じ判断）")])}
+{rnd([("反映","層の決まりが文書にしかなかった → arch の手（Go 3つ・画面 3つ）。わざと net/http を import する・直接 fetch するセンサーで鳴るのを確かめた"),("反映","コードを変えない日に見つかる脆弱性と、たまっていく使われていないコードを見ていなかった → watch の段。最初の実行で使われていない関数を1つ見つけて消した"),("反映","見張りが黙っている理由を数字で言えなかった → ハーネスのカバー率（検出率と手のカバー率、まだ確かめていない手の一覧）"),("反映","新しいリポジトリに持っていく手順がなかった → scaffold（13周目に install・uninstall へ育てた）。写した先で pr の段が通るかを CI（Linux と Windows）で毎回確かめる。作ってすぐ、gofmt とテストの段が app/ を決め打ちしていたのが見つかり直した"),("反映","ブラウザの道具が Playwright だけだった → 作業中に触る agent-browser（browse の段）と、Playwright で測れない値を測る CDP（同じ見た目のままリスナーが増え続けたら止める）を足し、使い分けをスキルに書いた。最初は見た目を区別せずに比べて、壊していない画面でも鳴った（誤検出）"),("見送り","画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる（前と同じ判断）")])}
 <h3 id="go-round12">Go＋React版 12周目：参考リンクを読み直して足りないものを入れる</h3>
 <p>ユーザーに「参考リンク、たくさんあるけど参考にできてるの？」と聞かれ、半分ほどは載せただけでした。主な記事を読み直し、まだ入っていない仕組みを足して、各リンクに「取り入れた（どこに）／載せただけ」の印をつけ、まず読む20本を先頭にしました。</p>
 {rnd([("反映","Fowler のサイトの「Maintainability sensors」：関数の長さ・分岐・引数の上限（go-size）、秘密の書き込みの見張り（secrets。GitLeaks の代わりに、よく漏れる形だけを正規表現で）、センサーの数字を前回と比べる"),("反映","Qiita「Agent Harness 落とし穴」：低い頻度で重複とルールの古さを巡回する → watch の段に dup と rules-age（禁止パターンに見直した日を持たせ、90日たったら知らせる）"),("反映","Anthropic「Effective harnesses for long-running agents」の init.sh → アプリを立てる factory serve。agent-browser で触る前に使う"),("反映","obra/superpowers の systematic-debugging → スキル「原因を見つけてから直す」（再現・小さくする・原因を1文で・一番小さく直す・同じ書き方を探す）"),("見送り","Anthropic のスプリント契約（作業役が完了の定義を出し、評価役と合意）：受け入れテストを人が先に固定する今の形のほうが強い"),("見送り","Warp の採点役とベンチマーク：スキルの比べ方（skill-eval）で近いことはできている。本物の AI で回すようになってから")])}
+<h3 id="go-round13">Go＋React版 13周目：工場と製品を分け、ハーネスを入れる・外す形にする</h3>
+<p>ユーザーの希望で「ソフトウェアファクトリーの仕組みと製品開発の部分を分ける」ことにし、分け方は「リポジトリごと分ける」に決まりました。題材アプリを <a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a> に移し、harness-lab は工場とハーネスだけにしました。題材アプリには <code>factory install</code> でハーネスを入れています。会社のリポジトリに入れるときと同じ形です。</p>
+{rnd([("反映","ハーネスを写すだけで、外す手がなかった → install・uninstall。部品を選べる（--with か1つずつ聞く）・お試し（--dry-run）・ぶつかったら何も書かずに違いを見せて止まる・入れたものを指紋つきで残し、書き換えたものは外すときに残す"),("反映","入れる先に工場のソースを写していた → 工場は harness-lab に置いたまま、呼び出し口が FACTORY_HOME などから探してビルドする。工場が使う Go の道具（govulncheck・deadcode・gremlins）も harness-lab の版でビルドする"),("反映","工場がアプリの場所を決め打ちしていた（go test の ./app/...、工場自身のテスト）→ 設定（goTestPackages）と、工場の本体がある場所でだけ回す形にした。Go のコードがない先では Go の手と決まりを外す"),("反映","CI：harness-lab は工場の検証・題材アプリでの夜間の段とセンサー・入れて外す確かめを、Linux と Windows で回す。題材アプリは自分の CI で harness-lab を取り出して回す")])}
 """)
 
 # ---------------- adapt

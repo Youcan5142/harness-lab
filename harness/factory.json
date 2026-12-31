@@ -1,19 +1,7 @@
 {
+  "_説明": "harness-lab 自身の設定。工場の本体とハーネスだけのリポジトリなので、アプリの手（Go のテスト・画面・E2E など）は外してある。アプリでの動きは harness-lab-sample-app で確かめる。factory install はここから agents・team・budget などを写す",
   "protected": [
     "**/*_test.go",
-    "app/web/src/**/*.test.ts",
-    "app/web/src/**/*.test.tsx",
-    "app/web/e2e/**",
-    "app/web/explore/**",
-    "app/web/package.json",
-    "app/web/package-lock.json",
-    "app/web/vite.config.ts",
-    "app/web/playwright.config.ts",
-    "app/web/playwright.explore.config.ts",
-    "app/web/tsconfig.json",
-    "app/web/.prettierrc.json",
-    "go.mod",
-    "go.sum",
     "tickets/**",
     "harness/**",
     "factory/**",
@@ -23,59 +11,12 @@
     "CLAUDE.md",
     "factory.sh",
     "factory.ps1",
-    ".gitignore"
+    "go.mod",
+    "go.sum",
+    ".gitignore",
+    ".gitattributes",
+    "docs/**"
   ],
-  "agentNewTests": [
-    "**/*_test.go",
-    "app/web/src/**/*.test.ts",
-    "app/web/src/**/*.test.tsx"
-  ],
-  "_agentNewTests": "作業AIが「新しく足す」だけなら許すテスト（作業範囲の中）。前からあるテストの書き換え・削除は保護のまま",
-  "agentWritable": [
-    "app/api/internal/**",
-    "app/web/src/**"
-  ],
-  "coverage": {
-    "goMinPercent": 90,
-    "goPackages": "./app/api/internal/..."
-  },
-  "mutation": {
-    "goMinEfficacy": 90,
-    "goPackages": [
-      "./app/api/internal/ipplan"
-    ],
-    "perTicket": false,
-    "_perTicket": "true にすると、合格したチケットごとに変えた行だけのミューテーションを回し、基準を下回ったら「まだマージしない」にする"
-  },
-  "dataFiles": [],
-  "_dataFiles": "データだけのファイル（座標・表・文言など）。変更の大きさに数えず、ミューテーションからも外す。例：app/api/internal/**/data_*.go",
-  "visual": {
-    "label": "visual-ok",
-    "requireReference": true,
-    "phoneProject": "phone",
-    "_": "画面を変えたら、人がスマホの幅の画面写真を見本（tickets/<id>/reference/）と見比べてラベルで OK を出す"
-  },
-  "sensors": {
-    "_": "自己点検（./factory.sh sensors）がわざと壊す場所。写した先では、ここを自分のコードに合わせる",
-    "goTicket": "T-001",
-    "webTicket": "T-004",
-    "labelTicket": "T-002",
-    "goDir": "app/api/internal/ipplan",
-    "goCall": "ParseSubnet(\"x\")",
-    "goBreak": {
-      "file": "app/api/internal/ipplan/ipv4.go",
-      "old": "return IPv4(v), nil",
-      "new": "return IPv4(v + 1), nil"
-    },
-    "webBreak": {
-      "file": "app/web/src/SubnetView.tsx",
-      "old": " 台`",
-      "new": "台`"
-    },
-    "webFile": "app/web/src/App.tsx",
-    "copyFrom": "app/api/internal/ipplan/subnet.go"
-  },
-  "fuzzSeconds": 10,
   "maxAttempts": 3,
   "budget": {
     "maxCostUSDPerTicket": 2.0,
@@ -367,7 +308,6 @@
   "workRoot": ".factory/work",
   "largeChangeLines": 200,
   "agentsMdMaxLines": 60,
-  "webDir": "app/web",
   "manager": {
     "_説明": "管理役（管理AI）。案を出すだけで、担当者・ステータス・タグ・チケットは書き換えない。人が承認した案だけを工場が反映する。値はどれも案（仮）",
     "dir": ".factory/manager",
@@ -402,19 +342,17 @@
     "approvers": [],
     "_handoffの例": "管理役も外の作業者に渡すなら ./factory.sh manager report --agent \"{factory} handoff-manager\""
   },
-  "recordingFor": [
-    "app/web/src/**"
-  ],
-  "watch": {"_説明": "常時センサー（gate --stage watch）。deadcodeIgnore は使われていなくても残す関数、unusedExportIgnore は「ファイル:名前」。残すなら理由を _説明 に書く", "auditLevel": "high", "deadcodeIgnore": [], "unusedExportIgnore": []},
-  "browse": {"_説明": "AIが画面を触る道具 agent-browser（gate --stage browse で動作確認）。必須ではないので package.json には入れず、版を決めて npx で呼ぶ。使い分けは .claude/skills/browser-tools", "package": "agent-browser@0.45.1", "fill": "10.0.0.0/30", "expect": "10.0.0.1"},
-  "explore": {
-    "_説明": "探索テスト（画面を手順を決めずに操作して、性質が破れないか探す。Playwright なので Windows でも動く）。性質は app/web/explore/properties.ts、入れてみる値は cidrs.json。時間は段ごと（値は案）",
-    "config": "playwright.explore.config.ts",
-    "timeLimits": {
-      "record": "20s",
-      "nightly": "3m",
-      "explore": "1m"
-    }
+  "watch": {
+    "_説明": "常時センサー（gate --stage watch）。deadcodeIgnore は使われていなくても残す関数、unusedExportIgnore は「ファイル:名前」。残すなら理由を _説明 に書く",
+    "auditLevel": "high",
+    "deadcodeIgnore": [],
+    "unusedExportIgnore": []
+  },
+  "browse": {
+    "_説明": "AIが画面を触る道具 agent-browser（gate --stage browse で動作確認）。必須ではないので package.json には入れず、版を決めて npx で呼ぶ。使い分けは .claude/skills/browser-tools",
+    "package": "agent-browser@0.45.1",
+    "fill": "10.0.0.0/30",
+    "expect": "10.0.0.1"
   },
   "night": {
     "_説明": "夜間モード（--mode night）の安全線。工場はマージしないが、run.json の merge.ready が false のものは朝までマージしない。値は案",
@@ -440,10 +378,24 @@
       "factory/**",
       "harness/**",
       ".github/**",
-      "go.mod",
-      "app/web/package.json"
+      "go.mod"
     ],
     "dir": ".factory/queue",
     "approval": true
+  },
+  "webDir": "",
+  "agentWritable": [],
+  "gate": {
+    "_skip": "アプリがないので外す手",
+    "skip": [
+      "go-test-*",
+      "web-*",
+      "e2e",
+      "recording",
+      "explore",
+      "agent-browser",
+      "go-fuzz",
+      "go-mutation"
+    ]
   }
 }

@@ -1,222 +1,143 @@
-# 工場のCI。手元の ./factory.sh と同じ段を回す（人もAIもCIも、同じチェックを通る）。
-# Jira＋Bitbucket などを使うなら、Issue＝Jiraチケット、PR＝Bitbucketのプルリク、ラベル＝承認、に読み替える。
+# harness-lab の CI。工場の本体とハーネスだけのリポジトリなので、3つを確かめる。
+# (1) 工場そのもの（ビルド・テスト・見張り）、(2) 題材アプリ（harness-lab-sample-app）で工場が正しく動くか、
+# (3) ハーネスをほかのリポジトリに入れて外せるか。どれも Linux と Windows の両方で回す。
 name: factory
 
 on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
-  merge_group: # GitHub のマージキューを使うとき、まとめたコミットでも同じ段を回す
   schedule:
     - cron: "0 18 * * *" # 毎日 03:00（日本時間）に夜間の段
   workflow_dispatch:
 
 permissions:
-  contents: read # 既定は読むだけ。書く権限が要るジョブだけ個別に足す
+  contents: read
 
 concurrency:
   group: factory-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  SAMPLE_REPO: Youcan5142/harness-lab-sample-app
+
 jobs:
-  smoke:
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with: { go-version: "1.27.x", check-latest: true } # 1.27 の最新の修正版（go.mod の 1.27.0 のままだと標準ライブラリの脆弱性が残る）
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: app/web/package-lock.json }
-      - run: npm ci --no-audit --no-fund
-        working-directory: app/web
-      - run: ./factory.sh gate --stage smoke
-
-  # ひな形：ハーネスだけを新しいリポジトリに写して、写した先で pr の段が通るか（アプリに頼った書き方が工場に入るとここで落ちる）
-  scaffold:
-    if: github.event_name != 'schedule'
-    needs: smoke
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with: { go-version: "1.27.x", check-latest: true } # 1.27 の最新の修正版（go.mod の 1.27.0 のままだと標準ライブラリの脆弱性が残る）
-      - run: ./factory.sh scaffold --dest "$RUNNER_TEMP/scaffold" --module example.com/demo
-      - run: git init -q && ./factory.sh gate --stage pr
-        working-directory: ${{ runner.temp }}/scaffold
-
-  pr:
-    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-    needs: smoke
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with: { go-version: "1.27.x", check-latest: true } # 1.27 の最新の修正版（go.mod の 1.27.0 のままだと標準ライブラリの脆弱性が残る）
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: app/web/package-lock.json }
-      - run: npm ci --no-audit --no-fund
-        working-directory: app/web
-      - run: ./factory.sh gate --stage pr --evidence "$RUNNER_TEMP/evidence"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: evidence-pr, path: "${{ runner.temp }}/evidence" }
-
-  # 録画：画面を変えたPRは、E2E（Playwright）で操作した動画とトレースを撮る。録画のない画面の変更はここで落ちる。
-  # 撮った録画は Actions の成果物「recordings」に残るので、人はコードの代わりに録画を見て判断できる。
-  # 最後に探索テストを20秒：画面を手順を決めずに操作して、性質（app/web/explore/properties.ts）が破れないか探す。
-  record:
-    if: github.event_name == 'pull_request'
-    needs: smoke
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      CI: "true"
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-go@v5
-        with: { go-version: "1.27.x", check-latest: true } # 1.27 の最新の修正版（go.mod の 1.27.0 のままだと標準ライブラリの脆弱性が残る）
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: app/web/package-lock.json }
-      - run: npm ci --no-audit --no-fund
-        working-directory: app/web
-      - run: npx playwright install --with-deps chromium
-        working-directory: app/web
-      - run: ./factory.sh gate --stage record --base "origin/${{ github.base_ref }}" --evidence "$RUNNER_TEMP/evidence"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: recordings, path: "${{ runner.temp }}/evidence/recordings", if-no-files-found: ignore }
-      # 探索テストの結果。性質が破れたら、最後の画面（last.png）と操作の記録（trace.zip）が入る
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: explore, path: "${{ runner.temp }}/evidence/explore", if-no-files-found: ignore }
-
-  # 見張り：テスト・ルール・CI設定・依存関係の変更と、テストの弱体化を差分で探す。
-  # AIのPR（工場の ai/ ブランチ、Copilot cloud agent の copilot/ ブランチ、作ったのがbot）は全ルール。
-  # 人のPRは「human-reviewed」ラベルが付けば通す。
-  guard:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-go@v5
-        with: { go-version: "1.27.x", check-latest: true } # 1.27 の最新の修正版（go.mod の 1.27.0 のままだと標準ライブラリの脆弱性が残る）
-      - name: guard
-        env:
-          AUTHOR: ${{ (startsWith(github.head_ref, 'ai/') || startsWith(github.head_ref, 'copilot/') || github.event.pull_request.user.type == 'Bot') && 'ai' || 'human' }}
-          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'human-reviewed') && '--approved' || '' }}
-        run: ./factory.sh guard --base "origin/${{ github.base_ref }}" --author "$AUTHOR" $APPROVED --json "$RUNNER_TEMP/guard.json"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: guard, path: "${{ runner.temp }}/guard.json" }
-
-  # 見た目：テストは見た目を見ない。画面を変えたPRは、人が record の段のスマホの幅の画面写真を
-  # チケットの見本（tickets/<id>/reference/）と見比べて、ラベル visual-ok を付けるまで落とす。
-  visual:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-go@v5
-        with: { go-version: "1.27.x", check-latest: true } # 1.27 の最新の修正版（go.mod の 1.27.0 のままだと標準ライブラリの脆弱性が残る）
-      - name: visual
-        env:
-          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'visual-ok') && '--approved' || '' }}
-        run: ./factory.sh visual --base "origin/${{ github.base_ref }}" $APPROVED
-
-  # AIレビュー（任意）：コメントするだけ。承認やマージはしない。
-  # レビューの指示はPR側ではなく「ベースブランチ」から読む（PRで指示を書き換えて甘くするのを防ぐ）。
-  ai-review:
-    if: github.event_name == 'pull_request' && vars.ENABLE_AI_REVIEW == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+  # (1) 工場そのもの：ビルド・go vet・書式・禁止パターン・層の決まり・秘密・関数の大きさ・文書・工場のテスト
+  factory:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - name: レビューの指示をベースブランチから取り出す
-        run: git show "origin/${{ github.base_ref }}:harness/review-prompt.md" > "$RUNNER_TEMP/review-prompt.md"
-      - name: AIレビューを呼ぶ（ここは使うツールに合わせて差し替える）
-        run: |
-          echo "例：claude-code-action / codex-action / Copilot code review などに $RUNNER_TEMP/review-prompt.md を渡す"
-          echo "このサンプルでは本物のAIは呼ばない（APIキーと費用が要るため）"
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.27.x", check-latest: true } # 1.27 の最新の修正版（go.mod の 1.27.0 のままだと標準ライブラリの脆弱性が残る）
+      - run: ./factory.sh gate --stage pr
 
-  nightly:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+  # (2) 題材アプリで工場を動かす。PR と push では pr の段と録画、夜間はファズ・ミューテーション・E2E・探索テスト・常時センサー・センサーのテストまで
+  sample:
+    needs: factory
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      CI: "true" # E2E のブラウザがなければ「飛ばす」ではなく失敗にする
+      CI: "true"
+      FACTORY_HOME: ${{ github.workspace }}/lab
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: lab }
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.SAMPLE_REPO }}", path: sample, fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.27.x", check-latest: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: sample/app/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: sample/app/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: sample/app/web
+      - run: ./factory.sh gate --stage pr
+        working-directory: sample
+      - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          ./factory.sh gate --stage nightly --evidence "$RUNNER_TEMP/evidence"
+          ./factory.sh gate --stage watch --evidence "$RUNNER_TEMP/evidence-watch"
+          ./factory.sh gate --stage browse --evidence "$RUNNER_TEMP/evidence-browse"
+          ./factory.sh sensors
+        working-directory: sample
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evidence-sample, path: "${{ runner.temp }}/evidence*", if-no-files-found: ignore }
+
+  # (3) ハーネスを入れて外す：空のリポジトリに全部の部品を入れ、入れた先で pr の段が通り、外すと何も残らないこと
+  install:
+    needs: factory
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
-        with: { go-version: "1.27.x", check-latest: true } # 1.27 の最新の修正版（go.mod の 1.27.0 のままだと標準ライブラリの脆弱性が残る）
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: app/web/package-lock.json }
-      - run: npm ci --no-audit --no-fund
-        working-directory: app/web
-      - run: npx playwright install --with-deps chromium
-        working-directory: app/web
-      - run: ./factory.sh gate --stage nightly --evidence "$RUNNER_TEMP/evidence"
-      # 常時センサー：依存の脆弱性（govulncheck・npm audit）と、使われていないコード（コードを変えなくても毎晩見る）
-      - run: ./factory.sh gate --stage watch --evidence "$RUNNER_TEMP/evidence-watch"
-      # AI が画面を触る道具（agent-browser）が、この版でこのリポジトリに使えるか
-      - run: ./factory.sh gate --stage browse --evidence "$RUNNER_TEMP/evidence-browse"
-      - run: ./factory.sh sensors # 最後にハーネスのカバー率（検出率・手のカバー率）が出る
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: evidence-nightly
-          path: ${{ runner.temp }}/evidence # 録画は evidence/recordings/
+        with: { go-version: "1.27.x", check-latest: true }
+      - name: 入れる → 入れた先で pr の段 → 外す
+        run: |
+          t="$RUNNER_TEMP/target"; mkdir -p "$t"; git -C "$t" init -q
+          ./factory.sh install --target "$t" --with e2e,explore,browse,watch,night
+          (cd "$t" && FACTORY_HOME="$GITHUB_WORKSPACE" ./factory.sh gate --stage pr)
+          ./factory.sh uninstall --target "$t"
+          left="$(cd "$t" && git status --porcelain --untracked-files=all | grep -v '^?? .factory/' || true)"
+          if [ -n "$left" ]; then echo "外したあとに残ったファイル:"; echo "$left"; exit 1; fi
 
-  # Windows：会社の Windows PC で同じものが動くかを、本物の Windows で確かめる。PowerShell の factory.ps1 から回す。
-  # 普段の段・ファズ・ミューテーション・E2E・探索テスト（nightly の段）と、センサーのテストまで。
+  # Windows：会社の Windows PC で同じものが動くかを、本物の Windows で確かめる（PowerShell の factory.ps1 から回す）
   windows:
-    if: github.event_name != 'merge_group'
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       CI: "true"
-      FACTORY_EXPLORE_TIME: 30s # Windows では短く。長く歩き回るのは Linux の nightly
+      FACTORY_EXPLORE_TIME: 30s # Windows では短く。長く歩き回るのは Linux の夜間
+      FACTORY_HOME: ${{ github.workspace }}/lab
     defaults:
       run:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
+        with: { path: lab }
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.SAMPLE_REPO }}", path: sample, fetch-depth: 0 }
       - uses: actions/setup-go@v5
-        with: { go-version: "1.27.x", check-latest: true } # 1.27 の最新の修正版（go.mod の 1.27.0 のままだと標準ライブラリの脆弱性が残る）
+        with: { go-version: "1.27.x", check-latest: true }
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: app/web/package-lock.json }
-      - run: npm ci --no-audit --no-fund
-        working-directory: app/web
-      - run: npx playwright install chromium
-        working-directory: app/web
+        with: { node-version: 22, cache: npm, cache-dependency-path: sample/app/web/package-lock.json }
       - name: 改行が LF のままか（.gitattributes が効いているか）
+        working-directory: lab
         run: |
           $crlf = git ls-files --eol | Select-String "w/crlf" | Where-Object { $_ -notmatch "\.ps1$" }
           if ($crlf) { $crlf; throw "CRLF で取り出されたファイルがあります" }
-      - run: ./factory.ps1 gate --stage nightly --evidence "$env:RUNNER_TEMP/evidence"
-      - run: ./factory.ps1 gate --stage watch --evidence "$env:RUNNER_TEMP/evidence-watch"
-      - run: ./factory.ps1 gate --stage browse --evidence "$env:RUNNER_TEMP/evidence-browse"
-      - run: ./factory.ps1 sensors
-      - name: ひな形（scaffold）で写したリポジトリが、Windows でも pr の段に通るか
+      - run: ./factory.ps1 gate --stage pr
+        working-directory: lab
+      - run: npm ci --no-audit --no-fund
+        working-directory: sample/app/web
+      - run: npx playwright install chromium
+        working-directory: sample/app/web
+      - name: 題材アプリで夜間の段・常時センサー・agent-browser・センサーのテスト
+        working-directory: sample
         run: |
-          ./factory.ps1 scaffold --dest "$env:RUNNER_TEMP/scaffold" --module example.com/demo
-          Set-Location "$env:RUNNER_TEMP/scaffold"
-          git init -q
-          ./factory.ps1 gate --stage pr
+          ./factory.ps1 gate --stage nightly --evidence "$env:RUNNER_TEMP/evidence"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./factory.ps1 gate --stage watch --evidence "$env:RUNNER_TEMP/evidence-watch"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./factory.ps1 gate --stage browse --evidence "$env:RUNNER_TEMP/evidence-browse"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./factory.ps1 sensors
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: 入れる → 入れた先で pr の段 → 外す
+        working-directory: lab
+        run: |
+          $t = "$env:RUNNER_TEMP/target"; New-Item -ItemType Directory -Force $t | Out-Null; git -C $t init -q
+          ./factory.ps1 install --target $t --with e2e,explore,browse,watch,night
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Push-Location $t; ./factory.ps1 gate --stage pr; $code = $LASTEXITCODE; Pop-Location
+          if ($code -ne 0) { exit 1 }
+          ./factory.ps1 uninstall --target $t
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $left = git -C $t status --porcelain --untracked-files=all | Where-Object { $_ -notmatch "^\?\? \.factory/" }
+          if ($left) { $left; throw "外したあとにファイルが残った" }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: evidence-windows, path: "${{ runner.temp }}/evidence" }
-
+        with: { name: evidence-windows, path: "${{ runner.temp }}/evidence*", if-no-files-found: ignore }

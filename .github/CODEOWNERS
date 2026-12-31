@@ -1,14 +1,9 @@
 # テスト・ルール・CI設定・依存関係は人（リポジトリの持ち主）のレビュー必須
 # リポジトリの持ち主
 *_test.go            @Youcan5142
-/app/web/src/**/*.test.*  @Youcan5142
-/app/web/e2e/        @Youcan5142
-/app/web/explore/    @Youcan5142
-/app/web/playwright*.config.ts @Youcan5142
 /tickets/            @Youcan5142
 /harness/            @Youcan5142
 /factory/            @Youcan5142
 /.github/            @Youcan5142
 /go.mod              @Youcan5142
-/app/web/package.json @Youcan5142
 /AGENTS.md           @Youcan5142

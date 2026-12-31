@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 # 説明ページ（docs/*.html）と REFERENCES.md を作り直す。
 # 工場を実際に回し、その出力をページに貼るので、ページの数字はいつも今のコードの結果になる。
-# 使い方: docs/src/build.sh   （リポジトリのどこからでも。画面の依存は先に npm ci しておく）
+# 工場は題材アプリ（harness-lab-sample-app）の中で動かす。場所は SAMPLE_APP、なければ隣の ../harness-lab-sample-app。
+# 使い方: docs/src/build.sh   （harness-lab のどこからでも。題材アプリの画面の依存は先に npm ci しておく）
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
+lab="$(git rev-parse --show-toplevel)"
+sample="${SAMPLE_APP:-$lab/../harness-lab-sample-app}"
+if [ ! -d "$sample/app" ]; then
+  echo "題材アプリが見つかりません。git clone https://github.com/Youcan5142/harness-lab-sample-app を隣に置くか、SAMPLE_APP に場所を入れてください" >&2
+  exit 1
+fi
+sample="$(cd "$sample" && pwd)"
+export FACTORY_HOME="$lab"
+cd "$sample"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 
@@ -69,8 +78,8 @@ python3 -I -c 'import sys; p=sys.argv[1]; s=open(p, encoding="utf-8").read(); op
 } > "$out/explore.txt"
 cp "$out/App.tsx" app/web/src/App.tsx
 
-feedback="$(ls -t .factory/evidence/*/T-001/*/attempt-1/feedback.md | head -1)"
-python3 -I docs/src/gen.py docs "$out" "$feedback"
+feedback="$sample/$(ls -t .factory/evidence/*/T-001/*/attempt-1/feedback.md | head -1)"
+python3 -I "$lab/docs/src/gen.py" "$lab/docs" "$out" "$feedback"
 
 # デモで作った作業場所とブランチを片づける（main には何も残さない）
 for t in T-001:alice T-002:alice T-003:bob T-004:bob; do

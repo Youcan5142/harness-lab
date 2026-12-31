@@ -99,6 +99,16 @@ func (g *Gate) stageSteps(stage string) ([]named, error) {
 	default:
 		return nil, fmt.Errorf("段は %s のどれかです: %q", strings.Join(Stages, " / "), stage)
 	}
+	if !exists(filepath.Join(g.Root, "factory", "cmd", "factory")) {
+		// 工場の本体がないリポジトリ（factory install の先）では、工場自身のテストは回さない
+		var kept []named
+		for _, n := range list {
+			if n.id != "factory-test" {
+				kept = append(kept, n)
+			}
+		}
+		list = kept
+	}
 	return list, nil
 }
 

@@ -12,7 +12,7 @@ tools: ["read", "search", "edit", "execute"]
 
 ## やること
 1. 受け入れテストを読む（固定済み。直さない）
-2. `app/api/internal/**` か `app/web/src/**`（テストファイルを除く）だけを変えて、テストを通す
+2. `harness/factory.json` の `agentWritable` の場所（テストファイルを除く）だけを変えて、テストを通す
 3. `./factory.sh gate --stage smoke` を回し、出力の要点を報告（PRならその説明）に貼る
 4. バグを直したら、同じ書き方がほかにないか `./factory.sh precedent --pattern '…'` で探し、見つかった場所を報告に書く（直すかどうかは人が決める）
 

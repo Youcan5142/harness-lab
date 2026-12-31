@@ -46,7 +46,11 @@ func skipOffline(s *Step, what string) *Step {
 
 // goVuln は govulncheck で、Go の依存と標準ライブラリに「実際に呼んでいる」脆弱性がないか見る。
 func (g *Gate) goVuln() *Step {
-	s, r := g.cmd("go-vuln", "Go の脆弱性（govulncheck）", 10*time.Minute, g.Root, "go", "tool", "govulncheck", "./...")
+	name, args, err := goTool(g.Root, "govulncheck")
+	if err != nil {
+		return &Step{ID: "go-vuln", Title: "Go の脆弱性（govulncheck）", Summary: err.Error()}
+	}
+	s, r := g.cmd("go-vuln", "Go の脆弱性（govulncheck）", 10*time.Minute, g.Root, name, append(args, "./...")...)
 	if r.OK() {
 		s.Summary = "呼んでいる脆弱性なし"
 		return s
@@ -105,7 +109,11 @@ func (g *Gate) webAudit() *Step {
 
 // goDeadcode は deadcode で、main からもテストからも呼ばれない Go の関数を探す。
 func (g *Gate) goDeadcode() *Step {
-	s, r := g.cmd("go-deadcode", "使われていない Go の関数（deadcode）", 5*time.Minute, g.Root, "go", "tool", "deadcode", "-test", "./...")
+	name, args, err := goTool(g.Root, "deadcode")
+	if err != nil {
+		return &Step{ID: "go-deadcode", Title: "使われていない Go の関数（deadcode）", Summary: err.Error()}
+	}
+	s, r := g.cmd("go-deadcode", "使われていない Go の関数（deadcode）", 5*time.Minute, g.Root, name, append(args, "-test", "./...")...)
 	if !r.OK() {
 		s.Summary = "deadcode が動きませんでした"
 		s.Details = []string{tail(r.Output, 400)}
