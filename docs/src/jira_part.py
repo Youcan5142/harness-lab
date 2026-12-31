@@ -31,7 +31,7 @@ _team_out = pre(F + "team.txt") if os.path.exists(F + "team.txt") else "<p>（do
 
 page("jira.html", "Jiraでの運用案", f"""
 <h1>Jiraでの運用案（チームで分担する）</h1>
-<p class="lead">チケットをメンバーで分担し、Jira の<strong>担当者・優先度・ステータス・タグ（ラベル）</strong>で、人とAIのどちらの番かを表す運用です。工場は担当者とタグを見て、動かしてよいチケットだけを動かします。</p>
+<p class="lead">チケットをメンバーで分担し、Jira の担当者・優先度・ステータス・タグ（ラベル）で、人とAIのどちらの番かを表します。工場は担当者とタグを見て、動かしてよいチケットだけを動かします。</p>
 
 <h2>決めたこと・案のこと</h2>
 <div class="grid two">
@@ -81,12 +81,12 @@ page("jira.html", "Jiraでの運用案", f"""
 <tr><td>履歴</td><td><code>history-&lt;メンバー&gt;.jsonl</code>（共有フォルダで同時に書いても混ざらない）</td></tr>
 <tr><td>AIのアカウント</td><td>各自の手元で、各自の Copilot にログインして動かす。証拠と PR の説明文には種類だけ残し、トークンは残さない</td></tr>
 </table></div>
-<p><code>./factory.sh lessons</code> は、メンバーごとの実行数・合格数・費用も出します。管理AI（チケットを配るAI）はまだ置いていません。</p>
+<p><code>./factory.sh lessons</code> は、メンバーごとの実行数・合格数・費用も出します。チケットの割り振りの案を出す管理役は<a href="manager.html">別のページ</a>にあります。</p>
 
 <h2>タグ運用の落とし穴と、機械での見つけ方</h2>
 <div class="table-wrap"><table>
 <tr><th>落とし穴</th><th>何が起きるか</th><th>工場の検証（tickets の手・tickets check）</th></tr>
-<tr><td>表記ゆれ（ai-着手可・AI：着手可・ＡＩ－着手可）</td><td>検索やフィルターから漏れる</td><td>頭の書き間違いに見えるタグを見つける</td></tr>
+<tr><td>表記ゆれ（ai-着手可・AI：着手可・ＡＩ－着手可）</td><td>検索やフィルターから漏れる</td><td>頭（AI-・人-）の書き間違いに見えるタグを見つける</td></tr>
 <tr><td>付け忘れ・付けすぎ</td><td>誰の番か分からない</td><td>ちょうど1個か（完了・キャンセル・バックログは0個）</td></tr>
 <tr><td>規約にないタグ（AI-寝てる）</td><td>意味が人によって変わる</td><td>tags にあるか</td></tr>
 <tr><td>ステータスとの二重管理</td><td>「完了」なのに「AI-作業中」</td><td>ステータスごとに許すタグか</td></tr>

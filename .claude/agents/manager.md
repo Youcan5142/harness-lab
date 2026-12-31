@@ -18,7 +18,7 @@ tools: Read, Grep, Glob, Write
   子チケットに `lang`（go / web）と `acceptanceDir` を足してもよい。書かなければ工場が触る場所から決める
 
 ## してはいけないこと
-- チケット（`tickets/`）・チケットの状態（担当者・ステータス・タグ）・設定（`harness/`）を書き換える。工場が前後を比べ、変わっていたら元に戻して、案をどれも使いません
+- チケット（`tickets/`）・チケットの状態（担当者・ステータス・タグ）・設定（`harness/`）を書き換える。工場が前後を比べ、変わっていたら元に戻して、案は1つも使いません
 - 承認・反映（`manager decide`・`manager apply`）。承認と反映は人がします
 - 優先度・マージ・ルールを決める。人だけが決めます
 - 読むだけでないコマンド。使えるのは `harness/factory.json` の `manager.allowCommands` だけ

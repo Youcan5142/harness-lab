@@ -13,7 +13,7 @@
 <nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html" aria-current="page">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証の段</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">管理役</a><a href="evolve.html">取り込みとスキル</a><a href="trial.html">本物のAIで試運転</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
 </div></header>
 <main>
-<h1>7つの層</h1><p class="lead">各層の役割と、このサンプルでどう作ったか。層の分け方は仮の物差しで、決まった規格ではありません。</p><h2 id="intake" class="layer-head" style="--c: var(--l1)">① 入口：チケット（完了条件つき）</h2>
+<h1>7つの層</h1><p class="lead">層の分け方は説明のための仮の物差しで、決まった規格ではありません。</p><h2 id="intake" class="layer-head" style="--c: var(--l1)">① 入口：チケット（完了条件つき）</h2>
 <p>AIに渡す仕事の入口。ここが曖昧だと後ろが全部ぶれます。</p>
 <dl class="kv"><dt>このサンプル</dt><dd><code>tickets/T-001/ticket.md</code> と、完了条件をそのままテストにした <code>tickets/T-001/acceptance/</code></dd>
 <dt>決まり</dt><dd>完了条件は EARS 形式（「〜のとき、システムは〜する」）で1行＝1テスト。「やらないこと」も書く。振る舞いを変えて既存テストと食い違うなら、その既存テストも人が直しておく</dd>
@@ -24,7 +24,7 @@
 <dl class="kv"><dt>このサンプル</dt><dd><code>AGENTS.md</code>（60行まで）、<code>CLAUDE.md</code>（AGENTS.md を読み込むだけ）、<code>harness/principles.md</code>（迷ったときの順番）、<code>harness/goals.md</code>（目標と測り方）</dd>
 <dt>スキル</dt><dd><code>.claude/skills/</code> に3つ。<code>design-principles</code>（迷ったときの判断ルールを、このリポジトリの場面に当てはめた表）、<code>project-goals</code>（成功の基準と、数字をどのコマンドから取るか）、<code>empirical-research</code>（新しいやり方を原則に照らし、小さく試して数字で確かめる手順）</dd>
 <dt>役割</dt><dd><code>.claude/agents/</code> に2つ。<code>worker</code>（作業役：チケット1枚を実装。触れる場所はアプリのコードだけ）と <code>reviewer</code>（レビュー役：差分・証拠・ズルの有無を見る。編集の道具を持たせない）。③実行と⑤関門で使う役割を、②で定義している形です</dd>
-<dt>決まり</dt><dd>中身はリンク先に置き、AGENTS.md は目次にする。<strong>AGENTS.md の長さとリンク切れは検証の段で機械的に数えている</strong></dd>
+<dt>決まり</dt><dd>中身はリンク先に置き、AGENTS.md は目次にする。AGENTS.md の長さとリンク切れは検証の段で機械的に数えている</dd>
 <dt>注意</dt><dd><strong>スキルと役割の定義は「お願い」です。</strong> AIは読まないことも、読んでも守らないこともあります。守らせたいことは、テスト・見張り（guard）・フック・禁止パターンの側に置いています。たとえばレビュー役は道具から Edit を外していますが、Bash は持っているので、書き換えない約束は定義の文に頼っています。守られないと困るとわかったら、フックか guard に移します</dd>
 <dt>参考</dt><dd><a href="https://openai.com/index/harness-engineering/">OpenAI「Harness engineering」（約100行の目次）</a>、<a href="https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents">HumanLayer（60行未満・手書き）</a></dd></dl>
 <h2 id="exec" class="layer-head" style="--c: var(--l3)">③ 実行：作業AI（隔離された作業場所）</h2>
@@ -34,9 +34,9 @@
 <dt>秘密</dt><dd>名前に TOKEN・SECRET などを含む環境変数は外して作業AIを起動する（許可リストだけ通す）</dd>
 <dt>AIのつなぎ方</dt><dd><code>./factory.sh run --ticket T-001 --agent copilot</code> のように名前で選ぶ（<code>mock</code>・<code>copilot</code>・<code>claude</code>。定義は <code>harness/factory.json</code> の <code>agents</code>）。シェルを通さず引数の並びで起動するので、指示文の引用符や Windows でも壊れない。既定は台本どおりのモックAI。詳しくは <code>harness/agents/README.md</code></dd>
 <dt>参考</dt><dd><a href="https://github.com/openai/symphony">openai/symphony（チケットごとに隔離して実行）</a>、<a href="https://github.com/frankbria/ralph-claude-code">ralph-claude-code（回路ブレーカー）</a>、<a href="https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents">Stripe Minions（CIは2周まで）</a></dd></dl>
-<div class="note warn">worktree はファイルを分けるだけで、ネットワークや秘密までは分けません。無人で長く動かすなら、コンテナや専用マシンで動かすのが次の一歩です。</div>
+<div class="note warn">worktree はファイルを分けるだけで、ネットワークや秘密までは分けません。無人で長く動かすなら、コンテナか専用マシンに移したほうが安心です。</div>
 <h2 id="verify" class="layer-head" style="--c: var(--l4)">④ 検証：テストの段・Lint・証拠</h2>
-<p>AIの「できました」を機械で確かめる層。ここが工場の心臓です。</p>
+<p>AIの「できました」を機械で確かめる層です。工場の中でいちばん厚く作っています。</p>
 <dl class="kv"><dt>このサンプル</dt><dd><code>factory gate --stage smoke|pr|nightly</code>。段ごとの中身は <a href="stages.html">検証の段</a></dd>
 <dt>AIへの返し方</dt><dd>ログ全部ではなく「何が落ちたか（テスト名・期待値・実際の値）＋直し方」だけ返す。成功は静かに、失敗は具体的に</dd>
 <dt>独自Lint</dt><dd><code>harness/banned-patterns.json</code>。エラー文に直し方まで書く（例：internal で fmt.Println を使わない）</dd>
@@ -54,7 +54,7 @@
 <dt>履歴</dt><dd><code>history.jsonl</code> に1実行1行。<code>evidenceRoot</code> を共有フォルダに向ければ、記録はリポジトリの外に残る</dd>
 <dt>参考</dt><dd><a href="https://github.com/openai/symphony">symphony の proof of work（CI結果やレビューを証拠として返す）</a>、<a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Anthropic（状態はモデルの外のファイルとgitに置く）</a></dd></dl>
 <h2 id="improve" class="layer-head" style="--c: var(--l7)">⑦ 改善：同じミスはルールにする</h2>
-<p>同じ失敗を、仕組みで二度と起こさないための層。</p>
+<p>一度起きた失敗を、次からは仕組みで止めるための層です。</p>
 <dl class="kv"><dt>数える</dt><dd><code>factory lessons</code>：履歴から失敗の種類を数え、3回たまったら「ルール化の候補」として次の一手を出す</dd>
 <dt>強める</dt><dd><code>harness/lessons.md</code> の段階表：文書 → AIレビュー → ツール → 構造テストの順に強くする</dd>
 <dt>確かめる</dt><dd><code>factory sensors</code>：わざと壊して、各チェックが<strong>狙った理由で</strong>鳴るかを確かめる。新しいルールを足したら、壊し方も1つ足す</dd>

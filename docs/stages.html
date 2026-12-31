@@ -36,10 +36,10 @@
 <tr><td>画面のコードはテストの道具・E2E・探索テストを読まない</td><td>画面の import</td><td>テストに合わせて本番のコードを曲げない</td></tr>
 <tr><td>表示の部品（SubnetView）は通信も副作用もしない／<code>fetch(</code> は <code>api.ts</code> だけ</td><td>画面の import と書き方（正規表現）</td><td>通信の扱いを1か所にまとめ、テストで差し替えやすくする</td></tr>
 </table></div>
-<p>破ると「どのファイルがどれを import しているか」と、決まりに書いた理由がそのまま AI に返ります。決まりの JSON は人が書く場所（AI は変えない）です。</p>
+<p>破ると「どのファイルがどれを import しているか」と、決まりに書いた理由がそのまま AI に返ります。決まりの JSON は人が書くもので、AI には変えさせません。</p>
 
 <h2 id="watch">常時センサー（watch の段）</h2>
-<p>依存ライブラリの脆弱性は、だれも何もしていない日にも新しく見つかります。使われていないコードは、AI が「念のため」に足したまま残りやすいものです。どちらも PR ごとに見るより、<strong>決まった時刻に毎晩まとめて見る</strong>ほうが向いています。最初に回したとき、deadcode が実際に使われていない関数を1つ見つけ、消しました。</p>
+<p>依存ライブラリの脆弱性は、だれも何もしていない日にも新しく見つかります。使われていないコードは、AI が「念のため」に足したまま残りやすいものです。どちらも PR ごとに見るより、決まった時刻に毎晩まとめて見るほうが向いています。最初に回したとき、deadcode が実際に使われていない関数を1つ見つけ、消しました。</p>
 <div class="note">脆弱性の情報を取りに行けない環境（社内のプロキシの内側など）では、手元では「飛ばした」と出し、CI では失敗にします。黙って合格にはしません。</div>
 
 <h2 id="browsers">ブラウザの道具の使い分け</h2>
@@ -48,14 +48,14 @@
 <tr><th>場面</th><th>道具</th><th>このサンプルでの使い方</th></tr>
 <tr><td>決まった手順を毎回確かめる</td><td>Playwright のテスト</td><td>E2E（<code>app/web/e2e/</code>）と録画</td></tr>
 <tr><td>手順を決めずに壊れ方を探す</td><td>Playwright の探索テスト</td><td>性質（<code>app/web/explore/properties.ts</code>）</td></tr>
-<tr><td>作業中の AI が画面を触って試す</td><td>agent-browser（Vercel Labs）</td><td>版を決めて <code>npx agent-browser@0.45.1</code>。<code>--allowed-domains 127.0.0.1</code> で外へ行かない。動くかは browse の段で毎晩確かめる</td></tr>
-<tr><td>Playwright では測れない値を測る</td><td>Chrome DevTools Protocol（CDP）</td><td>探索テストが <code>newCDPSession</code> でイベントリスナーと DOM の節の数を読み、同じページで増え続けたら <code>noLeakOverTime</code> が破れる</td></tr>
+<tr><td>作業中の AI が画面を触って試す</td><td>agent-browser（Vercel Labs）</td><td>バージョンを固定して <code>npx agent-browser@0.45.1</code>。<code>--allowed-domains 127.0.0.1</code> で外へ行かない。動くかは browse の段で毎晩確かめる</td></tr>
+<tr><td>Playwright では測れない値を測る</td><td>Chrome DevTools Protocol（CDP）</td><td>探索テストが <code>newCDPSession</code> でイベントリスナーと DOM ノードの数を読み、同じページで増え続けたら <code>noLeakOverTime</code> が破れる</td></tr>
 </table></div>
-<p>CDP の性質は、センサーで確かめました。「調べるたびに resize のリスナーを足して消さない」と壊すと、見た目も単体テストも E2E も変わりませんが、探索テストは「同じ見た目のまま、イベントリスナーが増えた」と止まりました。画面の状態（結果の表やエラーが出ているか）でリスナーの数はもともと変わるので、同じ見た目どうしで比べ、読み込んだ直後の数は使いません（最初はそれで誤検出しました）。agent-browser も Windows x64 の実行ファイルがあるので、Windows の CI で回しています。</p>
+<p>CDP を使う性質（<code>noLeakOverTime</code>）が本当に鳴るかは、センサーで確かめました。「調べるたびに resize のリスナーを足して消さない」と壊すと、見た目も単体テストも E2E も変わりませんが、探索テストは「同じ見た目のまま、イベントリスナーが増えた」と止まりました。画面の状態（結果の表やエラーが出ているか）でリスナーの数はもともと変わるので、同じ見た目どうしで比べ、読み込んだ直後の数は使いません（最初はそれで誤検出しました）。agent-browser も Windows x64 の実行ファイルがあるので、Windows の CI で回しています。</p>
 <p>録画は証拠フォルダの <code>recordings/</code>（CI なら成果物「recordings」）に残ります。人はコードを1行ずつ読む代わりに、録画を見て「本当に押せるか・表示されるか」を判断します。変えた機能の確かめ方は <code>harness/verify/README.md</code>（機能の地図）。</p>
 
 <h2 id="explore">探索テスト（画面を手順を決めずに歩き回る）</h2>
-<p>E2E は「この手順でこう出る」を1本ずつ確かめます。書いた人が思いついた手順しか確かめません。探索テストは、画面をランダムにクリック・入力・再読み込み・連打しながら、<strong>どの状態でも成り立つはずのこと（性質）</strong>が破れないか探します。考え方は <a href="https://github.com/antithesishq/bombadil">Bombadil</a> から借りて、Playwright だけで書きました（Bombadil 本体は Windows で動かないため。<a href="knowhow.html#go-round10">10周目</a>）。性質は <code>app/web/explore/properties.ts</code>、入れてみる値（境目の CIDR と書き間違い）は <code>cidrs.json</code>、操作は <code>explore.spec.ts</code>。どれも保護してあり、作業役は性質を弱められません。</p>
+<p>E2E は「この手順でこう出る」を1本ずつ確かめるので、書いた人が思いついた手順しか確かめられません。探索テストは、画面をランダムにクリック・入力・再読み込み・連打しながら、<strong>どの状態でも成り立つはずのこと（性質）</strong>が破れないか探します。考え方は <a href="https://github.com/antithesishq/bombadil">Bombadil</a> から借りて、Playwright だけで書きました（Bombadil 本体は Windows で動かないため。<a href="knowhow.html#go-round10">10周目</a>）。性質は <code>app/web/explore/properties.ts</code>、入れてみる値（境目の CIDR と書き間違い）は <code>cidrs.json</code>、操作は <code>explore.spec.ts</code>。どれも保護してあり、作業役は性質を弱められません。</p>
 <div class="table-wrap"><table>
 <tr><th>性質</th><th>中身</th></tr>
 <tr><td>ブラウザの側の4つ</td><td>捕まえていない例外・<code>console.error</code>・サーバーの 5xx・ページ自体の 4xx がない（読めない入力に API が返す 400 は、画面がエラーとして見せているので除く）</td></tr>
@@ -70,36 +70,33 @@
 <p>操作は種（シード）つきの乱数で選ぶので、同じ種なら同じ操作をくり返せます。性質は操作の直後と、サーバーの返事が画面に出たあとの2回確かめます。破れたら、工場はその段を落とし、<strong>どの性質が・どんな値で</strong>破れたか、直前の操作、最後の画面（<code>explore/last.png</code>）、操作の記録（<code>explore/trace.zip</code>。<code>npx playwright show-trace</code> で1手ずつ見る）、くり返し方（<code>EXPLORE_SEED</code> と <code>EXPLORE_STEPS</code>）を返します。下は、エラーのときに前の結果を消し忘れる壊し方を入れて回した実際の出力です。単体テストも E2E もこの壊し方では落ちません（E2E は毎回まっさらな画面から始めるため）。</p>
 <pre><code>$ ./factory.sh gate --stage explore   # App.tsx の setInfo(null) を1行消した版
 ▶ gate explore
-  OK  画面のビルド（Vite）                      0.6s  dist に出力
-  NG  探索テスト（画面を歩き回る）                    2.6s  性質が破れた：errorOrResultNotBoth（種 824224 の 13 手目）
-探索テスト（画面を歩き回る） で落ちました: 性質が破れた：errorOrResultNotBoth（種 824224 の 13 手目）
+  OK  画面のビルド（Vite）                      0.4s  dist に出力
+  NG  探索テスト（画面を歩き回る）                    1.9s  性質が破れた：errorOrResultNotBoth（種 182249 の 10 手目）
+探索テスト（画面を歩き回る） で落ちました: 性質が破れた：errorOrResultNotBoth（種 182249 の 10 手目）
 直し方: 破れた性質の名前・画面の値・直前の操作を見て実装を直す。性質（app/web/explore/）は変更禁止。同じ操作は表示された EXPLORE_SEED と EXPLORE_STEPS でくり返せる。最後の画面は証拠の explore/last.png。
 ```
 errorOrResultNotBoth：エラーと結果の表が同時に出ている
-画面の値：{&quot;table&quot;:{&quot;cidr&quot;:&quot;192.168.10.0/24&quot;,&quot;network&quot;:&quot;192.168.10.0&quot;,&quot;broadcast&quot;:&quot;192.168.10.255&quot;,&quot;range&quot;:&quot;192.168.10.1 〜 192.168.10.254&quot;,&quot;count&quot;:&quot;254 台&quot;},&quot;alert&quot;:&quot;プレフィックス長は0〜32です: \&quot;128.0.0.0/1１./０\&quot;&quot;}
+画面の値：{&quot;table&quot;:{&quot;cidr&quot;:&quot;192.168.10.0/24&quot;,&quot;network&quot;:&quot;192.168.10.0&quot;,&quot;broadcast&quot;:&quot;192.168.10.255&quot;,&quot;range&quot;:&quot;192.168.10.1 〜 192.168.10.254&quot;,&quot;count&quot;:&quot;254 台&quot;},&quot;alert&quot;:&quot;IPv4アドレスとして読めません: \&quot; 192.168.50.0\&quot;&quot;}
 直前の操作：
-1. 「調べる」を押す
-2. 「調べる」を押す
-3. 「調べる」を押す
-4. 「調べる」を押す
+1. 入力欄を &quot;192.168.1.130/25&quot; にする
+2. &quot;192.168.50.0/-0&quot; にして、待たずに2回押す
+3. &quot;192.168.50.0/+24&quot; にして、待たずに2回押す
+4. ページを読み直す
 5. 「調べる」を押す
 6. 「調べる」を押す
-7. 「調べる」を押す
+7. 入力欄で Backspace
 8. 「調べる」を押す
-9. 入力欄で Backspace
+9. 入力欄を &quot; 192.168.50.0/24&quot; にする
 10. 「調べる」を押す
-11. 入力欄を &quot;128.0.0.0/1&quot; にする
-12. 入力欄の後ろに &quot;１./０&quot; を打つ
-13. 「調べる」を押す
 最後の画面：証拠の explore/last.png
 操作の記録（npx playwright show-trace で1手ずつ見る）：証拠の explore/trace.zip
-同じ操作をくり返す（app/web で）：EXPLORE_SEED=824224 EXPLORE_STEPS=13 npx playwright test -c playwright.explore.config.ts
+同じ操作をくり返す（app/web で）：EXPLORE_SEED=182249 EXPLORE_STEPS=10 npx playwright test -c playwright.explore.config.ts
 ```
 ✖ gate explore 不合格（全ログ: /home/claude/harness-lab-sample-app/.factory/evidence/_gate/gate-explore.log）</code></pre>
 <div class="note">Playwright だけで動くので、Windows・Mac・Linux のどれでも回ります。CI では Windows（windows-latest）でも回しています。</div>
 
 <h2>夜間モード（人が見ていない間に回すとき）</h2>
-<p><code>./factory.sh run --ticket T-001 --member alice --mode night</code>。工場はマージしません。代わりに <code>run.json</code> の <code>merge.ready</code> と PR の説明文に「マージしてよいか」を書き、朝に人と自動化が見ます。値は <code>harness/factory.json</code> の <code>night</code>（案）。</p>
+<p><code>./factory.sh run --ticket T-001 --member alice --mode night</code>。工場はマージしません。代わりに <code>run.json</code> の <code>merge.ready</code> と PR の説明文に「マージしてよいか」を書いておき、朝に人か自動の仕組みがそれを見ます。値は <code>harness/factory.json</code> の <code>night</code>（案）。</p>
 <div class="table-wrap"><table>
 <tr><th>安全線</th><th>どう止めるか</th><th>確かめ方</th></tr>
 <tr><td>予算の上限なしでは回さない</td><td>始める前に止める</td><td>センサー night-budget</td></tr>
@@ -112,55 +109,55 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
 
 <h2>実際の結果</h2>
 <details open><summary>pr の段</summary><div class="body"><pre><code>▶ gate pr
-  OK  Goのビルド                            0.7s  エラーなし
+  OK  Goのビルド                            0.5s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
-  OK  Go の静的解析（golangci-lint）           0.7s  指摘なし
+  OK  Go の静的解析（golangci-lint）           0.4s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
-  OK  アーキテクチャの見張り（層の決まり）                0.5s  4 個の決まりすべてOK
+  OK  禁止パターン（独自Lint）                    0.0s  8 ルールすべてOK
+  OK  アーキテクチャの見張り（層の決まり）                0.3s  4 個の決まりすべてOK
   OK  秘密の書き込み（API キー・秘密鍵）               0.1s  95 ファイルに見つからない
   OK  関数の大きさ（長さ・分岐・引数）                  0.0s  24 個の関数すべて上限の中
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（23 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
-  OK  Goのテスト＋カバレッジ（pr）                  0.5s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  画面の型チェック（tsc）                     0.5s  エラーなし
-  OK  画面の静的解析（oxlint）                   0.4s  指摘なし
-  OK  画面の書式（Prettier）                   0.8s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.9s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  Goのテスト＋カバレッジ（pr）                  0.3s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
+  OK  画面の型チェック（tsc）                     0.3s  エラーなし
+  OK  画面の静的解析（oxlint）                   0.3s  指摘なし
+  OK  画面の書式（Prettier）                   0.5s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  1.3s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
 ✔ gate pr 合格</code></pre></div></details>
 <details><summary>watch の段（常時センサー）</summary><div class="body"><pre><code>▶ gate watch
-  --  Go の脆弱性（govulncheck）              1.3s  脆弱性データベース の情報を取りに行けないので飛ばした（CIでは必須）
-  OK  画面の依存の脆弱性（npm audit）              0.6s  high 以上なし（全体で 0 件）
-  OK  使われていない Go の関数（deadcode）          1.7s  見つからない
+  --  Go の脆弱性（govulncheck）              1.6s  脆弱性データベース の情報を取りに行けないので飛ばした（CIでは必須）
+  OK  画面の依存の脆弱性（npm audit）              0.3s  high 以上なし（全体で 0 件）
+  OK  使われていない Go の関数（deadcode）          1.3s  見つからない
   OK  使われていない画面の export                 0.0s  見つからない
   OK  コードの重複                            0.0s  9 ファイルに見つからない
   OK  見直しの時期が来たルール                      0.0s  8 個すべて見直しの期間内
 ✔ gate watch 合格</code></pre></div></details>
 <details><summary>browse の段（agent-browser）</summary><div class="body"><pre><code>▶ gate browse
-  OK  画面のビルド（Vite）                      0.6s  dist に出力
-  OK  AIが画面を触る道具（agent-browser）         5.7s  agent-browser@0.45.1 で「10.0.0.0/30」を入れて押すと「10.0.0.1」が出た
+  OK  画面のビルド（Vite）                      0.5s  dist に出力
+  OK  AIが画面を触る道具（agent-browser）         5.2s  agent-browser@0.45.1 で「10.0.0.0/30」を入れて押すと「10.0.0.1」が出た
 ✔ gate browse 合格</code></pre></div></details>
 <details><summary>nightly の段</summary><div class="body"><pre><code>▶ gate nightly
-  OK  Goのビルド                            0.9s  エラーなし
+  OK  Goのビルド                            0.5s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
-  OK  Go の静的解析（golangci-lint）           0.6s  指摘なし
+  OK  Go の静的解析（golangci-lint）           0.5s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
-  OK  アーキテクチャの見張り（層の決まり）                0.5s  4 個の決まりすべてOK
+  OK  禁止パターン（独自Lint）                    0.0s  8 ルールすべてOK
+  OK  アーキテクチャの見張り（層の決まり）                0.3s  4 個の決まりすべてOK
   OK  秘密の書き込み（API キー・秘密鍵）               0.1s  95 ファイルに見つからない
-  OK  関数の大きさ（長さ・分岐・引数）                  0.1s  24 個の関数すべて上限の中
+  OK  関数の大きさ（長さ・分岐・引数）                  0.0s  24 個の関数すべて上限の中
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（23 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
-  OK  Goのテスト＋カバレッジ（pr）                  0.5s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  画面の型チェック（tsc）                     0.5s  エラーなし
-  OK  画面の静的解析（oxlint）                   0.4s  指摘なし
-  OK  画面の書式（Prettier）                   0.9s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  2.2s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
-  OK  ファズテスト（ランダム入力）                   21.2s  2 個 × 10 秒、壊れる入力なし
-  OK  ミューテーションテスト（gremlins）             3.2s  有効率 97.4%（基準 90%）、生き残り 1
-  OK  画面のビルド（Vite）                      0.6s  dist に出力
-  --  E2E（Playwright）                   2.7s  この環境にブラウザがないので飛ばした（CIでは必須）
-  OK  探索テスト（画面を歩き回る）                   21.6s  20 秒・2 本・340 回操作して、性質はすべて成り立った
+  OK  Goのテスト＋カバレッジ（pr）                  0.3s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
+  OK  画面の型チェック（tsc）                     0.3s  エラーなし
+  OK  画面の静的解析（oxlint）                   0.3s  指摘なし
+  OK  画面の書式（Prettier）                   0.6s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  1.3s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  ファズテスト（ランダム入力）                   22.5s  2 個 × 10 秒、壊れる入力なし
+  OK  ミューテーションテスト（gremlins）             2.9s  有効率 97.4%（基準 90%）、生き残り 1
+  OK  画面のビルド（Vite）                      0.4s  dist に出力
+  --  E2E（Playwright）                   2.0s  この環境にブラウザがないので飛ばした（CIでは必須）
+  OK  探索テスト（画面を歩き回る）                   21.2s  20 秒・3 本・403 回操作して、性質はすべて成り立った
 ✔ gate nightly 合格</code></pre>
 <div class="note warn">この環境では Playwright のブラウザのダウンロードが通らないので、別に入れた Chrome（<code>FACTORY_CHROMIUM</code>）で E2E と探索テストを回しています（探索テストの時間は短くしてあります）。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
@@ -187,8 +184,8 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
   鳴った   go-deadcode    どこからも呼ばれない関数を足す              → 使われていない関数 1 個（消すか watch.deadcodeIgnore に理由つきで書く）
   鳴った   web-unused     どこからも使われない export を足す        → 使われていない export 1 個
   鳴った   recording      録画を撮らずに画面を変える                → 画面を 1 ファイル変えたのに、操作の録画がない
-  鳴った   explore        エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak） → 性質が破れた：errorOrResultNotBoth（種 241449 の 6 手目）
-  鳴った   explore        調べるたびにイベントリスナーを足して消さない（見た目もテストも変わらない。CDP で数を測る。sensors.leakBreak） → 性質が破れた：noLeakOverTime（種 619897 の 20 手目）
+  鳴った   explore        エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak） → 性質が破れた：errorOrResultNotBoth（種 500731 の 5 手目）
+  鳴った   explore        調べるたびにイベントリスナーを足して消さない（見た目もテストも変わらない。CDP で数を測る。sensors.leakBreak） → 性質が破れた：noLeakOverTime（種 655613 の 90 手目）
   鳴った   go-test-pr     テストが見ている計算を1つずらす（sensors.goBreak） → 成功 27 / 失敗 10
   鳴った   go-test-pr     テストのない機能を足してカバレッジを下げる        → 成功 37 / 失敗 0、命令カバレッジ 61.1%（基準 90%）
   鳴った   web-typecheck  数値の変数に文字列を入れる                → 型エラー 1 件
@@ -216,7 +213,7 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
 ハーネスのカバー率：検出率 100.0%（47/47 件）、手のカバー率 76.7%（23/30 手）
   まだ壊して確かめていない手：[agent-browser e2e go-fuzz go-mutation go-vuln web-audit web-build]（前回と比べて 検出率 +0.0、手のカバー率 +0.0、確かめていない手 +0）
 ✔ 47 件の壊し方をすべて検出しました</code></pre>
-<p>最後の行が<strong>ハーネスのカバー率</strong>です。わざと壊したもののうち何件を狙った理由で見つけたか（検出率）と、検証の手のうち「壊して鳴るのを確かめた手」がどれだけあるか（手のカバー率）を出し、まだ確かめていない手を並べます。見張りが黙っているのが「品質がいい」からか「見逃している」からかを、数字で分けるためです（Böckeler の記事が挙げた問い）。結果は証拠フォルダの <code>_sensors/harness-coverage.json</code> にも残ります。</p>
+<p>最後の行が<strong>ハーネスのカバー率</strong>です。わざと壊したもののうち何件を狙った理由で見つけたか（検出率）と、検証の手のうち「壊して鳴るのを確かめた手」がどれだけあるか（手のカバー率）を出し、まだ確かめていない手を並べます。上に書いた「鳴らないのは品質が高いからか、検出が弱いからか」を数字で見分けるためで、この問いは Böckeler の記事から借りています。結果は証拠フォルダの <code>_sensors/harness-coverage.json</code> にも残ります。</p>
 <div class="note">作ってすぐ穴が見つかりました。最初は「落ちたら鳴った」と数えていましたが、テストの段が<strong>別の理由（証拠フォルダがない）で</strong>落ちていても鳴ったことになっていました。今は「狙った理由で落ちたか」まで確かめています。</div>
 
 <h2>カバレッジとミューテーション</h2>

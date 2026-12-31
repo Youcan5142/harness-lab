@@ -28,7 +28,7 @@
 <p>工場を7つの層に分けて考えます。タップすると各層の説明に飛びます。</p>
 <ol class="flow"><li><a class="layer" href="layers.html#intake" style="--c: var(--l1)"><span class="no">①</span><span><span class="name">入口</span><span class="what">チケット（完了条件つき）</span><code class="files">tickets/</code></span></a></li><li><a class="layer" href="layers.html#judge" style="--c: var(--l2)"><span class="no">②</span><span><span class="name">判断</span><span class="what">原則・目標・AGENTS.md・スキル</span><code class="files">AGENTS.md / harness/principles.md / .claude/skills</code></span></a></li><li><a class="layer" href="layers.html#exec" style="--c: var(--l3)"><span class="no">③</span><span><span class="name">実行</span><span class="what">作業AI（隔離された作業場所）</span><code class="files">factory run / git worktree</code></span></a></li><li><a class="layer" href="layers.html#verify" style="--c: var(--l4)"><span class="no">④</span><span><span class="name">検証</span><span class="what">テストの段・Lint・証拠</span><code class="files">factory gate</code></span></a></li><li><a class="layer" href="layers.html#gate" style="--c: var(--l5)"><span class="no">⑤</span><span><span class="name">関門</span><span class="what">見張り → AIレビュー → 人の承認</span><code class="files">factory guard / .github/</code></span></a></li><li><a class="layer" href="layers.html#record" style="--c: var(--l6)"><span class="no">⑥</span><span><span class="name">記録</span><span class="what">証拠フォルダ・履歴</span><code class="files">.factory/evidence/</code></span></a></li><li><a class="layer" href="layers.html#improve" style="--c: var(--l7)"><span class="no">⑦</span><span><span class="name">改善</span><span class="what">同じミスはルールにする</span><code class="files">factory lessons / sensors</code></span></a></li></ol>
 <p class="loop">⑦で見つけた「くり返す失敗」は、②（指示）や④（チェック）に足して戻す</p>
-<div class="note">一番大事なのは <strong>④検証</strong> と <strong>⑦改善</strong>。④がないとAIの「できました」を信じるしかなく、⑦がないと同じミスをくり返します。</div>
+<div class="note">特に手をかけたのは <strong>④検証</strong> と <strong>⑦改善</strong> です。④がないとAIの「できました」を信じるしかなく、⑦がないと同じミスをくり返します。</div>
 
 <h2>Go と React の分け方</h2>
 <div class="grid two">
@@ -46,7 +46,7 @@
 <p>工場ツールの画面（ダッシュボード）は作っていません。証拠は JSON と Markdown で残るので、まずはそれで十分と判断しました。</p>
 
 <h2>まず動かす</h2>
-<p>工場（このリポジトリ）と題材アプリ（<a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a>）は別のリポジトリです。隣どうしに取り出し、題材アプリの中で動かします。</p>
+<p>工場（このリポジトリ）と題材アプリ（<a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a>）は別のリポジトリです。隣どうしに clone して、題材アプリの中で動かします。</p>
 <pre><code>git clone https://github.com/Youcan5142/harness-lab
 git clone https://github.com/Youcan5142/harness-lab-sample-app
 cd harness-lab-sample-app
@@ -54,7 +54,7 @@ cd harness-lab-sample-app
 ./factory.sh gate --stage pr        # 普段の検証の段
 ./factory.sh run --ticket T-001 --member alice   # 担当の alice がチケットを工場に流す
 ./factory.sh sensors                # センサーが本当に鳴るか確かめる</code></pre>
-<p>Windows は <code>./factory.ps1</code>。必要なもの：Go 1.27 以上、Node.js 22 以上、git。自分のリポジトリに入れるなら <a href="#install">factory install</a>。</p>
+<p>Windows では <code>./factory.ps1</code> を使います。必要なのは Go 1.27 以上、Node.js 22 以上、git です。自分のリポジトリに入れるなら <a href="#install">factory install</a>。</p>
 
 <h2 id="install">自分のリポジトリに入れる・外す</h2>
 <p>工場の本体（Go のコマンド）は harness-lab に置いたまま、入れる先には AI へのガイドと見張りの設定と呼び出し口（<code>factory.sh</code>・<code>factory.ps1</code>）だけを置きます。製品のコードと工場がまざらないようにするためで、題材アプリもこの形で入れています。</p>
@@ -73,9 +73,9 @@ cd harness-lab-sample-app
 </table></div>
 <ul>
   <li>もうあって中身が違うファイルがあれば、何も書かずに違いを見せて止まります（上書きしない）</li>
-  <li>入れたものは <code>harness/installed.json</code> に指紋（SHA-256）つきで残ります。外すときは、入れたときのままのファイルだけを消し、書き換えたファイルは残して知らせます</li>
+  <li>入れたものは <code>harness/installed.json</code> にハッシュ（SHA-256）つきで残ります。外すときは、入れたときのままのファイルだけを消し、書き換えたファイルは残して知らせます</li>
   <li>呼び出し口は、<code>FACTORY_HOME</code>・<code>.harness-lab/</code>（CI が取り出す場所）・隣の <code>../harness-lab</code> の順に工場を探してビルドします。工場が使う Go の道具（govulncheck など）も harness-lab の版でビルドします</li>
-  <li>CI では、空のリポジトリに全部の部品を入れて pr の段を通し、外して何も残らないことを、Linux と Windows で毎回確かめています</li>
+  <li>CI では毎回、Linux と Windows で、空のリポジトリに全部の部品を入れて pr の段を通し、外したあと何も残らないことを確かめています</li>
 </ul>
 
 <h2>このサンプルでやっていないこと</h2>

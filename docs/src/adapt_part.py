@@ -1,6 +1,6 @@
 page("adapt.html", "ほかの道具に読み替える", """
 <h1>ほかの道具に読み替える</h1>
-<p class="lead">このサンプルを、GitHub Copilot・Jira・Bitbucket を使うチームに持ち込むときの手引きです。工場のコードは変えず、<strong>設定と入口・出口の小さな部品だけを差し替える</strong>形にしてあります。特定の組織の情報は含みません。</p>
+<p class="lead">このサンプルを、GitHub Copilot・Jira・Bitbucket を使うチームに持ち込むときの手引きです。工場のコードには手を入れず、設定と、入口・出口の小さな部品だけを差し替えます。特定の組織の情報は含みません。</p>
 <nav class="toc" aria-label="この中の目次"><a href="#map">対応表</a> ・ <a href="#copilot">Copilot で動かす</a> ・ <a href="#cloud">Copilot cloud agent の流れ</a> ・ <a href="#jira">入口を Jira に</a> ・ <a href="#bitbucket">出口を Bitbucket に</a> ・ <a href="#atlassian">接続先の差し替え</a> ・ <a href="#windows">Windows で動かす</a> ・ <a href="#start">小さく始める</a></nav>
 
 <h2 id="map">対応表</h2>
@@ -17,7 +17,7 @@ page("adapt.html", "ほかの道具に読み替える", """
 </table></div>
 
 <h2 id="copilot">Copilot で動かす（Claude Code と同じ守りにする）</h2>
-<p>Copilot と Claude Code のどちらでも、同じ「止める」が効くように置いてあります。片方だけ直すと検証の段（docs）で落ちるので、ずれません。</p>
+<p>Copilot と Claude Code のどちらにも、同じ止め方を置いています。片方だけ直すと検証の段（docs）で落ちるので、両者がずれることはありません。</p>
 <div class="table-wrap"><table>
 <tr><th>何のため</th><th>Copilot</th><th>Claude Code</th></tr>
 <tr><td>全体の指示</td><td><code>.github/copilot-instructions.md</code>（AGENTS.md を指す短いもの）</td><td><code>CLAUDE.md</code>（AGENTS.md を読み込むだけ）</td></tr>
@@ -29,16 +29,16 @@ page("adapt.html", "ほかの道具に読み替える", """
 <tr><td>終わる前に smoke</td><td>指示だけ（<span class="tag skip">未確認</span> 続けさせるフック）</td><td>Stop フック → <code>factory hook-stop</code></td></tr>
 </table></div>
 <ul>
-  <li><strong>レビュー役は本当に読むだけ：</strong> 道具を read と search だけにしてあります。差分は工場が証拠フォルダに <code>diff.patch</code> として残すので、コマンドを使わずに読めます</li>
-  <li><strong>フックは時間切れだと通してしまう：</strong> Copilot の公式の説明にそうあります。そのぶんは書いた後に guard が見つけます</li>
-  <li><strong>コードレビューの指示は PR 側から読まれる：</strong> Copilot code review は、指示ファイルをPRの先のブランチから読みます。PR の中で指示を書き換えれば、レビューを甘くできてしまいます。<code>.github/</code> は保護してあるので、変えたPRは人の確認（human-reviewed）なしでは通りません</li>
+  <li>レビュー役に渡す道具は read と search だけで、本当に読むことしかできません。差分は工場が証拠フォルダに <code>diff.patch</code> として残すので、コマンドを使わずに読めます</li>
+  <li>Copilot のフックは、時間切れになると通してしまいます（公式の説明にあります）。すり抜けたぶんは、書いた後に guard が見つけます</li>
+  <li>Copilot code review は、指示ファイルを PR 側のブランチから読みます。PR の中で指示を書き換えれば、レビューを甘くできてしまいます。<code>.github/</code> は保護してあるので、変えたPRは人の確認（human-reviewed）なしでは通りません</li>
   <li><span class="tag skip">未確認</span> Copilot が渡す道具と引数の名前は、公式の例から読み取ったものです。このサンプルでは本物の Copilot は動かしていません</li>
 </ul>
 
 <h2 id="cloud">Copilot cloud agent で回す流れ</h2>
 <p>工場ツールを自分で動かさず、GitHub の上だけで回す使い方です（リポジトリが GitHub にあるとき）。</p>
 <ol>
-  <li><strong>チケット：</strong> Issue の型（<code>.github/ISSUE_TEMPLATE/ticket.yml</code>）で完了条件つきの Issue を作る。<strong>受け入れテストは人が先に main に入れておく</strong>（<code>tickets/&lt;ID&gt;/acceptance/</code> は保護されているので、AIには直せない）</li>
+  <li><strong>チケット：</strong> Issue の型（<code>.github/ISSUE_TEMPLATE/ticket.yml</code>）で完了条件つきの Issue を作る。受け入れテストは人が先に main に入れておく（<code>tickets/&lt;ID&gt;/acceptance/</code> は保護されているので、AIには直せない）</li>
   <li><strong>割り当て：</strong> Issue を Copilot に割り当て、役割の選択で <code>worker</code> を選ぶ</li>
   <li><strong>作業環境：</strong> <code>.github/workflows/copilot-setup-steps.yml</code> が Go・Node・画面の依存を入れ、工場ツールを先にビルドする（フックの時間切れを避けるため）</li>
   <li><strong>作業中：</strong> <code>.github/hooks/factory.json</code> のフックが、保護ファイルへの書き込みと push・依存の追加を止める</li>
@@ -63,7 +63,7 @@ page("adapt.html", "ほかの道具に読み替える", """
 <p>受け取り方は2つあります。どちらも、受け入れテストは人が書いて、別の変更として先に入れます（Webhook で取り込んでも、作業AIはまだ動かしません）。</p>
 <ul>
   <li><strong>Webhook（部品あり）：</strong> <code>./factory.sh jira-webhook --addr 0.0.0.0:8765</code> が <code>POST /jira/webhook</code> を受けて、課題の作成・更新を <code>tickets/&lt;キー&gt;/</code> に取り込み、Jira に「取り込みました」とコメントを書きます。<code>JIRA_WEBHOOK_SECRET</code> を決めると、<code>X-Hub-Signature</code>（sha256 の HMAC）が合わない呼び出しを断ります。工場が社内ネットワークにあり Jira がクラウドだと届かないことがあります</li>
-  <li><strong>取りに行く：</strong> 数分おきに Jira の検索（JQL）で「AI作業可」を探し、結果を <code>import-ticket</code> に渡す。届かない心配がない。部品はまだ作っていません</li>
+  <li><strong>取りに行く：</strong> 数分おきに Jira の検索（JQL）で「AI作業可」を探し、結果を <code>import-ticket</code> に渡す。こちらは Webhook が届かない心配がない。部品はまだ作っていません</li>
 </ul>
 <p>本文の見本は <code>harness/examples/jira-webhook.json</code>、設定の見本は <code>harness/examples/integrations.json</code>。受け入れテストの置き場所・言語・リスクは Jira の標準の項目にないので、<code>team.jiraFields</code> でカスタム項目を指します。</p>
 
@@ -115,7 +115,7 @@ page("adapt.html", "ほかの道具に読み替える", """
 <tr><td>install・uninstall</td><td>空のリポジトリに入れて pr の段を通し、外して何も残らないことを、CI の Windows でも毎回確かめている</td></tr>
 <tr><td>説明ページを作り直す <code>docs/src/build.sh</code></td><td>bash と python3 が要る。作り直すのは持ち主だけなので、Windows では Git Bash か WSL で</td></tr>
 </table></div>
-<div class="note warn">Windows の CI で本物の穴が3つ見つかり、直しました。(1) 受け入れテストの置き場所の確かめ：<code>/etc</code> や <code>C:x</code> を、Windows では絶対パスと見なさず通していた。(2) 設定に書いた1行のコマンド（管理AIなど）：引用符つきのパスを cmd.exe が読めず、管理AIが動いていなかった。(3) チケットの状態のロック：20人が同時に取ると、消している途中のロックで「Access is denied」になることがあった（共有フォルダでチーム開発するときに効く）。</div>
+<div class="note warn">Windows の CI で実際に穴が3つ見つかり、直しました。(1) 受け入れテストの置き場所の確かめ：<code>/etc</code> や <code>C:x</code> を、Windows では絶対パスと見なさず通していた。(2) 設定に書いた1行のコマンド（管理AIなど）：引用符つきのパスを cmd.exe が読めず、管理AIが動いていなかった。(3) チケットの状態のロック：20人が同時に取ると、消している途中のロックで「Access is denied」になることがあった（共有フォルダでチーム開発するときに問題になる）。</div>
 
 <h2 id="start">小さく始める順番（提案）</h2>
 <ol>
@@ -123,5 +123,5 @@ page("adapt.html", "ほかの道具に読み替える", """
   <li><strong>③を足す：</strong> 手でCLIに渡していたところを工場ツールに（<code>--agent copilot</code>）</li>
   <li><strong>②⑦を足す：</strong> AGENTS.md を短く書き、失敗を数えてルールにする</li>
 </ol>
-<p>順番や範囲は提案です。無人実行してよいかは、ライセンスと所属先のルールで先に確かめてください。</p>
+<p>無人実行してよいかは、先にライセンスと所属先のルールで確かめてください。</p>
 """)

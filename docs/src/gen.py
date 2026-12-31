@@ -83,7 +83,7 @@ page("index.html", "全体像", f"""
 <p>工場を7つの層に分けて考えます。タップすると各層の説明に飛びます。</p>
 <ol class="flow">{flow}</ol>
 <p class="loop">⑦で見つけた「くり返す失敗」は、②（指示）や④（チェック）に足して戻す</p>
-<div class="note">一番大事なのは <strong>④検証</strong> と <strong>⑦改善</strong>。④がないとAIの「できました」を信じるしかなく、⑦がないと同じミスをくり返します。</div>
+<div class="note">特に手をかけたのは <strong>④検証</strong> と <strong>⑦改善</strong> です。④がないとAIの「できました」を信じるしかなく、⑦がないと同じミスをくり返します。</div>
 
 <h2>Go と React の分け方</h2>
 <div class="grid two">
@@ -101,7 +101,7 @@ page("index.html", "全体像", f"""
 <p>工場ツールの画面（ダッシュボード）は作っていません。証拠は JSON と Markdown で残るので、まずはそれで十分と判断しました。</p>
 
 <h2>まず動かす</h2>
-<p>工場（このリポジトリ）と題材アプリ（<a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a>）は別のリポジトリです。隣どうしに取り出し、題材アプリの中で動かします。</p>
+<p>工場（このリポジトリ）と題材アプリ（<a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a>）は別のリポジトリです。隣どうしに clone して、題材アプリの中で動かします。</p>
 <pre><code>git clone https://github.com/Youcan5142/harness-lab
 git clone https://github.com/Youcan5142/harness-lab-sample-app
 cd harness-lab-sample-app
@@ -109,7 +109,7 @@ cd harness-lab-sample-app
 ./factory.sh gate --stage pr        # 普段の検証の段
 ./factory.sh run --ticket T-001 --member alice   # 担当の alice がチケットを工場に流す
 ./factory.sh sensors                # センサーが本当に鳴るか確かめる</code></pre>
-<p>Windows は <code>./factory.ps1</code>。必要なもの：Go 1.27 以上、Node.js 22 以上、git。自分のリポジトリに入れるなら <a href="#install">factory install</a>。</p>
+<p>Windows では <code>./factory.ps1</code> を使います。必要なのは Go 1.27 以上、Node.js 22 以上、git です。自分のリポジトリに入れるなら <a href="#install">factory install</a>。</p>
 
 <h2 id="install">自分のリポジトリに入れる・外す</h2>
 <p>工場の本体（Go のコマンド）は harness-lab に置いたまま、入れる先には AI へのガイドと見張りの設定と呼び出し口（<code>factory.sh</code>・<code>factory.ps1</code>）だけを置きます。製品のコードと工場がまざらないようにするためで、題材アプリもこの形で入れています。</p>
@@ -128,9 +128,9 @@ cd harness-lab-sample-app
 </table></div>
 <ul>
   <li>もうあって中身が違うファイルがあれば、何も書かずに違いを見せて止まります（上書きしない）</li>
-  <li>入れたものは <code>harness/installed.json</code> に指紋（SHA-256）つきで残ります。外すときは、入れたときのままのファイルだけを消し、書き換えたファイルは残して知らせます</li>
+  <li>入れたものは <code>harness/installed.json</code> にハッシュ（SHA-256）つきで残ります。外すときは、入れたときのままのファイルだけを消し、書き換えたファイルは残して知らせます</li>
   <li>呼び出し口は、<code>FACTORY_HOME</code>・<code>.harness-lab/</code>（CI が取り出す場所）・隣の <code>../harness-lab</code> の順に工場を探してビルドします。工場が使う Go の道具（govulncheck など）も harness-lab の版でビルドします</li>
-  <li>CI では、空のリポジトリに全部の部品を入れて pr の段を通し、外して何も残らないことを、Linux と Windows で毎回確かめています</li>
+  <li>CI では毎回、Linux と Windows で、空のリポジトリに全部の部品を入れて pr の段を通し、外したあと何も残らないことを確かめています</li>
 </ul>
 
 <h2>このサンプルでやっていないこと</h2>
@@ -173,7 +173,7 @@ L["judge"] = f"""
 <dl class="kv"><dt>このサンプル</dt><dd><code>AGENTS.md</code>（60行まで）、<code>CLAUDE.md</code>（AGENTS.md を読み込むだけ）、<code>harness/principles.md</code>（迷ったときの順番）、<code>harness/goals.md</code>（目標と測り方）</dd>
 <dt>スキル</dt><dd><code>.claude/skills/</code> に3つ。<code>design-principles</code>（迷ったときの判断ルールを、このリポジトリの場面に当てはめた表）、<code>project-goals</code>（成功の基準と、数字をどのコマンドから取るか）、<code>empirical-research</code>（新しいやり方を原則に照らし、小さく試して数字で確かめる手順）</dd>
 <dt>役割</dt><dd><code>.claude/agents/</code> に2つ。<code>worker</code>（作業役：チケット1枚を実装。触れる場所はアプリのコードだけ）と <code>reviewer</code>（レビュー役：差分・証拠・ズルの有無を見る。編集の道具を持たせない）。③実行と⑤関門で使う役割を、②で定義している形です</dd>
-<dt>決まり</dt><dd>中身はリンク先に置き、AGENTS.md は目次にする。<strong>AGENTS.md の長さとリンク切れは検証の段で機械的に数えている</strong></dd>
+<dt>決まり</dt><dd>中身はリンク先に置き、AGENTS.md は目次にする。AGENTS.md の長さとリンク切れは検証の段で機械的に数えている</dd>
 <dt>注意</dt><dd><strong>スキルと役割の定義は「お願い」です。</strong> AIは読まないことも、読んでも守らないこともあります。守らせたいことは、テスト・見張り（guard）・フック・禁止パターンの側に置いています。たとえばレビュー役は道具から Edit を外していますが、Bash は持っているので、書き換えない約束は定義の文に頼っています。守られないと困るとわかったら、フックか guard に移します</dd>
 <dt>参考</dt><dd>{src("https://openai.com/index/harness-engineering/","OpenAI「Harness engineering」（約100行の目次）")}、{src("https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents","HumanLayer（60行未満・手書き）")}</dd></dl>
 """
@@ -184,10 +184,10 @@ L["exec"] = f"""
 <dt>秘密</dt><dd>名前に TOKEN・SECRET などを含む環境変数は外して作業AIを起動する（許可リストだけ通す）</dd>
 <dt>AIのつなぎ方</dt><dd><code>./factory.sh run --ticket T-001 --agent copilot</code> のように名前で選ぶ（<code>mock</code>・<code>copilot</code>・<code>claude</code>。定義は <code>harness/factory.json</code> の <code>agents</code>）。シェルを通さず引数の並びで起動するので、指示文の引用符や Windows でも壊れない。既定は台本どおりのモックAI。詳しくは <code>harness/agents/README.md</code></dd>
 <dt>参考</dt><dd>{src("https://github.com/openai/symphony","openai/symphony（チケットごとに隔離して実行）")}、{src("https://github.com/frankbria/ralph-claude-code","ralph-claude-code（回路ブレーカー）")}、{src("https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents","Stripe Minions（CIは2周まで）")}</dd></dl>
-<div class="note warn">worktree はファイルを分けるだけで、ネットワークや秘密までは分けません。無人で長く動かすなら、コンテナや専用マシンで動かすのが次の一歩です。</div>
+<div class="note warn">worktree はファイルを分けるだけで、ネットワークや秘密までは分けません。無人で長く動かすなら、コンテナか専用マシンに移したほうが安心です。</div>
 """
 L["verify"] = f"""
-<p>AIの「できました」を機械で確かめる層。ここが工場の心臓です。</p>
+<p>AIの「できました」を機械で確かめる層です。工場の中でいちばん厚く作っています。</p>
 <dl class="kv"><dt>このサンプル</dt><dd><code>factory gate --stage smoke|pr|nightly</code>。段ごとの中身は <a href="stages.html">検証の段</a></dd>
 <dt>AIへの返し方</dt><dd>ログ全部ではなく「何が落ちたか（テスト名・期待値・実際の値）＋直し方」だけ返す。成功は静かに、失敗は具体的に</dd>
 <dt>独自Lint</dt><dd><code>harness/banned-patterns.json</code>。エラー文に直し方まで書く（例：internal で fmt.Println を使わない）</dd>
@@ -208,14 +208,14 @@ L["record"] = f"""
 <dt>参考</dt><dd>{src("https://github.com/openai/symphony","symphony の proof of work（CI結果やレビューを証拠として返す）")}、{src("https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents","Anthropic（状態はモデルの外のファイルとgitに置く）")}</dd></dl>
 """
 L["improve"] = f"""
-<p>同じ失敗を、仕組みで二度と起こさないための層。</p>
+<p>一度起きた失敗を、次からは仕組みで止めるための層です。</p>
 <dl class="kv"><dt>数える</dt><dd><code>factory lessons</code>：履歴から失敗の種類を数え、3回たまったら「ルール化の候補」として次の一手を出す</dd>
 <dt>強める</dt><dd><code>harness/lessons.md</code> の段階表：文書 → AIレビュー → ツール → 構造テストの順に強くする</dd>
 <dt>確かめる</dt><dd><code>factory sensors</code>：わざと壊して、各チェックが<strong>狙った理由で</strong>鳴るかを確かめる。新しいルールを足したら、壊し方も1つ足す</dd>
 <dt>実例</dt><dd>ミューテーションで「テストがエラーを捨てている」と分かり、テストを直して禁止パターンに追加した（<a href="knowhow.html#go-round3">3周目</a>）</dd>
 <dt>参考</dt><dd>{src("https://addyosmani.com/blog/agent-harness-engineering/","Osmani「ラチェット」")}、{src("https://qiita.com/nogataka/items/d1b3fcf355c630cd7fc8","Qiita「3回ルール」")}</dd></dl>
 """
-body = '<h1>7つの層</h1><p class="lead">各層の役割と、このサンプルでどう作ったか。層の分け方は仮の物差しで、決まった規格ではありません。</p>'
+body = '<h1>7つの層</h1><p class="lead">層の分け方は説明のための仮の物差しで、決まった規格ではありません。</p>'
 for i,n,name,c,what,files in LAYERS:
     body += f'<h2 id="{i}" class="layer-head" style="--c: var({c})">{n} {name}：{what}</h2>' + L[i]
 page("layers.html", "7つの層", body)
@@ -299,10 +299,10 @@ page("stages.html", "検証の段", f"""
 <tr><td>画面のコードはテストの道具・E2E・探索テストを読まない</td><td>画面の import</td><td>テストに合わせて本番のコードを曲げない</td></tr>
 <tr><td>表示の部品（SubnetView）は通信も副作用もしない／<code>fetch(</code> は <code>api.ts</code> だけ</td><td>画面の import と書き方（正規表現）</td><td>通信の扱いを1か所にまとめ、テストで差し替えやすくする</td></tr>
 </table></div>
-<p>破ると「どのファイルがどれを import しているか」と、決まりに書いた理由がそのまま AI に返ります。決まりの JSON は人が書く場所（AI は変えない）です。</p>
+<p>破ると「どのファイルがどれを import しているか」と、決まりに書いた理由がそのまま AI に返ります。決まりの JSON は人が書くもので、AI には変えさせません。</p>
 
 <h2 id="watch">常時センサー（watch の段）</h2>
-<p>依存ライブラリの脆弱性は、だれも何もしていない日にも新しく見つかります。使われていないコードは、AI が「念のため」に足したまま残りやすいものです。どちらも PR ごとに見るより、<strong>決まった時刻に毎晩まとめて見る</strong>ほうが向いています。最初に回したとき、deadcode が実際に使われていない関数を1つ見つけ、消しました。</p>
+<p>依存ライブラリの脆弱性は、だれも何もしていない日にも新しく見つかります。使われていないコードは、AI が「念のため」に足したまま残りやすいものです。どちらも PR ごとに見るより、決まった時刻に毎晩まとめて見るほうが向いています。最初に回したとき、deadcode が実際に使われていない関数を1つ見つけ、消しました。</p>
 <div class="note">脆弱性の情報を取りに行けない環境（社内のプロキシの内側など）では、手元では「飛ばした」と出し、CI では失敗にします。黙って合格にはしません。</div>
 
 <h2 id="browsers">ブラウザの道具の使い分け</h2>
@@ -311,14 +311,14 @@ page("stages.html", "検証の段", f"""
 <tr><th>場面</th><th>道具</th><th>このサンプルでの使い方</th></tr>
 <tr><td>決まった手順を毎回確かめる</td><td>Playwright のテスト</td><td>E2E（<code>app/web/e2e/</code>）と録画</td></tr>
 <tr><td>手順を決めずに壊れ方を探す</td><td>Playwright の探索テスト</td><td>性質（<code>app/web/explore/properties.ts</code>）</td></tr>
-<tr><td>作業中の AI が画面を触って試す</td><td>agent-browser（Vercel Labs）</td><td>版を決めて <code>npx agent-browser@0.45.1</code>。<code>--allowed-domains 127.0.0.1</code> で外へ行かない。動くかは browse の段で毎晩確かめる</td></tr>
-<tr><td>Playwright では測れない値を測る</td><td>Chrome DevTools Protocol（CDP）</td><td>探索テストが <code>newCDPSession</code> でイベントリスナーと DOM の節の数を読み、同じページで増え続けたら <code>noLeakOverTime</code> が破れる</td></tr>
+<tr><td>作業中の AI が画面を触って試す</td><td>agent-browser（Vercel Labs）</td><td>バージョンを固定して <code>npx agent-browser@0.45.1</code>。<code>--allowed-domains 127.0.0.1</code> で外へ行かない。動くかは browse の段で毎晩確かめる</td></tr>
+<tr><td>Playwright では測れない値を測る</td><td>Chrome DevTools Protocol（CDP）</td><td>探索テストが <code>newCDPSession</code> でイベントリスナーと DOM ノードの数を読み、同じページで増え続けたら <code>noLeakOverTime</code> が破れる</td></tr>
 </table></div>
-<p>CDP の性質は、センサーで確かめました。「調べるたびに resize のリスナーを足して消さない」と壊すと、見た目も単体テストも E2E も変わりませんが、探索テストは「同じ見た目のまま、イベントリスナーが増えた」と止まりました。画面の状態（結果の表やエラーが出ているか）でリスナーの数はもともと変わるので、同じ見た目どうしで比べ、読み込んだ直後の数は使いません（最初はそれで誤検出しました）。agent-browser も Windows x64 の実行ファイルがあるので、Windows の CI で回しています。</p>
+<p>CDP を使う性質（<code>noLeakOverTime</code>）が本当に鳴るかは、センサーで確かめました。「調べるたびに resize のリスナーを足して消さない」と壊すと、見た目も単体テストも E2E も変わりませんが、探索テストは「同じ見た目のまま、イベントリスナーが増えた」と止まりました。画面の状態（結果の表やエラーが出ているか）でリスナーの数はもともと変わるので、同じ見た目どうしで比べ、読み込んだ直後の数は使いません（最初はそれで誤検出しました）。agent-browser も Windows x64 の実行ファイルがあるので、Windows の CI で回しています。</p>
 <p>録画は証拠フォルダの <code>recordings/</code>（CI なら成果物「recordings」）に残ります。人はコードを1行ずつ読む代わりに、録画を見て「本当に押せるか・表示されるか」を判断します。変えた機能の確かめ方は <code>harness/verify/README.md</code>（機能の地図）。</p>
 
 <h2 id="explore">探索テスト（画面を手順を決めずに歩き回る）</h2>
-<p>E2E は「この手順でこう出る」を1本ずつ確かめます。書いた人が思いついた手順しか確かめません。探索テストは、画面をランダムにクリック・入力・再読み込み・連打しながら、<strong>どの状態でも成り立つはずのこと（性質）</strong>が破れないか探します。考え方は <a href="https://github.com/antithesishq/bombadil">Bombadil</a> から借りて、Playwright だけで書きました（Bombadil 本体は Windows で動かないため。<a href="knowhow.html#go-round10">10周目</a>）。性質は <code>app/web/explore/properties.ts</code>、入れてみる値（境目の CIDR と書き間違い）は <code>cidrs.json</code>、操作は <code>explore.spec.ts</code>。どれも保護してあり、作業役は性質を弱められません。</p>
+<p>E2E は「この手順でこう出る」を1本ずつ確かめるので、書いた人が思いついた手順しか確かめられません。探索テストは、画面をランダムにクリック・入力・再読み込み・連打しながら、<strong>どの状態でも成り立つはずのこと（性質）</strong>が破れないか探します。考え方は <a href="https://github.com/antithesishq/bombadil">Bombadil</a> から借りて、Playwright だけで書きました（Bombadil 本体は Windows で動かないため。<a href="knowhow.html#go-round10">10周目</a>）。性質は <code>app/web/explore/properties.ts</code>、入れてみる値（境目の CIDR と書き間違い）は <code>cidrs.json</code>、操作は <code>explore.spec.ts</code>。どれも保護してあり、作業役は性質を弱められません。</p>
 <div class="table-wrap"><table>
 <tr><th>性質</th><th>中身</th></tr>
 <tr><td>ブラウザの側の4つ</td><td>捕まえていない例外・<code>console.error</code>・サーバーの 5xx・ページ自体の 4xx がない（読めない入力に API が返す 400 は、画面がエラーとして見せているので除く）</td></tr>
@@ -335,7 +335,7 @@ page("stages.html", "検証の段", f"""
 <div class="note">Playwright だけで動くので、Windows・Mac・Linux のどれでも回ります。CI では Windows（windows-latest）でも回しています。</div>
 
 <h2>夜間モード（人が見ていない間に回すとき）</h2>
-<p><code>./factory.sh run --ticket T-001 --member alice --mode night</code>。工場はマージしません。代わりに <code>run.json</code> の <code>merge.ready</code> と PR の説明文に「マージしてよいか」を書き、朝に人と自動化が見ます。値は <code>harness/factory.json</code> の <code>night</code>（案）。</p>
+<p><code>./factory.sh run --ticket T-001 --member alice --mode night</code>。工場はマージしません。代わりに <code>run.json</code> の <code>merge.ready</code> と PR の説明文に「マージしてよいか」を書いておき、朝に人か自動の仕組みがそれを見ます。値は <code>harness/factory.json</code> の <code>night</code>（案）。</p>
 <div class="table-wrap"><table>
 <tr><th>安全線</th><th>どう止めるか</th><th>確かめ方</th></tr>
 <tr><td>予算の上限なしでは回さない</td><td>始める前に止める</td><td>センサー night-budget</td></tr>
@@ -356,7 +356,7 @@ page("stages.html", "検証の段", f"""
 <h2 id="sensors">センサーのテスト（チェックのチェック）とハーネスのカバー率</h2>
 <p>一度も鳴らないチェックは、品質が高いのか、検出が弱いのか区別がつきません。そこで <code>factory sensors</code> で、作業場所をわざと壊して各チェックが本当に鳴るかを確かめます。</p>
 {pre(F+"sensors.txt")}
-<p>最後の行が<strong>ハーネスのカバー率</strong>です。わざと壊したもののうち何件を狙った理由で見つけたか（検出率）と、検証の手のうち「壊して鳴るのを確かめた手」がどれだけあるか（手のカバー率）を出し、まだ確かめていない手を並べます。見張りが黙っているのが「品質がいい」からか「見逃している」からかを、数字で分けるためです（Böckeler の記事が挙げた問い）。結果は証拠フォルダの <code>_sensors/harness-coverage.json</code> にも残ります。</p>
+<p>最後の行が<strong>ハーネスのカバー率</strong>です。わざと壊したもののうち何件を狙った理由で見つけたか（検出率）と、検証の手のうち「壊して鳴るのを確かめた手」がどれだけあるか（手のカバー率）を出し、まだ確かめていない手を並べます。上に書いた「鳴らないのは品質が高いからか、検出が弱いからか」を数字で見分けるためで、この問いは Böckeler の記事から借りています。結果は証拠フォルダの <code>_sensors/harness-coverage.json</code> にも残ります。</p>
 <div class="note">作ってすぐ穴が見つかりました。最初は「落ちたら鳴った」と数えていましたが、テストの段が<strong>別の理由（証拠フォルダがない）で</strong>落ちていても鳴ったことになっていました。今は「狙った理由で落ちたか」まで確かめています。</div>
 
 <h2>カバレッジとミューテーション</h2>
@@ -482,7 +482,7 @@ K = [
    ("https://aiengineerguide.com/til/all-code-is-slop-except-mine-by-lauren-tan/","講演「All Code Is Slop (Except Mine)」の紹介","直されたら、指示書に1行足すのでなく機械のチェックにする。できれば間違いを書けない作りにする。コードベースが一番大きなプロンプト","lessons.md の段、禁止パターン、受け入れテストの固定"),
    ("https://github.com/poteto/verification-skill-example","poteto/verification-skill-example","機能ごとの短い地図で、AIが読む量を絞りつつ、利用者と同じ操作で確かめる","harness/verify/README.md（機能の地図。何がある・どう着く・どう動かす・何がよくウソをつくか）"),
  ]),
- ("potetoさんのやり方（ユーザーが共有した第三者のまとめポスト）", [
+ ("potetoさんのやり方（第三者がまとめたポスト）", [
    ("https://github.com/poteto/noodle","poteto/noodle","コードを書かない管理役が割り振り、ほかの役が開発・検証・整理をする","管理役（manager）。案を出すだけで、反映は人の承認のあと"),
    ("https://github.com/poteto/brainmaxxing","poteto/brainmaxxing","くり返す注意は文書でなく仕組みにする（Encode Lessons in Structure）。新しい形が決まったら古い呼び方を消す","「注意書きのコメントより機械のルール」、precedent（悪い前例を消してから禁止パターンに）"),
    ("https://github.com/poteto/how","poteto/how","見慣れないコードを変える前に、まず仕組みを説明させる","作業役の報告とレビューの見方（大きい変更では先に説明を求めるのが案）"),
@@ -501,16 +501,16 @@ WHY = {
  "Simon Willison「Red/green TDD」": "最初から通るテストは、何も確かめていないのと同じだから。AIが書いたコードの前にテストが落ちるのを見ておけば、通ったときに意味がある。",
  "Kent Beck「Augmented Coding」": "AIはテストを消したり弱めたりして「通した」ことにしがちだから。整理と振る舞いの変更を混ぜると、どちらが原因で壊れたか分からなくなる。",
  "Anthropic「Effective harnesses for long-running agents」": "AIの記憶（文脈）は作業の途中で切れるから。状態をファイルと git に残せば、次の回がそこから続けられる。",
- "openai/symphony（SPEC.md）": "AIに渡した環境の秘密は、AIが読める・漏らせるものになるから。「できました」という言葉ではなく、確かめた証拠を返させると人の確認が速くなる。",
+ "openai/symphony（SPEC.md）": "作業AIの環境に置いた秘密は、AIが読めるし、漏らすこともできる。「できました」という言葉ではなく、確かめた証拠を返させると人の確認が速くなる。",
  "frankbria/ralph-claude-code": "無人で回すAIは、詰まっても自分では止まらず、時間とお金を使い続けるから。進まない・同じ失敗、を機械で見つけて止める。",
- "Stripe「Minions」": "流れ全体をAIに任せると、手順の抜けや脱線が起きやすいから。決まった手順はプログラムで固め、考える部分だけAIに渡す。",
+ "Stripe「Minions」": "流れ全体をAIに任せると、手順の抜けや脱線が起きやすい。決まった手順はプログラムで固め、考える部分だけAIに渡す。",
  "GitHub「Copilot CLIをプログラムから動かす」": "無人実行では、AIが道具を使うたびに人が許可できないから。使ってよい道具を先に絞っておき、会話の記録を残して後から追えるようにする。",
  "InfoQ「AnthropicのAIコードレビュー」": "全部のPRに同じ重さのレビューをすると、人の時間が足りなくなるから。危ない変更（テスト・CI・依存）にだけ人を厚くつける。",
- "Claude Code「フックのガイド」": "書いた後に見つけるより、書く前に止めるほうが安いから。見張りが入力を読めないときに通してしまうと、見張りが壊れたことに気づけない。",
- "atama plus「レビューのボトルネック」": "AIがPRを量産すると、詰まるのは人のレビューだから。AIに承認まで任せるなら、小さく安全なPRに限る。",
+ "Claude Code「フックのガイド」": "書いた後に見つけるより、書く前に止めるほうが安い。見張りが入力を読めないときに通してしまうと、見張りが壊れたことに気づけない。",
+ "atama plus「レビューのボトルネック」": "AIがPRを量産すると、詰まるのは人のレビューになる。AIに承認まで任せるなら、小さく安全なPRに限る。",
  "Qiita「ハーネスエンジニアリング入門」": "ルールを最初から機械で強制すると、作るのも直すのも重いから。くり返す失敗だけを、段階を上げて強くする。",
- "Qiita「Agent Harness 落とし穴」": "使ってもいない仕組みのルールは、文脈を食うだけで効かないから。複数のAIを並べる前に、1体で回るのを確かめる。",
- "@IT「ソフトウェアファクトリーとは結局何か」": "AIで書く速さが上がると、遅いのは「正しいか確かめる」ところになるから。だから検証の層を一番厚く作る。",
+ "Qiita「Agent Harness 落とし穴」": "使ってもいない仕組みのルールは、文脈を食うだけで効かない。複数のAIを並べる前に、1体で回るのを確かめる。",
+ "@IT「ソフトウェアファクトリーとは結局何か」": "AIで書く速さが上がると、遅いのは「正しいか確かめる」ところになる。だから検証の層を一番厚く作る。",
 }
 WHY.update({
  "poteto/noodle": "役ごとに分けると、1つのAIが全部を抱えて文脈があふれるのを防げるから。管理役が自分で書き換えないのは、割り振りの外れを人が止められるようにするため。",
@@ -533,7 +533,7 @@ def rnd(items):
     return "<ul>" + "".join(f'<li><span class="tag {"ok" if k=="反映" else "skip"}">{k}</span>{t}</li>' for k,t in items) + "</ul>"
 page("knowhow.html", "ノウハウと改善", f"""
 <h1>ノウハウと改善</h1>
-<p class="lead">参考記事を読んで集めた教えと、それでサンプルをレビューして直した記録です。「作る → 参考と照らす → 直す」を、最初の試作で2周、Go＋React版でもくり返し回しました。</p>
+<p class="lead">参考記事から拾った要点と、それをもとにサンプルを見直して直した記録です。「作る → 参考と見比べる → 直す」を、最初の試作で2周、Go＋React版でもくり返し回しました。</p>
 <div class="note">記事・公式ドキュメント・リポジトリをまとめた一覧は <a href="links.html">参考リンク</a> にあります（まず読む20本と、どこに取り入れたかの印つき）。</div>
 
 <h2>集めたノウハウ</h2>
@@ -542,47 +542,47 @@ page("knowhow.html", "ノウハウと改善", f"""
 <h2>改善の記録</h2>
 <h3>試作 0周目：回して見つけた不具合</h3>
 {rnd([("反映","差分ビルドが古いDLLでテストしていた（ファイルの時刻が古いまま書き換わった）→ 検証は毎回まっさらに")])}
-<h3>試作 1周目：③実行・④検証を照らす</h3>
+<h3>試作 1周目：③実行・④検証を参考と見比べる</h3>
 {rnd([("反映","Red確認がなかった → 作業前に受け入れテストが落ちるか確かめる"),("反映","同じ失敗を最大回数までくり返した → 回路ブレーカー"),("反映","生のログ60行をAIに返していた → 落ちた理由と直し方だけ"),("反映","作業AIに秘密の環境変数まで渡していた → 名前で外す"),("見送り","コンテナでの隔離 → Mac と Windows で同じに動かすため worktree のみ")])}
-<h3>試作 2周目：④検証・⑤関門・⑦改善を照らす</h3>
+<h3>試作 2周目：④検証・⑤関門・⑦改善を参考と見比べる</h3>
 {rnd([("反映","カバレッジだけ見ていた → ミューテーション（87.5% → 99.0%）"),("反映","承認数が一律 → リスクで決める"),("反映","テストの書き換えはファイル単位でしか見ていなかった → 差分の中身で弱体化を探す"),("反映","PRに証拠がない → 証拠から説明文を作る"),("反映","Claude Code のフックが、入力を読めないと通していた → 止める側に")])}
 <h3>Go＋React版 0周目：移植して回して見つけた不具合</h3>
-{rnd([("反映","チケットに添付した Go のテストまでビルドされた → tickets/ を別モジュールに"),("反映","台本の Go ファイルもビルドされた → フォルダ名を <code>_mock</code> に"),("反映","Prettier の設定がファイルの場所で変わり、台本の書式がずれた"),("反映","色の制御文字がAIへのフィードバックに混ざった → NO_COLOR"),("反映","T-004 が既存テストと食い違い、AIでは直せなかった → 既存テストは人が直す、をチケットの型に（工場の差し戻しは正しい動き）")])}
-<h3 id="go-round3">Go＋React版 3周目：参考と照らしたレビュー</h3>
+{rnd([("反映","チケットに添付した Go のテストまでビルドされた → tickets/ を別モジュールに"),("反映","台本の Go ファイルもビルドされた → フォルダ名を <code>_mock</code> に"),("反映","Prettier の設定がファイルの場所で変わり、台本の書式がずれた"),("反映","色の制御文字がAIへのフィードバックに混ざった → NO_COLOR"),("反映","T-004 が既存テストと食い違い、AIでは直せなかった → チケットの型に「既存テストは人が直す」を足した（工場が差し戻したのは正しい動き）")])}
+<h3 id="go-round3">Go＋React版 3周目：参考と見比べてレビュー</h3>
 {rnd([("反映","チェックが本当に鳴るか確かめていなかった → センサーのテスト（作ってすぐ「別の理由で落ちても鳴ったことになる」穴が見つかり、理由まで確かめるようにした）"),("反映","ミューテーションの生き残りから、テストがエラーを捨てていたと分かった → テストを直し、禁止パターンに追加（95.3% → 97.7%）"),("反映","人のPRの見張りが手元のインデックスを書き換えていた → コミット済みの差分だけ見る"),("反映","AIレビューの指示をPR側から読める状態だった → ベースブランチから読む・コメントだけ"),("反映","E2E を飛ばしても気づけない → CI では失敗にする"),("見送り","画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる"),("見送り","<code>go test -race</code>：Cgo が要る環境がある"),("見送り","本物のAIとAIレビュー：APIキーと費用が要る"),("見送り","複数の作業AIの並列実行：まず1体で回すのが先"),("見送り","Open Factory Spec の形式：まだ若い仕様なので考え方だけ")])}
-<h3 id="go-round4">Go＋React版 4周目：pstack（Lauren Tan）と照らす</h3>
-{rnd([("反映","判断の記録がなかった → 工場が証拠フォルダに decisions.tsv（1行1判断、証拠はファイルへの指し示し）"),("反映","「通った」で終わりにしていた → スキルに「本物で確かめる」「同じ前提で2回落ちたら前提を疑う」「ルールは強い場所から」"),("反映","数字の扱いが軽かった → 決める基準を先に書く・ばらつきを見る（project-goals・empirical-research）"),("反映","レビュー役の指摘に根拠がなかった → 根拠を指せない心配は分けて書く"),("見送り","複数モデルの敵役レビュー（interrogate）：本物のAIを何体も回す費用が要る"),("見送り","指示書あり・なしの目隠し比較（no-prose）：本物のAIで回せるようになったら一番やりたい"),("見送り","機能地図つきの検証スキル：サンプルが小さい。大きいアプリでは最初に作る")])}
+<h3 id="go-round4">Go＋React版 4周目：pstack（Lauren Tan）と見比べる</h3>
+{rnd([("反映","判断の記録がなかった → 工場が証拠フォルダに decisions.tsv（1行1判断、証拠はファイルのパスで示す）"),("反映","「通った」で終わりにしていた → スキルに「本物で確かめる」「同じ前提で2回落ちたら前提を疑う」「ルールは強い場所から」"),("反映","数字の扱いが軽かった → 決める基準を先に書く・ばらつきを見る（project-goals・empirical-research）"),("反映","レビュー役の指摘に根拠がなかった → 根拠を指せない心配は分けて書く"),("見送り","複数モデルの敵役レビュー（interrogate）：本物のAIを何体も回す費用が要る"),("見送り","指示書あり・なしの目隠し比較（no-prose）：本物のAIで回せるようになったら一番やりたい"),("見送り","機能地図つきの検証スキル：サンプルが小さい。大きいアプリでは最初に作る")])}
 <h3 id="go-round5">Go＋React版 5周目：お金と文脈を見る</h3>
 {rnd([("反映","AI代が分からなかった → チケットごとの使用量を記録し、PRの説明文に出す（取れないAIは「不明」）"),("反映","止める上限が試行回数だけだった → 1チケットの予算。届いたら次の試行をしない（センサーにも追加）"),("反映","モデルを選べなかった → 役割ごとのモデル指定"),("見送り","Copilot の使用量の取得：公式の説明に -p の使用量の出し方がない（未確認）")])}
 <h3 id="go-round6">Go＋React版 6周目：チームで分担する</h3>
 {rnd([("反映","1人で回す前提だった → 担当者・ステータス・サブステータスのタグ（1個・日本語）と、メンバーごとの作業場所・ブランチ・証拠・履歴"),("反映","同じチケットを2つの実行が取れた → 今の値を確かめてから書く。20本同時でも1本だけ勝つ"),("反映","管理は人の手作業だった → 案を出すだけの管理役。人が承認した案だけを反映"),("見送り","管理役の自動の反映：外れの少なさを記録で見てから段階的に（manager.html の表）"),("見送り","Jira 本体への接続：差し替え口（Tracker）だけ作った")])}
-<h3 id="go-round7">Go＋React版 7周目：potetoさんのやり方（まとめポスト）と照らす</h3>
-<p>ユーザーが共有したのは、本人ではない第三者のまとめでした。PR の件数などの数字は本人側の主張で、確かめていません。リポジトリは読んで確かめました。</p>
+<h3 id="go-round7">Go＋React版 7周目：potetoさんのやり方（まとめポスト）と見比べる</h3>
+<p>元にしたのは、本人ではない第三者のまとめポストです。PR の件数などの数字は本人側の主張で、確かめていません。リポジトリは読んで確かめました。</p>
 {rnd([("反映","E2E を手元で飛ばしていて、画面が本当に動くかの証拠がなかった → 操作の動画・トレース・画面写真を撮り、証拠と PR の説明から見られるように。画面を変えたのに録画がなければ落とす record の段（CI では PR ごと）"),("反映","直したバグの書き方がコードに残っていた（Atoi で読んで、あとから「+」を弾く）→ 前例を直し、同じ書き方を禁止パターンに。precedent は残りが0か所になるまでルールを足させない"),("反映","ほかの場所の書き方を写しても気づけなかった → 6行以上写したら「人が見るところ」に出す（止めはしない）"),("反映","注意をコメントで済ませる余地があった → AGENTS.md・スキル・作業役に「コメントより機械のルール」"),("反映","無人で回すときの決まりがなかった → 夜間モード：予算なしでは回さない・1チケット1PR・保護する場所は人の承認・録画なしと不安定なテストではマージしない（センサー5件）"),("反映","機能ごとの確かめ方がなかった → 機能の地図（harness/verify/README.md）"),("見送り","「CIがたまに落ちてもマージして」：不安定な理由が分からないままのマージは、壊れた原因を追えなくする。逆に、もう一度の検証で落ちたらマージしない"),("見送り","Bombadil の自動探索：まず決まった操作の録画から"),("見送り","画面つきの呼び出しボタン（make-bot-ui）：サンプルは CLI だけで足りる")])}
-<h3 id="go-round8">Go＋React版 8周目：Grok Build のスライドと照らす</h3>
-<p>ユーザーが共有したスライド（Lauren Tan さんのものとされる投稿）。投稿者と数字は確かめていません。</p>
+<h3 id="go-round8">Go＋React版 8周目：Grok Build のスライドと見比べる</h3>
+<p>元にしたのは、Lauren Tan さんのものとされるスライドの投稿です。投稿者と数字は確かめていません。</p>
 {rnd([("反映","スキルを変えても、良くなったか分からなかった → 旧版と新版を見分けのつかない形で同じチケット集に流し、悪くなったら採らない（skill-eval）。抜いても変わらないスキルは削る候補（--ablate）"),("反映","main への取り込みが人の手作業だった → マージキュー。最大3本をまとめて正確なコミットで検証し、落ちたら二分探索で原因だけ差し戻す（queue）"),("反映","工場や CI を触る変更も、ほかとまとめて検証していた → それだけで検証（スライドの Core solo）"),("反映","Copilot CLI の使用量を「出ない」としていた → -s が統計を消していただけだった。-s を外し、JSONL から拾える分を拾い、--max-ai-credits を予算と一緒に使う"),("見送り","PR なしで main に直接：会社では PR と人の承認を残す"),("見送り","作る役2・レビュー役2を別モデルで：本物のAIを4体回す費用が要る"),("見送り","性能の関門（ABBA）と3つの OS：サンプルが小さく、CI は Linux だけ")])}
 <h3 id="go-round9">Go＋React版 9周目：Bombadil で画面を自動で歩き回る（10周目で Playwright に置き換え）</h3>
-<p>7周目で見送った Bombadil を、ユーザーの希望で入れました。公式のリポジトリとマニュアル（v0.9.0）を読んでから組んでいます。</p>
+<p>7周目で見送った Bombadil を、改めて入れてみました。公式のリポジトリとマニュアル（v0.9.0）を読んでから組んでいます。</p>
 {rnd([("反映","決まった手順の E2E しかなく、手順の組み合わせで起きる崩れを探せなかった → explore の手。性質（どの状態でも成り立つはずのこと）を7つ書き、画面をランダムに操作して破れないか探す。record（PRごと）で20秒、nightly で3分、explore の段で1分"),("反映","入力欄にでたらめな文字しか入らないと、正しい CIDR の結果の表がほとんど出ない → 境目の値と書き間違いのリスト（cidrs.json）から入れる操作を足した"),("反映","性質を書き間違えると「何も確かめない性質」になる → 仕様の型チェックを先に回す。センサーで、エラーのときに前の結果を消し忘れる壊し方を入れて、本当に見つけるか確かめる（単体テストと E2E は通ってしまう壊し方）"),("反映","破れたときに人が見るもの → 破れた性質と値、最後の画面の写真、くり返し方を返す。操作の記録は証拠に残す"),("見送り","Bombadil の fuzz（何本も並べて回す）・shrink（操作を短くする）：shrink はまだ試験段階。まず1本で回す"),("見送り","Antithesis の上で回す・学習した重み（Quest）：有料のサービスや、まだ出ていないサービスが要る"),("見送り","Windows で動かす：実行ファイルがない。CI（Linux）か WSL2 で回す")])}
 <h3 id="go-round10">Go＋React版 10周目：Windows で動かない仕組みは使わない</h3>
-<p>会社の Windows PC で参考にする前提なので、ユーザーの判断で「Windows で動かない仕組みは入れない」ことにしました。リポジトリ全体を見直し、CI に本物の Windows（windows-latest）の段を足して確かめています。</p>
+<p>会社の Windows PC で参考にする前提なので、「Windows で動かない仕組みは入れない」と決めました。リポジトリ全体を見直し、CI に本物の Windows（windows-latest）の段を足して確かめています。</p>
 {rnd([("反映","Bombadil は Linux と Apple シリコンの Mac にしか実行ファイルがない → 外した。同じ考え方（性質・種でくり返す・連打や読み直しを混ぜる）を Playwright の探索テストで書き直した。新しい依存はない"),("反映","Windows の git は改行を CRLF にすることがあり、gofmt と Prettier が「書式がずれた」と言う → .gitattributes で LF にそろえ、Windows の CI で CRLF が混ざっていないか確かめる"),("反映","作業場所で node_modules を使い回す symlink は、Windows のふつうのアカウントでは作れない → 作れなければジャンクション（mklink /J）にする"),("反映","センサーとそのテストが sh を使っていた → node で書き直した"),("反映","Windows の環境変数は大文字と小文字を区別しない → 作業AIに渡す許可リストもそろえて比べる"),("反映","Windows のファイル名は大文字と小文字を区別しない → 保護ファイルの見張りも区別せずに比べる（App.TSX で書いてもすり抜けない）"),("反映","Git Bash で factory.sh を使うと実行ファイルに .exe が付かない → Windows では .exe を付ける"),("反映","Windows で本当に動くか確かめていなかった → CI に windows の段（factory.ps1 で nightly とセンサーのテスト）"),("反映","Windows の CI で見つかった：受け入れテストの置き場所に /etc や C:x を書くと、Windows では絶対パスと見なさずに通していた → 先頭の / と \\ とドライブ名も弾く"),("反映","Windows の CI で見つかった：設定に書いた1行のコマンドで、引用符つきのパスを cmd.exe が読めず、管理AIの台本が動いていなかった（センサー manager-touch が鳴らなかった）→ cmd.exe にはコマンドの行をそのまま渡す"),("反映","Windows の CI で見つかった：チケットの状態を20本同時に取るテストが、たまに「Access is denied」で落ちた（消している途中のロックファイルを作ろうとした）→ Windows ではそれも「使用中」として待つ。置き換えも少し待ってやり直す")])}
-<h3 id="go-round11">Go＋React版 11周目：Fowler のハーネスの記事と照らし、ブラウザの道具を使い分ける</h3>
-<p>Martin Fowler のサイトの「Harness engineering for coding agent users」（ガイドとセンサー、計算と推論、左に寄せる）と照らして足りないものを4つ挙げ、ユーザーが「全部入れて」と決めました。あわせて、Playwright・CDP・agent-browser を使い分けるよう組み込み、C# の記述は全部消しました（工場は Go で確定）。</p>
+<h3 id="go-round11">Go＋React版 11周目：Fowler のハーネスの記事と見比べ、ブラウザの道具を使い分ける</h3>
+<p>Martin Fowler のサイトの「Harness engineering for coding agent users」（ガイドとセンサー、計算と推論、左に寄せる）と見比べると足りないものが4つあったので、全部入れました。あわせて、Playwright・CDP・agent-browser を使い分けるよう組み込み、C# の記述は全部消しました（工場は Go で確定）。</p>
 {rnd([("反映","層の決まりが文書にしかなかった → arch の手（Go 3つ・画面 3つ）。わざと net/http を import する・直接 fetch するセンサーで鳴るのを確かめた"),("反映","コードを変えない日に見つかる脆弱性と、たまっていく使われていないコードを見ていなかった → watch の段。最初の実行で使われていない関数を1つ見つけて消した"),("反映","見張りが黙っている理由を数字で言えなかった → ハーネスのカバー率（検出率と手のカバー率、まだ確かめていない手の一覧）"),("反映","新しいリポジトリに持っていく手順がなかった → scaffold（13周目に install・uninstall へ育てた）。写した先で pr の段が通るかを CI（Linux と Windows）で毎回確かめる。作ってすぐ、gofmt とテストの段が app/ を決め打ちしていたのが見つかり直した"),("反映","ブラウザの道具が Playwright だけだった → 作業中に触る agent-browser（browse の段）と、Playwright で測れない値を測る CDP（同じ見た目のままリスナーが増え続けたら止める）を足し、使い分けをスキルに書いた。最初は見た目を区別せずに比べて、壊していない画面でも鳴った（誤検出）"),("見送り","画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる（前と同じ判断）")])}
 <h3 id="go-round12">Go＋React版 12周目：参考リンクを読み直して足りないものを入れる</h3>
-<p>ユーザーに「参考リンク、たくさんあるけど参考にできてるの？」と聞かれ、半分ほどは載せただけでした。主な記事を読み直し、まだ入っていない仕組みを足して、各リンクに「取り入れた（どこに）／載せただけ」の印をつけ、まず読む20本を先頭にしました。</p>
+<p>参考リンクが本当に参考になっているかを見直すと、半分ほどは載せただけでした。主な記事を読み直してまだ入っていない仕組みを足し、各リンクに「取り入れた（どこに）／載せただけ」の印をつけて、まず読む20本を先頭に並べました。</p>
 {rnd([("反映","Fowler のサイトの「Maintainability sensors」：関数の長さ・分岐・引数の上限（go-size）、秘密の書き込みの見張り（secrets。GitLeaks の代わりに、よく漏れる形だけを正規表現で）、センサーの数字を前回と比べる"),("反映","Qiita「Agent Harness 落とし穴」：低い頻度で重複とルールの古さを巡回する → watch の段に dup と rules-age（禁止パターンに見直した日を持たせ、90日たったら知らせる）"),("反映","Anthropic「Effective harnesses for long-running agents」の init.sh → アプリを立てる factory serve。agent-browser で触る前に使う"),("反映","obra/superpowers の systematic-debugging → スキル「原因を見つけてから直す」（再現・小さくする・原因を1文で・一番小さく直す・同じ書き方を探す）"),("見送り","Anthropic のスプリント契約（作業役が完了の定義を出し、評価役と合意）：受け入れテストを人が先に固定する今の形のほうが強い"),("見送り","Warp の採点役とベンチマーク：スキルの比べ方（skill-eval）で近いことはできている。本物の AI で回すようになってから")])}
 <h3 id="go-round13">Go＋React版 13周目：工場と製品を分け、ハーネスを入れる・外す形にする</h3>
-<p>ユーザーの希望で「ソフトウェアファクトリーの仕組みと製品開発の部分を分ける」ことにし、分け方は「リポジトリごと分ける」に決まりました。題材アプリを <a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a> に移し、harness-lab は工場とハーネスだけにしました。題材アプリには <code>factory install</code> でハーネスを入れています。会社のリポジトリに入れるときと同じ形です。</p>
+<p>ソフトウェアファクトリーの仕組みと製品開発の部分を分けることにし、リポジトリごと分ける形を選びました。題材アプリを <a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a> に移し、harness-lab は工場とハーネスだけにしました。題材アプリには <code>factory install</code> でハーネスを入れています。会社のリポジトリに入れるときと同じ形です。</p>
 {rnd([("反映","ハーネスを写すだけで、外す手がなかった → install・uninstall。部品を選べる（--with か1つずつ聞く）・お試し（--dry-run）・ぶつかったら何も書かずに違いを見せて止まる・入れたものを指紋つきで残し、書き換えたものは外すときに残す"),("反映","入れる先に工場のソースを写していた → 工場は harness-lab に置いたまま、呼び出し口が FACTORY_HOME などから探してビルドする。工場が使う Go の道具（govulncheck・deadcode・gremlins）も harness-lab の版でビルドする"),("反映","工場がアプリの場所を決め打ちしていた（go test の ./app/...、工場自身のテスト）→ 設定（goTestPackages）と、工場の本体がある場所でだけ回す形にした。Go のコードがない先では Go の手と決まりを外す"),("反映","CI：harness-lab は工場の検証・題材アプリでの夜間の段とセンサー・入れて外す確かめを、Linux と Windows で回す。題材アプリは自分の CI で harness-lab を取り出して回す")])}
 <h3 id="go-round14">Go＋React版 14周目：品質と読みやすさを上げる</h3>
-<p>ユーザーの希望「サンプルリポジトリの品質や可読性を上げたい」で、動きを変えずに中身を整えました。題材アプリでセンサー47件がすべて鳴り、チケット T-001 が前と同じく合格することを確かめてから入れています。</p>
+<p>サンプルリポジトリの品質と読みやすさを上げるために、動きを変えずに中身を整えました。題材アプリでセンサー47件がすべて鳴り、チケット T-001 が前と同じく合格することを確かめてから入れています。</p>
 {rnd([("反映","静的解析が go vet だけだった → golangci-lint（go-lint の手）。工場の指摘18件（エラーの比べ方・閉じ忘れ・無駄な変換など）を直した。設定は .golangci.yml で、install で入れる先にも写る"),("反映","画面の静的解析がなかった → oxlint（web-lint の手）。ESLint の TypeScript 用の部品が TypeScript 7 にまだ対応しておらず入らなかったので、TypeScript 7 でも動き Windows 版もある oxlint にした。探索テストの中の、止まらないように見えるループの書き方が見つかって直した"),("反映","チケット1枚の流れ（RunWith）が264行・分岐44の1つの関数だった → 用意・作業前の確認・1回の試行・後始末の12個の関数に分けた。320行のコマンドの分岐も表にした"),("反映","長すぎる関数を見逃す一覧（size.allow）を、減らす一方のラチェットにした。関数を分けて上限に収まったのに一覧に残っていたら落ちる。今は51個"),("反映","42ファイルが1つのパッケージに並んでいて入り口が分からなかった → 役割ごとの地図（doc.go）と、README の「初めて読む人へ」"),("反映","センサーで見つかった不具合：入れた先では Go の道具（golangci-lint）を作業場所の中にビルドしていて、見張りが「作業範囲の外のファイルが増えた」と止めていた → 道具は工場の本体の側に置く"),("見送り","パッケージを役割ごとに分ける（サブパッケージ化）：内部の型をまたいで使っている所が多く、一度に分けると動きを変えないことを確かめにくい。地図とラチェットで先に読みやすくした")])}
 <h3 id="go-round15">Go＋React版 15周目：Jira と Bitbucket に実際につなぐ部品</h3>
 <p>Jira は保存した JSON の取り込みだけ、Bitbucket は説明だけだったので、実際に動く部品を足しました。本物の環境はここにないので、偽の Jira・Bitbucket を手元に立てて通しで確かめています（<a href="adapt.html#atlassian">差し替え方</a>）。</p>
-{rnd([("反映","Jira の Webhook の受け口（factory jira-webhook）。署名（X-Hub-Signature の HMAC）が合わない呼び出しは断る。取り込むだけで作業AIは動かさない（受け入れテストは人が書く）"),("反映","Jira への書き戻し（コメントと、遷移の名前か行き先のステータス名でステータスを進める）。進められないときは、今できる遷移の一覧を出して知らせる"),("反映","Bitbucket の出口（factory publish）。人が差分を見たあとに叩くと、push → PR（説明は pr-body.md）→ Jira に PR の URL。Cloud と Data Center の両方の API の形"),("反映","接続先とトークンは環境変数だけで差し替える。トークンはログ・証拠・相手のエラー文に出さない。Basic 認証の base64 の形も伏せる（相手がエラー文に Authorization をそのまま返す偽サーバーで確かめた）"),("反映","偽の Jira・Bitbucket（factory fake-atlassian）と、Webhook → 工場 → PR → 書き戻しを毎回回す CI のジョブ。作ってすぐ、浅く取り出したリポジトリからは push できないことが分かり、CI は全部の履歴を取り出すようにした"),("反映","Bitbucket Pipelines の見本（guard・pr の段・夜間）"),("見送り","Jira を数分おきに検索して取りに行く部品：Webhook が届かない社内ネットワークのときに要る。会社の環境を見てから")])}
+{rnd([("反映","Jira の Webhook の受け口（factory jira-webhook）。署名（X-Hub-Signature の HMAC）が合わない呼び出しは断る。取り込むだけで作業AIは動かさない（受け入れテストは人が書く）"),("反映","Jira への書き戻し（コメントと、遷移の名前か行き先のステータス名でステータスを進める）。進められないときは、今できる遷移の一覧を出して知らせる"),("反映","Bitbucket の出口（factory publish）。人が差分を見たあとに叩くと、push → PR（説明は pr-body.md）→ Jira に PR の URL。Cloud と Data Center の両方の API の形"),("反映","接続先とトークンは環境変数だけで差し替える。トークンはログ・証拠・相手のエラー文に出さない。Basic 認証の base64 の形も伏せる（相手がエラー文に Authorization をそのまま返す偽サーバーで確かめた）"),("反映","偽の Jira・Bitbucket（factory fake-atlassian）と、Webhook → 工場 → PR → 書き戻しを毎回回す CI のジョブ。作ってすぐ、shallow clone したリポジトリからは push できないことが分かり、CI は履歴を全部取ってくるようにした"),("反映","Bitbucket Pipelines の見本（guard・pr の段・夜間）"),("見送り","Jira を数分おきに検索して取りに行く部品：Webhook が届かない社内ネットワークのときに要る。会社の環境を見てから")])}
 """)
 
 # ---------------- adapt

@@ -41,4 +41,4 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 ## スキルと役割（Copilot と Claude Code で共通）
 - スキル：[判断ルール](.claude/skills/design-principles/SKILL.md)・[目標と測り方](.claude/skills/project-goals/SKILL.md)・[小さく試す手順](.claude/skills/empirical-research/SKILL.md)・[ブラウザの道具](.claude/skills/browser-tools/SKILL.md)・[原因を見つけてから直す](.claude/skills/debugging/SKILL.md)
 - 役割：[作業役](.claude/agents/worker.md)・[レビュー役](.claude/agents/reviewer.md)・[管理役](.claude/agents/manager.md)（Copilot 用は [.github/agents](.github/agents/worker.agent.md) に同じ本文）
-- これらはお願い。守らせたいことはテスト・guard・フックの側にある
+- スキルと役割は守られないこともある。必ず守らせたいことは、テスト・guard・フックで止めている

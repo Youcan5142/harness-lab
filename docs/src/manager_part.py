@@ -3,7 +3,7 @@ _mgr = _cfg["manager"]
 _mgr_out = pre(F + "manager.txt") if os.path.exists(F + "manager.txt") else "<p>（docs/src/build.sh で出力が入る）</p>"
 page("manager.html", "管理役", f"""
 <h1>管理役（管理AI）：案を出すのはAI、決めるのは人</h1>
-<p class="lead">チームの管理の7割をAIに任せたい、という希望への形です。管理役は<strong>案を出すだけ</strong>で、担当者・ステータス・タグ・チケットは書き換えません。人が承認した案だけを、工場が反映します。</p>
+<p class="lead">チームの管理の7割をAIに任せたい、という希望をこう形にしました。管理役は<strong>案を出すだけ</strong>で、担当者・ステータス・タグ・チケットは書き換えません。人が承認した案だけを、工場が反映します。</p>
 
 <h2>決めたこと・案のこと</h2>
 <div class="grid two">
@@ -47,7 +47,7 @@ page("manager.html", "管理役", f"""
 <tr><td>管理役が書けるのは提案の置き場所だけ。コマンドは読むだけのもの（{e("・".join(_mgr["allowCommands"]))}）</td><td>フック（Claude Code・Copilot 共通）</td><td>センサー manager-hook</td></tr>
 <tr><td>役割定義でも「案を出すだけ」と頼む</td><td><code>.claude/agents/manager.md</code>・<code>.github/agents/manager.agent.md</code></td><td>本文がずれたら検証で落ちる</td></tr>
 </table></div>
-<p>役割定義はお願いなので、守られないことがあります。守らせたいことは、工場の比べ直しとフックで強制しています。フックが効くのは、工場が管理AIを動かしたとき（<code>FACTORY_ROLE=manager</code> が付く）だけです。</p>
+<p>役割定義はお願いなので、守られないことがあります。守らせたいことは、工場が動く前後を比べる仕組みとフックで強制しています。フックが効くのは、工場が管理AIを動かしたとき（<code>FACTORY_ROLE=manager</code> が付く）だけです。</p>
 
 <h2>段階的に任せる（案）</h2>
 <div class="table-wrap"><table>

@@ -1,6 +1,6 @@
 # レビュー記録（作る → 参考と照らす → 直す）
 
-docs/knowhow.html の元データ。出典のリンクは docs/knowhow.html にまとめてある。
+docs/knowhow.html の元データ。出典のリンクもそちらにまとめてある。
 
 ## 最初の試作
 ### 0周目：実際に回して見つけた不具合
@@ -102,7 +102,7 @@ Red確認・回路ブレーカー・絞ったフィードバック・秘密の�
 - [見送り] 画面写真を AI が見本と見比べて判定する：人の目の代わりにならない。人のラベルの段にした
 
 ## Go＋React版：Windows で動かない仕組みは使わない（説明ページでは10周目）
-会社の Windows PC で参考にする前提なので、ユーザーの判断で「Windows で動かない仕組みは入れない」ことにした。CI に本物の Windows の段を足して確かめる
+会社の Windows PC で参考にする前提なので、「Windows で動かない仕組みは入れない」と決めた。CI に本物の Windows の段を足して確かめる
 - [反映] Bombadil は Windows で動かない → 外した。同じ考え方（性質・種でくり返す・連打や読み直し）を Playwright の探索テスト（`app/web/explore/`、`playwright.explore.config.ts`）で書き直した。新しい依存なし。見張りは `property(` が減ったら弱体化
 - [反映] Windows の git が改行を CRLF にすると gofmt と Prettier が落ちる → `.gitattributes` で LF に。Windows の CI で CRLF が混ざっていないか確かめる
 - [反映] symlink は Windows のふつうのアカウントで作れない → 作れなければジャンクション（`linkDir`）
@@ -116,7 +116,7 @@ Red確認・回路ブレーカー・絞ったフィードバック・秘密の�
 - [反映] Windows の CI で見つかった：チケットの状態を20本同時に取るテストが、たまに「Access is denied」で落ちた（消している途中のロックファイルを作ろうとした）→ Windows ではそれも「使用中」として待つ。ファイルの置き換えも少し待ってやり直す
 
 ## Go＋React版：Fowler のハーネスの記事と照らし、ブラウザの道具を使い分ける（説明ページでは11周目）
-Martin Fowler のサイトの「Harness engineering for coding agent users」と照らした4つの案に、ユーザーが「全部入れて」。あわせて Playwright・CDP・agent-browser の使い分けと、C# の記述の削除（工場は Go で確定）。
+Martin Fowler のサイトの「Harness engineering for coding agent users」と見比べて4つの案を出し、全部入れた。あわせて Playwright・CDP・agent-browser の使い分けと、C# の記述の削除（工場は Go で確定）。
 - [反映] 層の決まり（フィットネス関数）：harness/architecture.json と arch の手（smoke・pr）。Go は go list の import、画面は import と書き方。センサー2件
 - [反映] 常時センサー（watch の段）：govulncheck・npm audit・deadcode・使われていない画面の export。最初の実行で使われていない関数（Runner.Run）を見つけて消した。脆弱性の情報が取れない手元では飛ばし、CI では失敗
 - [反映] ハーネスのカバー率：sensors の最後に検出率と手のカバー率、まだ確かめていない手の一覧。harness-coverage.json
@@ -136,7 +136,7 @@ Martin Fowler のサイトの「Harness engineering for coding agent users」と
 - [見送り] 採点役とベンチマーク（Warp）：skill-eval で近いことができている
 
 ## Go＋React版：Jira と Bitbucket に実際につなぐ部品（説明ページでは15周目）
-ユーザーの「入れて」（偽の Jira・Bitbucket で Webhook→工場→PR まで動く部品）。本物にはつないでいない。
+偽の Jira・Bitbucket を相手に、Webhook→工場→PR まで動く部品を足した。本物にはつないでいない。
 - [反映] factory jira-webhook（署名を確かめて取り込む。作業AIは動かさない）
 - [反映] Jira の書き戻し（コメント・ステータス）と factory publish（push → Bitbucket の PR → Jira に PR の URL）。Cloud と Data Center
 - [反映] 接続先とトークンは環境変数だけ。トークンはログ・証拠・相手のエラー文に出さない（Basic の base64 も）
@@ -145,7 +145,7 @@ Martin Fowler のサイトの「Harness engineering for coding agent users」と
 - [見送り] JQL で取りに行く部品：会社のネットワークを見てから
 
 ## Go＋React版：品質と読みやすさを上げる（説明ページでは14周目）
-ユーザーの希望「サンプルリポジトリの品質や可読性を上げたい」。動きは変えず、センサー47件と T-001 で確かめてから入れた。
+サンプルリポジトリの品質と読みやすさを上げる。動きは変えず、センサー47件と T-001 で確かめてから入れた。
 - [反映] golangci-lint（go-lint）と oxlint（web-lint）。ESLint は TypeScript 7 に未対応で入らなかった
 - [反映] RunWith（264行）を12個の関数に、コマンドの分岐を表に
 - [反映] size.allow を減らす一方のラチェットに（今51個）
@@ -154,7 +154,7 @@ Martin Fowler のサイトの「Harness engineering for coding agent users」と
 - [見送り] サブパッケージ化：一度に分けると動きを変えないことを確かめにくい
 
 ## Go＋React版：工場と製品を分け、ハーネスを入れる・外す形にする（説明ページでは13周目）
-ユーザーの希望「ソフトウェアファクトリーの仕組みと製品開発の部分を分けておきたい」で、リポジトリごと分けた。題材アプリは harness-lab-sample-app、harness-lab は工場とハーネスだけ。
+ソフトウェアファクトリーの仕組みと製品開発の部分を分けるために、リポジトリごと分けた。題材アプリは harness-lab-sample-app、harness-lab は工場とハーネスだけ。
 - [反映] factory install / uninstall（部品を選べる・--dry-run・ぶつかったら止まる・指紋で入れたときのままのものだけ消す）
 - [反映] 入れる先に工場のソースを置かない。呼び出し口が FACTORY_HOME・.harness-lab・../harness-lab の順に工場を探してビルドする。Go の道具も harness-lab の版でビルド
 - [反映] アプリの場所の決め打ちを外した（goTestPackages、工場自身のテストは工場の本体がある場所だけ、Go のコードがない先では Go の手を外す）

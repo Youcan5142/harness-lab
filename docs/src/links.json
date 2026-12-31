@@ -4,7 +4,7 @@
   "kind": "article",
   "title": "ハーネスエンジニアリング",
   "url": "https://openai.com/index/harness-engineering/",
-  "desc": "2026年2月11日の OpenAIの記事（Ryan Lopopolo）で一気に広まった。Addy Osmaniは言い出したのを Viv Trivedy としている（Osmaniの記事）。Martin Fowlerのサイトの記事は「略語として生まれた」とだけ書いている",
+  "desc": "2026年2月11日の OpenAIの記事（Ryan Lopopolo）で一気に広まった。Addy Osmaniは、言い出したのは Viv Trivedy だとしている（Osmaniの記事）。Martin Fowlerのサイトの記事は「略語として生まれた」とだけ書いている",
   "who": "AIエージェントのうちモデル以外の全部（指示書、ツール、権限、テスト、フック、レビュー）を設計して、エージェントが失敗しにくくすること",
   "adopted": "AGENTS.md の長さを機械で数える、禁止パターンに直し方",
   "first": 3
@@ -85,7 +85,7 @@
   "kind": "article",
   "title": "「ソフトウェアファクトリー」とは結局何か",
   "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news002.html",
-  "desc": "日本語でファクトリーを一番まとまって解説。ボトルネックは検証に移った。OpenAI、Uber、freeeの事例",
+  "desc": "日本語の解説ではこれが一番まとまっている。ボトルネックは検証に移った。OpenAI、Uber、freeeの事例",
   "who": "一色政彦（@IT）、2026-11-25",
   "adopted": "④を一番厚く作った",
   "first": 1
@@ -383,7 +383,7 @@
   "title": "SWE-agent/mini-swe-agent",
   "url": "https://github.com/SWE-agent/mini-swe-agent",
   "desc": "100行のエージェント。bashだけで動く",
-  "tip": "エージェントのループが読んで分かる大きさ。学習に最適",
+  "tip": "エージェントのループが読んで分かる大きさ。学ぶのにちょうどいい",
   "caution": "隔離や権限は自分で。旧版のSWE-agentはこちらに置き換え済み",
   "meta": "★11.0k・MIT"
  },
@@ -416,7 +416,7 @@
   "desc": "Ralph loopの手引き。仕様→計画→実装の3段",
   "tip": "計画モードではコードを触らせない",
   "caution": "似た名前の別アカウントがあるのでghuntleyのものだけ",
-  "note": "今日の確認ではリポジトリを見つけられなかった（名前が変わったか消えた可能性）"
+  "note": "12月30日の確認ではリポジトリを見つけられなかった（名前が変わったか消えた可能性）"
  },
  {
   "layer": "L3",
@@ -688,7 +688,7 @@
   "url": "https://github.com/gastownhall/beads",
   "desc": "エージェント用の課題管理。依存関係つきのグラフで「今着手できる仕事」を出す",
   "tip": "bd readyで着手可能な仕事を出し、--claimで取り合いを防ぐ。複数の作業AIで役立つ",
-  "caution": "Doltというデータベースが前提。Jiraの代わりではなく横に置く形。gastownhall側に移った様子",
+  "caution": "Doltというデータベースが前提。Jiraの代わりではなく横に置く形",
   "note": "steveyegge/beads から移った",
   "meta": "★30.0k・MIT"
  },
@@ -753,7 +753,7 @@
   "kind": "article",
   "title": "A deep dive into pstack（Flavio Copes）",
   "url": "https://flaviocopes.com/pstack/",
-  "desc": "CursorのLauren Tanさんのスキル集 pstack の解説。過去のミスを集めて、できるだけ強い場所（型→Lint・テスト→文書）で再発を防ぐ"
+  "desc": "CursorのLauren Tanさんのスキル集 pstack の解説。過去のミスを集め、できるだけ強い場所（型→Lint・テスト→文書の順）で再発を防ぐ"
  },
  {
   "layer": "L3",
@@ -761,7 +761,7 @@
   "title": "ruvnet/claude-flow",
   "url": "https://github.com/ruvnet/claude-flow",
   "desc": "マルチエージェントの管理ツール",
-  "note": "根拠のない数字が多く、採用はおすすめしない。今日の確認ではリポジトリを見つけられなかった"
+  "note": "根拠のない数字が多く、採用はおすすめしない。12月30日の確認ではリポジトリを見つけられなかった"
  },
  {
   "layer": "L3",
@@ -787,7 +787,7 @@
   "title": "GitHub Docs：Copilot coding agent",
   "url": "https://docs.github.com/copilot/concepts/coding-agent/about-copilot-coding-agent",
   "desc": "Issue を任せると PR を作る Copilot の機能",
-  "note": "今日開くと別の題名のページが出た（ページが移った可能性）"
+  "note": "12月30日に開くと別の題名のページが出た（ページが移った可能性）"
  },
  {
   "layer": "L45",
@@ -926,9 +926,9 @@
   "title": "antithesishq/bombadil",
   "url": "https://github.com/antithesishq/bombadil",
   "desc": "Web と端末の画面を、性質（プロパティ）を決めて自動で歩き回り、壊れ方を探すテスト",
-  "tip": "決まった手順の E2E では見つからない操作の組み合わせを探す役。このサンプルでは考え方（性質を決める・種でくり返す）を Playwright の探索テスト（app/web/explore/）で真似した",
+  "tip": "決まった手順の E2E では見つからない操作の組み合わせを探す役。探索テストは app/web/explore/ にある",
   "meta": "★4.5k・MIT",
-  "caution": "実行ファイルは Linux と Apple シリコンの Mac だけで、Windows では動かない。そのためこのサンプルでは本体を外した（9周目で入れて10周目で外した）。読んだのは v0.9.0（2026-12）",
+  "caution": "実行ファイルは Linux と Apple シリコンの Mac だけで、Windows では動かない。読んだのは v0.9.0（2026-12）",
   "adopted": "考え方（性質・種でくり返す）を Playwright の探索テストで真似した。本体は9周目で入れたが、Windows で動かないので10周目で外した"
  },
  {
@@ -944,9 +944,9 @@
   "kind": "article",
   "title": "Grok Build で回すソフトウェア工場のスライド（Lauren Tan さんのものとされる投稿）",
   "url": "",
-  "desc": "スキルは短い判断だけ、決まりごとはコード・型・テストで。作る役2とレビュー役2を別のモデルに、取り込みは1列のマージキュー（最大3本、正確なコミットで検証、落ちたら二分探索）、スキルの書き換えは見分けのつかない A/B で比べる",
+  "desc": "スキルは短い判断だけ、決まりごとはコード・型・テストで。作る役2とレビュー役2を別のモデルに、取り込みは1列のマージキュー（最大3本、正確なコミットで検証、落ちたら二分探索）、スキルの書き換えは目隠しの A/B で比べる",
   "tip": "スキルの書き換えを数字で採るか決める（skill-eval）、マージキューと二分探索（queue）",
-  "caution": "ユーザーが貼った画像で読んだ。投稿者が本人かは未確認。7日で4,654コミット・エージェント67,223体・差し戻し1件などの数字は投稿者の主張で、確かめていない。「PRなしで main に直接」は採っていない"
+  "caution": "スクリーンショットの画像で読んだ。投稿者が本人かは未確認。7日で4,654コミット・エージェント67,223体・差し戻し1件などの数字は投稿者の主張で、確かめていない。「PRなしで main に直接」は採っていない"
  },
  {
   "layer": "L3",
@@ -1036,7 +1036,7 @@
   "title": "vercel-labs/agent-browser",
   "url": "https://github.com/vercel-labs/agent-browser",
   "desc": "AIエージェントがシェルから短いコマンドでブラウザを動かすCLI。snapshot で触れる部品に @e3 のような番号を振り、click @e3 で押す",
-  "tip": "作業役のAIが画面を触りながら確かめる道具として使用（gate --stage browse で動作確認、使い分けは .claude/skills/browser-tools）。--allowed-domains で行き先を絞れる",
+  "tip": "作業役のAIが画面を触りながら確かめるのに使う（gate --stage browse で動作確認、使い分けは .claude/skills/browser-tools）。--allowed-domains で行き先を絞れる",
   "caution": "版の上がり方が速い。版を決めて npx で呼ぶ。確かめたことはテストに残さないと次の変更で壊れても気づけない",
   "meta": "★57.1k・Apache-2.0・Windows x64 版あり",
   "used": true,
@@ -1048,7 +1048,7 @@
   "title": "Playwright の CDPSession",
   "url": "https://playwright.dev/docs/api/class-cdpsession",
   "desc": "Playwright から Chrome DevTools Protocol（CDP）を直接呼ぶ口。page.context().newCDPSession(page) で作る",
-  "tip": "Playwright の API では測れない値（イベントリスナーや DOM の節の数）を探索テストで測るのに使用",
+  "tip": "Playwright の API では測れない値（イベントリスナーや DOM ノードの数）を探索テストで測るのに使用",
   "caution": "Chromium だけ。ほかのブラウザでは飛ばす作りにする",
   "used": true,
   "adopted": "探索テストの CDP（app/web/explore/explore.spec.ts）"
@@ -1058,7 +1058,7 @@
   "kind": "doc",
   "title": "Chrome DevTools Protocol：Performance",
   "url": "https://chromedevtools.github.io/devtools-protocol/tot/Performance/",
-  "desc": "Performance.getMetrics で、ページの数値（DOM の節の数・JS のイベントリスナーの数など）を読む",
+  "desc": "Performance.getMetrics で、ページの数値（DOM ノードの数・JS のイベントリスナーの数など）を読む",
   "tip": "「操作するたびにリスナーが増える」漏れを、見た目もテストも変わらないうちに見つける",
   "caution": "返る項目名は実際に呼んで確かめた（Nodes・JSEventListeners）。ページの説明には一覧がない",
   "used": true,

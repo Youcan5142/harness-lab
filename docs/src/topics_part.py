@@ -8,12 +8,12 @@ TOPICS = [
  ("cost.html", "AI代を管理する", "無人で回すAIは、止めなければ払い続ける"),
  ("adoption.html", "チームに入れる", "道具より先に、信じてよい証拠が出る環境を作る"),
 ]
-page("topics.html", "実践の4つの話題", '<h1>実践の4つの話題</h1><p class="lead">仕組みの7つの層とは別に、持ち込むときに必ず話題になる4つをまとめました。どれも「このサンプルでやったこと」と「やっていない・確かめていないこと」を分けて書いています。</p><div class="grid two">' +
+page("topics.html", "実践の4つの話題", '<h1>実践の4つの話題</h1><p class="lead">7つの層とは別に、チームに持ち込むときに必ず出る話題を4つ取り上げます。どのページも、このサンプルでやったことと、やっていない・確かめていないことを分けて書いています。</p><div class="grid two">' +
      "".join(f'<a class="card" href="{f}"><strong>{t}</strong><br>{d}</a>' for f, t, d in TOPICS) + "</div>")
 
 page("context.html", "文脈とトークンを守る", f"""
 <h1>文脈とトークンを守る</h1>
-<p class="lead">結論：<strong>AIに読ませるものを、その回に要るものだけにする。</strong> 指示書は短い目次にし、失敗は理由と直し方だけ返し、1チケットごとにまっさらな作業場所で始めます。</p>
+<p class="lead">AIに読ませるのは、その回に要るものだけにします。指示書は短い目次にし、失敗は理由と直し方だけ返し、1チケットごとにまっさらな作業場所で始めます。</p>
 <h2>なぜ</h2>
 <ul>
   <li>文脈（AIが一度に見ている文字の量）があふれると、判断の質が落ち、要約で大事なことが抜ける</li>
@@ -47,7 +47,7 @@ page("context.html", "文脈とトークンを守る", f"""
 
 page("injection.html", "指示の乗っ取りを防ぐ", f"""
 <h1>指示の乗っ取りを防ぐ</h1>
-<p class="lead">結論：<strong>AIが読む文字は全部、命令として読まれうると考え、AIに「できること」を小さくする。</strong> 文字で防ぎきるのは無理なので、権限・見張り・人の承認で受け止めます。</p>
+<p class="lead">AIが読む文字はすべて命令として読まれうる、という前提に立ち、AIにできることを小さくします。文字の上で防ぎきるのは無理なので、権限・見張り・人の承認で受け止めます。</p>
 <h2>どこから入ってくるか</h2>
 <ul>
   <li>チケットや Issue の本文、PR のコメント、依存パッケージの README、テストの出力、Web ページ</li>
@@ -83,7 +83,7 @@ page("injection.html", "指示の乗っ取りを防ぐ", f"""
 
 page("cost.html", "AI代を管理する", f"""
 <h1>AI代を管理する</h1>
-<p class="lead">結論：<strong>役割ごとにモデルを選び、使った量をチケットごとに記録し、予算に届いたら止める。</strong> 取れない数字は「不明」と書き、推測で埋めません。</p>
+<p class="lead">役割ごとにモデルを選び、使った量をチケットごとに記録し、予算に届いたら止めます。取れない数字は「不明」と書き、推測では埋めません。</p>
 <h2>なぜ</h2>
 <ul>
   <li>無人で回すAIは、詰まっても自分では止まらず、払い続ける</li>
@@ -101,7 +101,7 @@ page("cost.html", "AI代を管理する", f"""
 <p>台本AIは擬似の使用量を出すので、予算で止まる流れを AI代ゼロで確かめられます（<code>./factory.sh run --ticket T-001 --member alice --max-cost 0.1</code>）。センサーのテストでも、予算をほぼゼロにすると1回目で止まることを毎回確かめています。</p>
 <h2>Copilot CLI の使用量を見る3つの場所</h2>
 <ul>
-  <li><strong>1回ごと：</strong> <code>-p</code> は既定で終わりに統計（stats）を出し、<code>-s</code>（<code>--silent</code>）がそれを消す。以前のこのサンプルは <code>-s</code> を付けていたので消えていた。今は付けていない。<span class="tag skip">未確認</span> 統計にどの項目が出るかは公式に書かれていない</li>
+  <li><strong>1回ごと：</strong> <code>-p</code> は既定で終わりに統計（stats）を出し、<code>-s</code>（<code>--silent</code>）がそれを消す。このサンプルも以前は <code>-s</code> を付けていて統計が消えていたので、今は外している。<span class="tag skip">未確認</span> 統計にどの項目が出るかは公式に書かれていない</li>
   <li><strong>1回の上限：</strong> <code>--max-ai-credits 数</code>（無人のとき）か <code>/limits set max-ai-credits 数</code>（対話のとき）。30以上。上限に届くと止まり、90%を超えると次は道具を使わない最後の返事になる。少し超えることがある（柔らかい上限）</li>
   <li><strong>月ごと・人ごと：</strong> 自分の分は GitHub の Copilot の設定の「Usage」（個人のプランは課金の「AI usage」）。組織は Copilot の usage metrics（IDE・Copilot CLI などをまとめた利用状況。API と NDJSON の書き出しあり、2日ほど遅れる）。<span class="tag skip">未確認</span> 人ごとに CLI の分をどこまで分けて見られるかは公式の説明にない</li>
 </ul>
@@ -111,7 +111,7 @@ page("cost.html", "AI代を管理する", f"""
   <li><strong>見積もりと請求はずれる：</strong> Claude Code の費用は手元の見積もりで、請求額と違うことがある（公式の説明）</li>
   <li><strong>使い道を見る：</strong> Lauren Tan は、トークンの多くが「確かめる」ことに使われていると話している。検証に払うのは無駄ではない</li>
 </ul>
-<div class="note warn"><span class="tag skip">未確認</span> 本物のAIで回していないので、1チケットいくらかかるかの実績はありません。Copilot の課金（AIクレジット）がこの使い方でどう数えられるか、統計や JSONL にどの項目が出るかも、本物の CLI を回していないので確かめていません。</div>
+<div class="note warn"><span class="tag skip">未確認</span> 本物のAIで回していないので、1チケットいくらかかるかの実績はありません。同じ理由で、Copilot の課金（AIクレジット）がこの使い方でどう数えられるか、統計や JSONL にどの項目が出るかも確かめていません。</div>
 {srcs([("https://code.claude.com/docs/en/cli-reference","Claude Code「CLI reference」","--model、--max-budget-usd（見積もりで止める）、--output-format"),
        ("https://code.claude.com/docs/en/headless","Claude Code「Run Claude Code programmatically」","JSON 出力に費用（total_cost_usd）。見積もりで請求とずれることがある"),
        ("https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference","GitHub Docs：Copilot CLI programmatic reference","-p は既定で統計を出し、-s で消える。--output-format=json は JSONL。使用量の項目名は書かれていない"),
@@ -125,9 +125,9 @@ page("cost.html", "AI代を管理する", f"""
 
 page("adoption.html", "チームに入れる", f"""
 <h1>チームに入れる</h1>
-<p class="lead">結論：<strong>いきなり自動化せず、まず1人・1リポジトリで「信じてよい証拠が出る環境」を作る。</strong> 手で回して雑なものが出るなら、自動化しても雑なものが増えるだけです。</p>
+<p class="lead">いきなり自動化せず、まず1人・1リポジトリで「信じてよい証拠が出る環境」を作ります。手で回して雑なものが出るなら、自動化しても雑なものが増えるだけです。</p>
 <h2>力を入れる順番</h2>
-<p>Lauren Tan の講演では、力を入れる場所を次の順にしています（上ほど先・強い）。</p>
+<p>Lauren Tan は講演で、力を入れる場所を次の順に挙げています（上ほど先に、強く効かせる）。</p>
 <ol>
   <li><strong>コードベースの作り：</strong> 境界・型・API。間違いを書けない作りにする</li>
   <li><strong>静的なチェック：</strong> Lint・テスト・CI。直されたことは機械のチェックにする</li>
