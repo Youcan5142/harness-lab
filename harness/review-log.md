@@ -113,3 +113,4 @@ Red確認・回路ブレーカー・絞ったフィードバック・秘密の�
 - [見送り] 説明ページを作り直す `docs/src/build.sh`（bash と python3）：作るのは持ち主だけ。Windows では Git Bash か WSL で回す
 - [反映] Windows の CI で見つかった：受け入れテストの置き場所に `/etc` や `C:x` を書くと、Windows の `filepath.IsAbs` は絶対パスと見なさず通していた → `notRelative` で先頭の / と \ とドライブ名も弾く
 - [反映] Windows の CI で見つかった：設定に書いた1行のコマンド（`Shell`）で、引用符つきのパスを cmd.exe が読めず、管理AIの台本が動いていなかった（センサー manager-touch が鳴らなかった）→ cmd.exe にはコマンドの行をそのまま渡す（`shell_windows.go`）
+- [反映] Windows の CI で見つかった：チケットの状態を20本同時に取るテストが、たまに「Access is denied」で落ちた（消している途中のロックファイルを作ろうとした）→ Windows ではそれも「使用中」として待つ。ファイルの置き換えも少し待ってやり直す

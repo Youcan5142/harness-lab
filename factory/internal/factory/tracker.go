@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"time"
 )
 
@@ -56,7 +57,9 @@ func (f FileTracker) Update(id string, from, to TicketState) error {
 		if err == nil {
 			break
 		}
-		if !errors.Is(err, os.ErrExist) {
+		// Windows では、ほかの人が消している途中のロックを作ろうとすると「Access is denied」になる（Windows の CI で見つかった）。
+		// それも「使用中」として待つ
+		if !errors.Is(err, os.ErrExist) && !(runtime.GOOS == "windows" && errors.Is(err, os.ErrPermission)) {
 			return err
 		}
 		time.Sleep(100 * time.Millisecond)
@@ -78,7 +81,14 @@ func (f FileTracker) Update(id string, from, to TicketState) error {
 	if err := os.WriteFile(tmp, append(b, '\n'), 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, f.path(id))
+	// Windows では、ほかの人が読んでいる最中のファイルは置き換えられないことがあるので、少し待ってやり直す
+	for i := 0; ; i++ {
+		err := os.Rename(tmp, f.path(id))
+		if err == nil || runtime.GOOS != "windows" || !errors.Is(err, os.ErrPermission) || i >= 50 {
+			return err
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 }
 
 func sameState(a, b TicketState) bool {

@@ -43,32 +43,23 @@
 <p>操作は種（シード）つきの乱数で選ぶので、同じ種なら同じ操作をくり返せます。性質は操作の直後と、サーバーの返事が画面に出たあとの2回確かめます。破れたら、工場はその段を落とし、<strong>どの性質が・どんな値で</strong>破れたか、直前の操作、最後の画面（<code>explore/last.png</code>）、操作の記録（<code>explore/trace.zip</code>。<code>npx playwright show-trace</code> で1手ずつ見る）、くり返し方（<code>EXPLORE_SEED</code> と <code>EXPLORE_STEPS</code>）を返します。下は、エラーのときに前の結果を消し忘れる壊し方を入れて回した実際の出力です。単体テストも E2E もこの壊し方では落ちません（E2E は毎回まっさらな画面から始めるため）。</p>
 <pre><code>$ ./factory.sh gate --stage explore   # App.tsx の setInfo(null) を1行消した版
 ▶ gate explore
-  OK  画面のビルド（Vite）                      0.5s  dist に出力
-  NG  探索テスト（画面を歩き回る）                    2.9s  性質が破れた：errorOrResultNotBoth（種 222728 の 23 手目）
-探索テスト（画面を歩き回る） で落ちました: 性質が破れた：errorOrResultNotBoth（種 222728 の 23 手目）
+  OK  画面のビルド（Vite）                      0.6s  dist に出力
+  NG  探索テスト（画面を歩き回る）                    1.9s  性質が破れた：errorOrResultNotBoth（種 287908 の 6 手目）
+探索テスト（画面を歩き回る） で落ちました: 性質が破れた：errorOrResultNotBoth（種 287908 の 6 手目）
 直し方: 破れた性質の名前・画面の値・直前の操作を見て実装を直す。性質（app/web/explore/）は変更禁止。同じ操作は表示された EXPLORE_SEED と EXPLORE_STEPS でくり返せる。最後の画面は証拠の explore/last.png。
 ```
 errorOrResultNotBoth：エラーと結果の表が同時に出ている
-画面の値：{&quot;table&quot;:{&quot;cidr&quot;:&quot;10.0.0.0/30&quot;,&quot;network&quot;:&quot;10.0.0.0&quot;,&quot;broadcast&quot;:&quot;10.0.0.3&quot;,&quot;range&quot;:&quot;10.0.0.1 〜 10.0.0.2&quot;,&quot;count&quot;:&quot;2 台&quot;},&quot;alert&quot;:&quot;IPv4アドレスとして読めません: \&quot;.a10.0.0.0\&quot;&quot;}
+画面の値：{&quot;table&quot;:{&quot;cidr&quot;:&quot;192.168.10.0/24&quot;,&quot;network&quot;:&quot;192.168.10.0&quot;,&quot;broadcast&quot;:&quot;192.168.10.255&quot;,&quot;range&quot;:&quot;192.168.10.1 〜 192.168.10.254&quot;,&quot;count&quot;:&quot;254 台&quot;},&quot;alert&quot;:&quot;IPv4アドレスとして読めません: \&quot;1.2.3\&quot;&quot;}
 直前の操作：
-9. 「調べる」を押す
-10. 「調べる」を押す
-11. ページを読み直す
-12. 「調べる」を押す
-13. 入力欄を &quot;192.168.50.0/&quot; にする
-14. 入力欄を空にする
-15. 入力欄を &quot; 192.168.50.0/24&quot; にする
-16. 入力欄を &quot;10.0.0.0/30&quot; にする
-17. 「調べる」を押す
-18. 「調べる」を押す
-19. 「調べる」を押す
-20. 「調べる」を押す
-21. 「調べる」を押す
-22. 入力欄の後ろに &quot;.a&quot; を打つ
-23. 入力欄で Enter
+1. 入力欄で Enter
+2. 入力欄で Enter
+3. 入力欄を &quot;172.16.5.4/12&quot; にする
+4. 入力欄を &quot;256.1.1.1/24&quot; にする
+5. 入力欄を &quot;256.1.1.1/24&quot; にする
+6. &quot;1.2.3/24&quot; にして、待たずに2回押す
 最後の画面：証拠の explore/last.png
 操作の記録（npx playwright show-trace で1手ずつ見る）：証拠の explore/trace.zip
-同じ操作をくり返す（app/web で）：EXPLORE_SEED=222728 EXPLORE_STEPS=23 npx playwright test -c playwright.explore.config.ts
+同じ操作をくり返す（app/web で）：EXPLORE_SEED=287908 EXPLORE_STEPS=6 npx playwright test -c playwright.explore.config.ts
 ```
 ✖ gate explore 不合格（全ログ: /home/claude/harness-lab/.factory/evidence/_gate/gate-explore.log）</code></pre>
 <div class="note">Playwright だけで動くので、Windows・Mac・Linux のどれでも回ります。CI では Windows（windows-latest）でも回しています。対象は Web の画面で、Windows のデスクトップアプリ（WinForms・WPF）には使えません。</div>
@@ -87,35 +78,35 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
 
 <h2>実際の結果</h2>
 <details open><summary>pr の段</summary><div class="body"><pre><code>▶ gate pr
-  OK  Goのビルド                            0.7s  エラーなし
+  OK  Goのビルド                            0.6s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
+  OK  禁止パターン（独自Lint）                    0.0s  8 ルールすべてOK
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（24 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
-  OK  Goのテスト＋カバレッジ（pr）                  0.5s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  工場ツール自身のテスト                       6.6s  OK
-  OK  画面の型チェック（tsc）                     0.5s  エラーなし
-  OK  画面の書式（Prettier）                   0.8s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
+  OK  工場ツール自身のテスト                       5.8s  OK
+  OK  画面の型チェック（tsc）                     0.4s  エラーなし
+  OK  画面の書式（Prettier）                   0.7s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  1.7s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
 ✔ gate pr 合格</code></pre></div></details>
 <details><summary>nightly の段</summary><div class="body"><pre><code>▶ gate nightly
   OK  Goのビルド                            0.7s  エラーなし
-  OK  go vet（よくある間違いの検出）                0.1s  指摘なし
+  OK  go vet（よくある間違いの検出）                0.2s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（24 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
   OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  工場ツール自身のテスト                       5.6s  OK
+  OK  工場ツール自身のテスト                       5.9s  OK
   OK  画面の型チェック（tsc）                     0.4s  エラーなし
-  OK  画面の書式（Prettier）                   0.7s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
-  OK  ファズテスト（ランダム入力）                   22.5s  2 個 × 10 秒、壊れる入力なし
-  OK  ミューテーションテスト（gremlins）             4.4s  有効率 97.4%（基準 90%）、生き残り 1
-  OK  画面のビルド（Vite）                      0.6s  dist に出力
-  --  E2E（Playwright）                   2.2s  この環境にブラウザがないので飛ばした（CIでは必須）
-  OK  探索テスト（画面を歩き回る）                   21.4s  20 秒・2 本・379 回操作して、性質はすべて成り立った
+  OK  画面の書式（Prettier）                   0.9s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  2.2s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  ファズテスト（ランダム入力）                   21.7s  2 個 × 10 秒、壊れる入力なし
+  OK  ミューテーションテスト（gremlins）             3.0s  有効率 97.4%（基準 90%）、生き残り 1
+  OK  画面のビルド（Vite）                      0.5s  dist に出力
+  --  E2E（Playwright）                   2.5s  この環境にブラウザがないので飛ばした（CIでは必須）
+  OK  探索テスト（画面を歩き回る）                   21.5s  20 秒・2 本・374 回操作して、性質はすべて成り立った
 ✔ gate nightly 合格</code></pre>
 <div class="note warn">この環境では Playwright のブラウザのダウンロードが通らないので、別に入れた Chrome（<code>FACTORY_CHROMIUM</code>）で E2E と探索テストを回しています（探索テストの時間は短くしてあります）。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
@@ -133,7 +124,7 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
   鳴った   tickets        完了のチケットにタグを残す                → 崩れ 1 件
   鳴った   banned         直したバグの書き方（Atoi）を別の場所に写す      → 違反 1 件
   鳴った   recording      録画を撮らずに画面を変える                → 画面を 1 ファイル変えたのに、操作の録画がない
-  鳴った   explore        エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak） → 性質が破れた：errorOrResultNotBoth（種 685175 の 15 手目）
+  鳴った   explore        エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak） → 性質が破れた：errorOrResultNotBoth（種 521571 の 5 手目）
   鳴った   go-test-pr     テストが見ている計算を1つずらす（sensors.goBreak） → 成功 27 / 失敗 10
   鳴った   go-test-pr     テストのない機能を足してカバレッジを下げる        → 成功 37 / 失敗 0、命令カバレッジ 61.1%（基準 90%）
   鳴った   web-typecheck  数値の変数に文字列を入れる                → 型エラー 1 件

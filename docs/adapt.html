@@ -104,7 +104,7 @@
 <tr><td>Copilot のフック</td><td><code>.github/hooks/factory.json</code> に PowerShell 用の <code>factory.ps1</code> も書いてある</td></tr>
 <tr><td>説明ページを作り直す <code>docs/src/build.sh</code></td><td>bash と python3 が要る。作り直すのは持ち主だけなので、Windows では Git Bash か WSL で</td></tr>
 </table></div>
-<div class="note warn">Windows の CI で本物の穴が2つ見つかり、直してテストを足しました。(1) 受け入れテストの置き場所の確かめ：<code>/etc</code> や <code>C:x</code> を、Windows では絶対パスと見なさず通していた。(2) 設定に書いた1行のコマンド（管理AIなど）：引用符つきのパスを cmd.exe が読めず、管理AIが動いていなかった。</div>
+<div class="note warn">Windows の CI で本物の穴が3つ見つかり、直しました。(1) 受け入れテストの置き場所の確かめ：<code>/etc</code> や <code>C:x</code> を、Windows では絶対パスと見なさず通していた。(2) 設定に書いた1行のコマンド（管理AIなど）：引用符つきのパスを cmd.exe が読めず、管理AIが動いていなかった。(3) チケットの状態のロック：20人が同時に取ると、消している途中のロックで「Access is denied」になることがあった（共有フォルダでチーム開発するときに効く）。</div>
 
 <h2 id="dotnet">C#（.NET）に差し替える</h2>
 <p>検証の段は設定で入れ替えられます。組み込みの Go・画面の手を <code>gate.skip</code> で外し、自分の手を <code>gate.extra</code> で足します。見本は <code>harness/examples/factory.dotnet.json</code>。</p>
