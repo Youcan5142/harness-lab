@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">マネージャー</a><a href="evolve.html">取り込みとスキル</a><a href="trial.html">本物のAIで試運転</a><a href="adapt.html" aria-current="page">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="glossary.html">用語集</a><a href="install.html">インストール</a><a href="adapt.html" aria-current="page">ほかの道具に読み替える</a><a class="more" href="index.html#pages">すべてのページ（15）</a></nav>
 </div></header>
 <main>
 
@@ -24,7 +24,7 @@
 <tr><td>tickets/ の ticket.md</td><td>Jira のチケット</td><td>変換する小さなコンポーネントが JSON を作り、<code>factory import-ticket</code> に渡す</td></tr>
 <tr><td><code>--agent mock</code></td><td><code>--agent copilot</code>（Copilot CLI）</td><td><code>harness/factory.json</code> の <code>agents</code></td></tr>
 <tr><td>git worktree</td><td>同じ</td><td>なし。ネットワークと秘密は分けないので、権限を絞ったbot用アカウントで動かす</td></tr>
-<tr><td>ガイドとセンサーの一式</td><td>自分のリポジトリ</td><td><code>factory install --target DIR</code> で入れ、<code>factory uninstall</code> で外す（<a href="index.html#install">インストール・アンインストール</a>）</td></tr>
+<tr><td>ガイドとセンサーの一式</td><td>自分のリポジトリ</td><td><code>factory install --target DIR</code> で入れ、<code>factory uninstall</code> で外す（<a href="install.html">インストール・アンインストール</a>）</td></tr>
 <tr><td>プロパティベーステスト（Playwright で画面を歩き回る）</td><td>そのまま</td><td>プロパティは <code>app/web/explore/properties.ts</code>。自分の画面に合わせてプロパティと操作を書き直す</td></tr>
 <tr><td>guard と human-reviewed ラベル</td><td>Bitbucket のマージチェック＋必須レビュアー</td><td>CI で <code>factory guard --json</code> を回し、必要な承認数を読む</td></tr>
 <tr><td>GitHub Actions</td><td>Bitbucket Pipelines</td><td>ステージ（smoke・pr・nightly）の分け方はそのまま</td></tr>
@@ -141,6 +141,6 @@
 <p>無人実行してよいかは、先にライセンスと所属先のルールで確かめてください。</p>
 
 </main>
-<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2027-01-01）。</footer>
 </body>
 </html>

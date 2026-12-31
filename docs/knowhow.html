@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="files.html">ファイル地図</a><a href="knowhow.html" aria-current="page">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">マネージャー</a><a href="evolve.html">取り込みとスキル</a><a href="trial.html">本物のAIで試運転</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="glossary.html">用語集</a><a href="install.html">インストール</a><a href="knowhow.html" aria-current="page">ノウハウと改善</a><a class="more" href="index.html#pages">すべてのページ（15）</a></nav>
 </div></header>
 <main>
 
@@ -67,6 +67,6 @@
 <ul><li><span class="tag ok">反映</span>Jira の Webhook の受信エンドポイント（factory jira-webhook）。署名（X-Hub-Signature の HMAC）が合わない呼び出しは断る。取り込むだけでコーディングエージェントは動かさない（受け入れテストは人が書く）</li><li><span class="tag ok">反映</span>Jira への書き戻し（コメントと、遷移の名前か行き先のステータス名でステータスを進める）。進められないときは、今できる遷移の一覧を出して知らせる</li><li><span class="tag ok">反映</span>Bitbucket の出口（factory publish）。人が差分を見たあとに叩くと、push → PR（説明は pr-body.md）→ Jira に PR の URL。Cloud と Data Center の両方の API の形</li><li><span class="tag ok">反映</span>接続先とトークンは環境変数だけで差し替える。トークンはログ・エビデンス・相手のエラー文に出さない。Basic 認証の base64 の形も伏せる（相手がエラー文に Authorization をそのまま返す偽サーバーで確かめた）</li><li><span class="tag ok">反映</span>偽の Jira・Bitbucket（factory fake-atlassian）と、Webhook → ファクトリー → PR → 書き戻しを毎回回す CI のジョブ。作ってすぐ、shallow clone したリポジトリからは push できないことが分かり、CI は履歴を全部取ってくるようにした</li><li><span class="tag ok">反映</span>Bitbucket Pipelines の見本（guard・pr ステージ・夜間）</li><li><span class="tag skip">見送り</span>Jira を数分おきに検索して取りに行くコンポーネント：Webhook が届かない社内ネットワークのときに要る。会社の環境を見てから</li></ul>
 
 </main>
-<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2027-01-01）。</footer>
 </body>
 </html>

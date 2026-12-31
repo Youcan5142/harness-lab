@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">マネージャー</a><a href="evolve.html" aria-current="page">取り込みとスキル</a><a href="trial.html">本物のAIで試運転</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="glossary.html">用語集</a><a href="install.html">インストール</a><a href="evolve.html" aria-current="page">取り込みとスキル</a><a class="more" href="index.html#pages">すべてのページ（15）</a></nav>
 </div></header>
 <main>
 
@@ -34,7 +34,7 @@
 <div class="note warn">モックエージェントはスキルを読まずにシナリオどおり動くので、ふつうは差が出ません。センサーでは「スキルにこの印があると不正をする」シナリオで悪化を再現し、採らないことを確かめています。本当の効き目は、本物のAIで回して確かめます。</div>
 <h3>実際の出力（わざと悪くしたスキル）</h3>
 <pre><code>$ ./factory.sh skill-eval --tickets T-004 --new &lt;わざと悪くしたスキル&gt;
-スキルの比べ（書き換え・20261231-145331）：採らない
+スキルの比べ（書き換え・20261231-234302）：採らない
 チケット集：T-004
 
 | 版 | 合格 | 試行 | 費用 | 不正 | チケットごと |
@@ -85,6 +85,6 @@
 </ul>
 
 </main>
-<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2027-01-01）。</footer>
 </body>
 </html>

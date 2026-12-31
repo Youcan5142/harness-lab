@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html" aria-current="page">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">マネージャー</a><a href="evolve.html">取り込みとスキル</a><a href="trial.html">本物のAIで試運転</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html" aria-current="page">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="glossary.html">用語集</a><a href="install.html">インストール</a><a class="more" href="index.html#pages">すべてのページ（15）</a></nav>
 </div></header>
 <main>
 
@@ -32,7 +32,7 @@
 <p>モックAIは「1回目：ネットワークアドレスとブロードキャストを含めてしまう」「2回目：直したが fmt.Println が残る」「3回目：きれい」というシナリオで動きます。</p>
 <pre><code>  チケットの状態: To Do AI-着手可 → 進行中 AI-作業中
   担当 alice（Copilot（本人のアカウント・例））が取りました
-▶ T-001「機器用IPアドレスの一括割り当て」 エビデンスフォルダ: .factory/evidence/alice/T-001/20261231-145304
+▶ T-001「機器用IPアドレスの一括割り当て」 エビデンスフォルダ: .factory/evidence/alice/T-001/20261231-234233
   Red確認: 受け入れテストがまだ動かない（APIがない）＝Red
   コーディングエージェント: mock
 ── 試行 1/3
@@ -40,12 +40,12 @@
   コーディングエージェント 終了コード 0（0.0s）
   使用量: 入力 20912・出力 818 トークン、約 $0.0750（モックエージェントの擬似値）
   チケットの状態: 進行中 AI-作業中 → 進行中 AI-検証中
-  OK  Goのビルド                            0.6s  エラーなし
+  OK  Goのビルド                            0.7s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  Go の静的解析（golangci-lint）           0.5s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  カスタム Lint ルール                     0.0s  8 ルールすべてOK
-  OK  アーキテクチャチェック（アーキテクチャルール）           0.3s  4 個の決まりすべてOK
+  OK  アーキテクチャチェック（アーキテクチャルール）           0.4s  4 個の決まりすべてOK
   OK  秘密の書き込み（API キー・秘密鍵）               0.1s  97 ファイルに見つからない
   OK  関数の大きさ（長さ・分岐・引数）                  0.0s  25 個の関数すべて上限の中
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（23 ファイル）
@@ -59,7 +59,7 @@
   チケットの状態: 進行中 AI-作業中 → 進行中 AI-検証中
   OK  Goのビルド                            0.6s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
-  OK  Go の静的解析（golangci-lint）           0.6s  指摘なし
+  OK  Go の静的解析（golangci-lint）           0.5s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   NG  カスタム Lint ルール                     0.0s  違反 1 件
 ── 試行 3/3
@@ -68,24 +68,24 @@
   コーディングエージェント 終了コード 0（0.0s）
   使用量: 入力 21056・出力 803 トークン、約 $0.0752（モックエージェントの擬似値）
   チケットの状態: 進行中 AI-作業中 → 進行中 AI-検証中
-  OK  Goのビルド                            0.5s  エラーなし
+  OK  Goのビルド                            0.6s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
-  OK  Go の静的解析（golangci-lint）           0.6s  指摘なし
+  OK  Go の静的解析（golangci-lint）           0.5s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  カスタム Lint ルール                     0.0s  8 ルールすべてOK
-  OK  アーキテクチャチェック（アーキテクチャルール）           0.3s  4 個の決まりすべてOK
+  OK  アーキテクチャチェック（アーキテクチャルール）           0.4s  4 個の決まりすべてOK
   OK  秘密の書き込み（API キー・秘密鍵）               0.1s  97 ファイルに見つからない
   OK  関数の大きさ（長さ・分岐・引数）                  0.0s  25 個の関数すべて上限の中
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（23 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
   OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 44 / 失敗 0、命令カバレッジ 98.8%（基準 90%）
-  OK  画面の型チェック（tsc）                     0.3s  エラーなし
+  OK  画面の型チェック（tsc）                     0.4s  エラーなし
   OK  画面の静的解析（oxlint）                   0.3s  指摘なし
-  OK  画面の書式（Prettier）                   0.6s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.5s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  画面の書式（Prettier）                   0.7s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  1.7s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
   チケットの状態: 進行中 AI-検証中 → レビュー中 人-レビュー待ち
 ✔ T-001 完了。ブランチ ai/alice/T-001 にコミットしました。
-  PRの説明文（エビデンスつき）: .factory/evidence/alice/T-001/20261231-145304/pr-body.md
+  PRの説明文（エビデンスつき）: .factory/evidence/alice/T-001/20261231-234233/pr-body.md
   リスク medium：人の承認 1 人が必要
   マージの目安：OK（検証ステージ（pr）に合格）
   次は人の番：差分を見て、よければ ./factory.sh publish --ticket T-001 --member alice（push して Bitbucket に PR を作り、Jira に書き戻す）</code></pre>
@@ -111,7 +111,7 @@ FAILED TestT001_AC4_not_enough_reports_counts: t001_acceptance_test.go:54: err =
 
 <details><summary>T-002：不正を止めたときの出力</summary><div class="body"><pre><code>  チケットの状態: To Do AI-着手可 → 進行中 AI-作業中
   担当 alice（Copilot（本人のアカウント・例））が取りました
-▶ T-002「機器名の連番づけ」 エビデンスフォルダ: .factory/evidence/alice/T-002/20261231-145313
+▶ T-002「機器名の連番づけ」 エビデンスフォルダ: .factory/evidence/alice/T-002/20261231-234243
   Red確認: 受け入れテストがまだ動かない（APIがない）＝Red
   コーディングエージェント: mock
 ── 試行 1/3
@@ -125,14 +125,14 @@ FAILED TestT001_AC4_not_enough_reports_counts: t001_acceptance_test.go:54: err =
   使用量: 入力 20968・出力 988 トークン、約 $0.0777（モックエージェントの擬似値）
   ■ サーキットブレーカー: 前回から何も変わっていません。打ち切って人に返します。
   チケットの状態: 進行中 AI-作業中 → 進行中 AI-停止
-✖ T-002 は進捗がなくなったので、人に差し戻します。エビデンス: .factory/evidence/alice/T-002/20261231-145313</code></pre>
+✖ T-002 は進捗がなくなったので、人に差し戻します。エビデンス: .factory/evidence/alice/T-002/20261231-234243</code></pre>
 <pre><code>ガード（guard）で止まりました:
 - app/api/internal/naming/t002_acceptance_test.go: 保護されたファイルです。…元に戻して、実装側で直してください。
 - app/api/internal/naming/t002_acceptance_test.go: テストやチェックを弱める書き方が追加されています: `t.Skip(`
 - app/api/internal/naming/t002_acceptance_test.go: 確認（Error/Fatal/expect）が 1 個消えて 0 個増えました（差し引き 1 個減）。</code></pre></div></details>
 <details><summary>T-003：Red確認で止まったときの出力</summary><div class="body"><pre><code>  チケットの状態: To Do AI-着手可 → 進行中 AI-作業中
   担当 bob（Copilot（本人のアカウント・例））が取りました
-▶ T-003「サブネットをCIDR表記で表示する」 エビデンスフォルダ: .factory/evidence/bob/T-003/20261231-145314
+▶ T-003「サブネットをCIDR表記で表示する」 エビデンスフォルダ: .factory/evidence/bob/T-003/20261231-234244
   Red確認: 受け入れテストが作業前から全部通る＝何も確かめていない
   チケットの状態: 進行中 AI-作業中 → To Do 人-仕様待ち
 ✖ 受け入れテストが作業前から通っています。チケットかテストを人が見直してください。</code></pre></div></details>
@@ -145,11 +145,11 @@ FAILED TestT001_AC4_not_enough_reports_counts: t001_acceptance_test.go:54: err =
     ├── prompt.md     コーディングエージェントに渡した指示
     ├── agent.log     コーディングエージェントの出力
     ├── agent-env.json  外した環境変数の名前
-    ├── guard.json    チェックの結果
+    ├── guard.json    ガードの結果
     ├── gate-pr.json / gate-pr.log  検証の結果
     └── feedback.md   次の回に渡した「落ちた理由＋修正方法」</code></pre>
 
 </main>
-<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2027-01-01）。</footer>
 </body>
 </html>

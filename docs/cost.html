@@ -10,7 +10,7 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">マネージャー</a><a href="evolve.html">取り込みとスキル</a><a href="trial.html">本物のAIで試運転</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="glossary.html">用語集</a><a href="install.html">インストール</a><a href="cost.html" aria-current="page">AI代を管理する</a><a class="more" href="index.html#pages">すべてのページ（15）</a></nav>
 </div></header>
 <main>
 
@@ -47,6 +47,6 @@
 <h2>出典</h2><ul class="links"><li><a href="https://code.claude.com/docs/en/cli-reference">Claude Code「CLI reference」</a>：--model、--max-budget-usd（見積もりで止める）、--output-format</li><li><a href="https://code.claude.com/docs/en/headless">Claude Code「Run Claude Code programmatically」</a>：JSON 出力に費用（total_cost_usd）。見積もりで請求とずれることがある</li><li><a href="https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference">GitHub Docs：Copilot CLI programmatic reference</a>：-p は既定で統計を出し、-s で消える。--output-format=json は JSONL。使用量の項目名は書かれていない</li><li><a href="https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/set-session-limit">GitHub Docs：Copilot CLI の AIクレジットの上限</a>：--max-ai-credits（30以上）、/limits set。90%を超えると道具なしの最後の返事</li><li><a href="https://docs.github.com/en/copilot/how-tos/manage-and-track-spending/monitor-ai-usage">GitHub Docs：AIクレジットの使用量を見る</a>：Copilot の設定の Usage、個人は課金の AI usage</li><li><a href="https://docs.github.com/en/copilot/concepts/billing-and-usage/copilot-usage-metrics/copilot-metrics">GitHub Docs：Copilot usage metrics</a>：IDE と Copilot CLI などの利用をまとめる。API と NDJSON、2日ほど遅れる</li><li><a href="https://github.com/cursor/plugins/tree/main/pstack">pstack「setup-pstack」</a>：役割ごとにモデルと考える深さを決める</li><li><a href="https://github.com/frankbria/ralph-claude-code">frankbria/ralph-claude-code</a>：進まない・同じ失敗で止めるブレーカーと回数制限</li><li><a href="https://www.teamday.ai/ai/lauren-tan-spacexsi-grok-bot-11000-agent-prs-lint-rules">講演の紹介（Teamday）</a>：トークンの多くは検証に使われている</li></ul>
 
 </main>
-<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2027-01-01）。</footer>
 </body>
 </html>

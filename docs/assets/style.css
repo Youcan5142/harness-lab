@@ -36,13 +36,19 @@ header.site {
 }
 header.site .bar { max-width: 960px; margin: 0 auto; padding: 10px 16px 0; }
 header.site .brand { font-weight: 700; font-size: 15px; text-decoration: none; color: var(--text); }
-nav.pages { display: flex; gap: 4px; overflow-x: auto; padding: 8px 0 10px; scrollbar-width: none; }
+nav.pages {
+  display: flex; gap: 4px; overflow-x: auto; padding: 8px 24px 10px 0; scrollbar-width: none;
+  /* 右端を薄くして、横にまだ続くことが分かるようにする */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
 nav.pages::-webkit-scrollbar { display: none; }
 nav.pages a {
   flex: none; padding: 6px 12px; border-radius: 999px; font-size: 14px; text-decoration: none;
   color: var(--muted); border: 1px solid var(--border); background: var(--surface);
 }
 nav.pages a[aria-current="page"] { color: var(--surface); background: var(--accent); border-color: var(--accent); }
+nav.pages a.more { border-style: dashed; color: var(--accent); }
 main { max-width: 960px; margin: 0 auto; padding: 20px 16px 64px; }
 h1 { font-size: 26px; line-height: 1.35; margin: 8px 0 8px; }
 h2 { font-size: 20px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--border); }

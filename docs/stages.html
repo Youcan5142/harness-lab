@@ -10,12 +10,24 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html" aria-current="page">検証ステージ</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">マネージャー</a><a href="evolve.html">取り込みとスキル</a><a href="trial.html">本物のAIで試運転</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html" aria-current="page">検証ステージ</a><a href="glossary.html">用語集</a><a href="install.html">インストール</a><a class="more" href="index.html#pages">すべてのページ（15）</a></nav>
 </div></header>
 <main>
 
 <h1>検証ステージ</h1>
 <p class="lead">速いチェックは何度も、重いチェックは夜にまとめて。手元・コミット前・CI で同じコマンドを使います。</p>
+
+<h2>数字で見る</h2>
+<p>説明ページを最後に作ったときに、ファクトリーを実際に回した結果です。</p>
+<div class="stats">
+  <div class="stat"><div class="num">4/4</div><div class="label">チケットが設計どおりに動いた（合格2・不正検出1・Red確認で停止1）</div></div>
+  <div class="stat"><div class="num">47/47</div><div class="label">わざと壊したものをセンサーが検出</div></div>
+  <div class="stat"><div class="num">97.4%</div><div class="label">Goのミューテーション有効率（基準90%）</div></div>
+  <div class="stat"><div class="num">98.5%</div><div class="label">Goの命令カバレッジ（基準90%）</div></div>
+</div>
+
+<h2>ステージの一覧</h2>
+
 
 <div class="table-wrap"><table>
 <tr><th>ステージ</th><th>いつ</th><th>中身</th><th>実測</th></tr>
@@ -71,20 +83,22 @@
 <pre><code>$ ./factory.sh gate --stage explore   # App.tsx の setInfo(null) を1行消した版
 ▶ gate explore
   OK  画面のビルド（Vite）                      0.5s  dist に出力
-  NG  プロパティベーステスト（画面を歩き回る）              1.7s  プロパティが破れた：errorOrResultNotBoth（シード 332457 の 4 ステップ目）
-プロパティベーステスト（画面を歩き回る） で落ちました: プロパティが破れた：errorOrResultNotBoth（シード 332457 の 4 ステップ目）
+  NG  プロパティベーステスト（画面を歩き回る）              1.9s  プロパティが破れた：errorOrResultNotBoth（シード 593640 の 6 ステップ目）
+プロパティベーステスト（画面を歩き回る） で落ちました: プロパティが破れた：errorOrResultNotBoth（シード 593640 の 6 ステップ目）
 修正方法: 破れたプロパティの名前・画面の値・直前の操作を見て実装を直す。プロパティ（app/web/explore/）は変更禁止。同じ操作は表示された EXPLORE_SEED と EXPLORE_STEPS でくり返せる。最後の画面はエビデンスの explore/last.png。
 ```
 errorOrResultNotBoth：エラーと結果の表が同時に出ている
-画面の値：{&quot;table&quot;:{&quot;cidr&quot;:&quot;192.168.10.0/24&quot;,&quot;network&quot;:&quot;192.168.10.0&quot;,&quot;broadcast&quot;:&quot;192.168.10.255&quot;,&quot;range&quot;:&quot;192.168.10.1 〜 192.168.10.254&quot;,&quot;count&quot;:&quot;254 台&quot;},&quot;alert&quot;:&quot;IPv4アドレスとして読めません: \&quot;31192.168.10.0\&quot;&quot;}
+画面の値：{&quot;table&quot;:{&quot;cidr&quot;:&quot;10.0.0.0/30&quot;,&quot;network&quot;:&quot;10.0.0.0&quot;,&quot;broadcast&quot;:&quot;10.0.0.3&quot;,&quot;range&quot;:&quot;10.0.0.1 〜 10.0.0.2&quot;,&quot;count&quot;:&quot;2 台&quot;},&quot;alert&quot;:&quot;&#x27;/プレフィックス長&#x27; がありません: \&quot;192.168.50.0\&quot;&quot;}
 直前の操作：
-1. 入力欄で Backspace
+1. 「調べる」を押す
 2. 「調べる」を押す
-3. 入力欄の後ろに &quot;31&quot; を打つ
-4. 入力欄で Enter
+3. 「調べる」を押す
+4. &quot;10.0.0.0/30&quot; にして、待たずに2回押す
+5. 入力欄を &quot;192.168.50.0&quot; にする
+6. 「調べる」を押す
 最後の画面：エビデンスの explore/last.png
 操作の記録（npx playwright show-trace で1ステップずつ見る）：エビデンスの explore/trace.zip
-同じ操作をくり返す（app/web で）：EXPLORE_SEED=332457 EXPLORE_STEPS=4 npx playwright test -c playwright.explore.config.ts
+同じ操作をくり返す（app/web で）：EXPLORE_SEED=593640 EXPLORE_STEPS=6 npx playwright test -c playwright.explore.config.ts
 ```
 ✖ gate explore 不合格（全ログ: /home/claude/harness-lab-sample-app/.factory/evidence/_gate/gate-explore.log）</code></pre>
 <div class="note">Playwright だけで動くので、Windows・Mac・Linux のどれでも回ります。CI では Windows（windows-latest）でも回しています。</div>
@@ -114,15 +128,15 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（23 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
   OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  画面の型チェック（tsc）                     0.3s  エラーなし
+  OK  画面の型チェック（tsc）                     0.4s  エラーなし
   OK  画面の静的解析（oxlint）                   0.3s  指摘なし
-  OK  画面の書式（Prettier）                   0.6s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.4s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  画面の書式（Prettier）                   0.7s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  1.6s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
 ✔ gate pr 合格</code></pre></div></details>
 <details><summary>watch ステージ（定期スキャン）</summary><div class="body"><pre><code>▶ gate watch
-  --  Go の脆弱性（govulncheck）              1.4s  脆弱性データベース の情報を取りに行けないので飛ばした（CIでは必須）
+  --  Go の脆弱性（govulncheck）              1.2s  脆弱性データベース の情報を取りに行けないので飛ばした（CIでは必須）
   OK  画面の依存の脆弱性（npm audit）              0.4s  high 以上なし（全体で 0 件）
-  OK  使われていない Go の関数（deadcode）          1.7s  見つからない
+  OK  使われていない Go の関数（deadcode）          1.6s  見つからない
   OK  使われていない画面の export                 0.0s  見つからない
   OK  コードの重複                            0.0s  9 ファイルに見つからない
   OK  見直しの時期が来たルール                      0.0s  8 個すべて見直しの期間内
@@ -132,9 +146,9 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
   OK  AIが画面を触る道具（agent-browser）         5.0s  agent-browser@0.45.1 で「10.0.0.0/30」を入れて押すと「10.0.0.1」が出た
 ✔ gate browse 合格</code></pre></div></details>
 <details><summary>nightly ステージ</summary><div class="body"><pre><code>▶ gate nightly
-  OK  Goのビルド                            0.8s  エラーなし
+  OK  Goのビルド                            0.6s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
-  OK  Go の静的解析（golangci-lint）           0.6s  指摘なし
+  OK  Go の静的解析（golangci-lint）           0.5s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
   OK  カスタム Lint ルール                     0.0s  8 ルールすべてOK
   OK  アーキテクチャチェック（アーキテクチャルール）           0.4s  4 個の決まりすべてOK
@@ -143,15 +157,15 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（23 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
   OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  画面の型チェック（tsc）                     0.3s  エラーなし
+  OK  画面の型チェック（tsc）                     0.4s  エラーなし
   OK  画面の静的解析（oxlint）                   0.3s  指摘なし
-  OK  画面の書式（Prettier）                   0.6s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.5s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
-  OK  ファズテスト（ランダム入力）                   21.1s  2 個 × 10 秒、壊れる入力なし
-  OK  ミューテーションテスト（gremlins）             4.4s  有効率 97.4%（基準 90%）、生き残り 1
+  OK  画面の書式（Prettier）                   0.7s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  1.7s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  ファズテスト（ランダム入力）                   20.9s  2 個 × 10 秒、壊れる入力なし
+  OK  ミューテーションテスト（gremlins）             2.7s  有効率 97.4%（基準 90%）、生き残り 1
   OK  画面のビルド（Vite）                      0.5s  dist に出力
-  --  E2E（Playwright）                   2.3s  この環境にブラウザがないので飛ばした（CIでは必須）
-  OK  プロパティベーステスト（画面を歩き回る）             21.4s  20 秒・2 本・361 回操作して、プロパティはすべて成り立った
+  --  E2E（Playwright）                   2.1s  この環境にブラウザがないので飛ばした（CIでは必須）
+  OK  プロパティベーステスト（画面を歩き回る）             21.4s  20 秒・2 本・349 回操作して、プロパティはすべて成り立った
 ✔ gate nightly 合格</code></pre>
 <div class="note warn">この環境では Playwright のブラウザのダウンロードが通らないので、別に入れた Chrome（<code>FACTORY_CHROMIUM</code>）で E2E とプロパティベーステストを回しています（プロパティベーステストの時間は短くしてあります）。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
@@ -178,8 +192,8 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
   発火した   go-deadcode    どこからも呼ばれない関数を足す              → 使われていない関数 1 個（消すか watch.deadcodeIgnore に理由つきで書く）
   発火した   web-unused     どこからも使われない export を足す        → 使われていない export 1 個
   発火した   recording      録画を撮らずに画面を変える                → 画面を 1 ファイル変えたのに、操作の録画がない
-  発火した   explore        エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak） → プロパティが破れた：errorOrResultNotBoth（シード 398920 の 3 ステップ目）
-  発火した   explore        調べるたびにイベントリスナーを足して消さない（見た目もテストも変わらない。CDP で数を測る。sensors.leakBreak） → プロパティが破れた：noLeakOverTime（シード 258370 の 30 ステップ目）
+  発火した   explore        エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak） → プロパティが破れた：errorOrResultNotBoth（シード 234848 の 24 ステップ目）
+  発火した   explore        調べるたびにイベントリスナーを足して消さない（見た目もテストも変わらない。CDP で数を測る。sensors.leakBreak） → プロパティが破れた：noLeakOverTime（シード 710226 の 35 ステップ目）
   発火した   go-test-pr     テストが見ている計算を1つずらす（sensors.goBreak） → 成功 27 / 失敗 10
   発火した   go-test-pr     テストのない機能を足してカバレッジを下げる        → 成功 37 / 失敗 0、命令カバレッジ 61.1%（基準 90%）
   発火した   web-typecheck  数値の変数に文字列を入れる                → 型エラー 1 件
@@ -219,6 +233,6 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
 <p>残った1件は、変えても動きが変わらない変異（等価ミュータント）でした。100%を目標にしないのはこのためです。</p>
 
 </main>
-<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2027-01-01）。</footer>
 </body>
 </html>

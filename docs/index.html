@@ -10,42 +10,23 @@
 <body>
 <header class="site"><div class="bar">
 <a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
-<nav class="pages" aria-label="ページ"><a href="index.html" aria-current="page">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="files.html">ファイル地図</a><a href="knowhow.html">ノウハウと改善</a><a href="topics.html">実践の4つの話題</a><a href="jira.html">Jiraでの運用案</a><a href="manager.html">マネージャー</a><a href="evolve.html">取り込みとスキル</a><a href="trial.html">本物のAIで試運転</a><a href="adapt.html">ほかの道具に読み替える</a><a href="links.html">参考リンク</a></nav>
+<nav class="pages" aria-label="ページ"><a href="index.html" aria-current="page">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="glossary.html">用語集</a><a href="install.html">インストール</a><a class="more" href="index.html#pages">すべてのページ（15）</a></nav>
 </div></header>
 <main>
 
 <h1>チケットを入れると、エビデンスつきの変更が出てくるファクトリー</h1>
 <p class="lead">AIエージェントに開発を任せるときの「まわりの仕組み（ハーネス）」を、小さく実際に動く形で組んだサンプルです。</p>
 
-<div class="stats">
-  <div class="stat"><div class="num">4/4</div><div class="label">チケットが設計どおりに動いた（合格2・不正検出1・Red確認で停止1）</div></div>
-  <div class="stat"><div class="num">47/47</div><div class="label">わざと壊したものをセンサーが検出</div></div>
-  <div class="stat"><div class="num">97.4%</div><div class="label">Goのミューテーション有効率（基準90%）</div></div>
-  <div class="stat"><div class="num">98.5%</div><div class="label">Goの命令カバレッジ（基準90%）</div></div>
-</div>
+<h2>読む順番</h2>
+<ol>
+  <li><a href="#start">まず動かす</a>：サンプルアプリで1回流して、エビデンスフォルダに何が残るかを見る</li>
+  <li><a href="layers.html">7つの層</a>：ファクトリーをどう分けて考えているか</li>
+  <li><a href="flow.html">1チケットの流れ</a>：T-001 が3回目に合格するまでの実際の出力</li>
+  <li><a href="stages.html">検証ステージ</a>：どのチェックを、いつ回すか</li>
+</ol>
+<p>知らない言葉が出てきたら <a href="glossary.html">用語集</a>、自分のリポジトリに入れるときは <a href="install.html">インストール</a> を見てください。</p>
 
-<h2>7つの層</h2>
-<p>ファクトリーを7つの層に分けて考えます。タップすると各層の説明に飛びます。</p>
-<ol class="flow"><li><a class="layer" href="layers.html#intake" style="--c: var(--l1)"><span class="no">①</span><span><span class="name">入口</span><span class="what">チケット（完了条件つき）</span><code class="files">tickets/</code></span></a></li><li><a class="layer" href="layers.html#judge" style="--c: var(--l2)"><span class="no">②</span><span><span class="name">判断</span><span class="what">原則・目標・AGENTS.md・スキル</span><code class="files">AGENTS.md / harness/principles.md / .claude/skills</code></span></a></li><li><a class="layer" href="layers.html#exec" style="--c: var(--l3)"><span class="no">③</span><span><span class="name">実行</span><span class="what">コーディングエージェント（隔離された worktree）</span><code class="files">factory run / git worktree</code></span></a></li><li><a class="layer" href="layers.html#verify" style="--c: var(--l4)"><span class="no">④</span><span><span class="name">検証</span><span class="what">テストステージ・Lint・エビデンス</span><code class="files">factory gate</code></span></a></li><li><a class="layer" href="layers.html#gate" style="--c: var(--l5)"><span class="no">⑤</span><span><span class="name">品質ゲート</span><span class="what">チェック → AIレビュー → 人の承認</span><code class="files">factory guard / .github/</code></span></a></li><li><a class="layer" href="layers.html#record" style="--c: var(--l6)"><span class="no">⑥</span><span><span class="name">記録</span><span class="what">エビデンスフォルダ・履歴</span><code class="files">.factory/evidence/</code></span></a></li><li><a class="layer" href="layers.html#improve" style="--c: var(--l7)"><span class="no">⑦</span><span><span class="name">改善</span><span class="what">同じミスはルールにする</span><code class="files">factory lessons / sensors</code></span></a></li></ol>
-<p class="loop">⑦で見つけた「くり返す失敗」は、②（指示）や④（チェック）に足して戻す</p>
-<div class="note">特に手をかけたのは <strong>④検証</strong> と <strong>⑦改善</strong> です。④がないとAIの「できました」を信じるしかなく、⑦がないと同じミスをくり返します。</div>
-
-<h2>Go と React の分け方</h2>
-<div class="grid two">
-  <div class="card"><h3>Go にしたところ</h3>
-    <ul>
-      <li><strong>ファクトリーツール</strong>（<code>factory/</code>）：流れを決め打ちにする本体。1つの実行ファイルになり、Mac でも Windows でも同じに動く</li>
-      <li><strong>サンプルアプリの API</strong>（<code>app/api</code>）：IPアドレス計算と、画面に返す JSON</li>
-    </ul></div>
-  <div class="card"><h3>React にしたところ</h3>
-    <ul>
-      <li><strong>サンプルアプリの画面</strong>（<code>app/web</code>）：サブネットを入れて結果を表で出す</li>
-      <li>Vitest でコンポーネントのテスト、Playwright で本物のサーバーにつないだ画面操作（E2E）</li>
-    </ul></div>
-</div>
-<p>ファクトリーツールの画面（ダッシュボード）は作っていません。エビデンスは JSON と Markdown で残るので、まずはそれで十分と判断しました。</p>
-
-<h2>まず動かす</h2>
+<h2 id="start">まず動かす</h2>
 <p>ファクトリー（このリポジトリ）とサンプルアプリ（<a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a>）は別のリポジトリです。隣どうしに clone して、サンプルアプリの中で動かします。</p>
 <pre><code>git clone https://github.com/Youcan5142/harness-lab
 git clone https://github.com/Youcan5142/harness-lab-sample-app
@@ -54,67 +35,26 @@ cd harness-lab-sample-app
 ./factory.sh gate --stage pr        # 普段の検証ステージ
 ./factory.sh run --ticket T-001 --member alice   # 担当の alice がチケットをファクトリーに流す
 ./factory.sh sensors                # センサーが本当に発火するか確かめる</code></pre>
-<p>Windows では <code>./factory.ps1</code> を使います。必要なのは Go 1.27 以上、Node.js 22 以上、git です。自分のリポジトリに入れるなら <a href="#install">factory install</a>。</p>
+<p>Windows では <code>./factory.ps1</code> を使います。必要なのは Go 1.27 以上、Node.js 22 以上、git です。自分のリポジトリに入れるなら <a href="install.html">factory install</a>。</p>
 
-<h2 id="glossary">用語</h2>
-<p>このページとリポジトリで使う言葉です。どれも一般的な呼び方にそろえています。</p>
-<div class="table-wrap"><table>
-<tr><th>用語</th><th>意味</th></tr>
-<tr><td>ファクトリー（ソフトウェアファクトリー）</td><td>チケットを AI に渡し、検証して、人の承認に回す仕組み全体。本体は <code>factory/</code> の Go のコマンド</td></tr>
-<tr><td>ハーネス</td><td>AI のまわりに置くガイド（AGENTS.md・スキル・役割）とセンサー（テスト・Lint・ガード）の一式</td></tr>
-<tr><td>コーディングエージェント</td><td>コードを書く AI（Copilot CLI・Claude Code など）。役割はワーカー・レビュアー・マネージャー</td></tr>
-<tr><td>モックエージェント</td><td>決まったシナリオどおりに動く偽のエージェント。費用をかけずに流れを試す</td></tr>
-<tr><td>ステージ</td><td>検証パイプラインの段階（smoke・pr・nightly・record・explore・watch・browse）</td></tr>
-<tr><td>チェック</td><td>ステージの中の1つの検査（go-test・gofmt・arch など）</td></tr>
-<tr><td>品質ゲート</td><td>マージの前に満たす条件。ステージの合格・ガード・人の承認</td></tr>
-<tr><td>ガード（guard）</td><td>保護ファイルの変更とテストの弱体化を見つけて止めるチェック</td></tr>
-<tr><td>センサー</td><td>動いたあとの結果を見るもの（テスト・Lint・ガード）。ガイドと対になる言葉（Martin Fowler の記事）</td></tr>
-<tr><td>カスタム Lint ルール</td><td><code>harness/banned-patterns.json</code> の正規表現のルール。エラー文に修正方法を書く</td></tr>
-<tr><td>アーキテクチャルール</td><td>層の依存の決まりをテストにしたもの（フィットネス関数）。<code>harness/architecture.json</code></td></tr>
-<tr><td>定期スキャン</td><td>毎晩回す脆弱性・使われていないコード・重複・ルールの古さのチェック（watch ステージ）</td></tr>
-<tr><td>プロパティベーステスト</td><td>画面をシードつきの乱数で操作し、どの状態でも成り立つはずのプロパティ（不変条件）が破れないか探すテスト（explore ステージ）</td></tr>
-<tr><td>サーキットブレーカー</td><td>進まない・同じ失敗をくり返すときに試行を打ち切る仕組み</td></tr>
-<tr><td>エビデンス</td><td>実行ごとに残る記録（差分・ログ・判断ログ・PR の説明文）。置き場所はエビデンスフォルダ（<code>.factory/evidence/</code>）</td></tr>
-<tr><td>ハーネスのカバレッジ</td><td>センサーにわざとバグを入れて、何割を検出できたか（検出率）と、何割のチェックを確かめたか</td></tr>
-<tr><td>発火する</td><td>センサーやチェックが問題を検出して落ちること</td></tr>
-<tr><td>マージキュー</td><td>合格したブランチを1本ずつ main に積んで検証してから取り込む仕組み</td></tr>
-<tr><td>ラッパースクリプト</td><td><code>factory.sh</code>・<code>factory.ps1</code>。ファクトリーの本体を探してビルドし、呼び出す</td></tr>
-<tr><td>インストール先</td><td><code>factory install</code> でハーネスを入れたリポジトリ</td></tr>
-<tr><td>サンプルアプリ</td><td>ハーネスを試す題材（<a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a>）</td></tr>
-</table></div>
-
-<h2 id="install">自分のリポジトリにインストール・アンインストール</h2>
-<p>ファクトリーの本体（Go のコマンド）は harness-lab に置いたまま、インストール先には AI へのガイドとチェックの設定とラッパースクリプト（<code>factory.sh</code>・<code>factory.ps1</code>）だけを置きます。製品のコードとファクトリーがまざらないようにするためで、サンプルアプリもこの形で入れています。</p>
-<pre><code>./factory.sh install --target ../my-repo --dry-run          # 何が入るかだけ見る
-./factory.sh install --target ../my-repo --with e2e,watch   # 基本セット＋選んだコンポーネント（--with を省くと1つずつ聞く。PowerShell では "e2e,watch" と引用符で囲む）
-./factory.sh uninstall --target ../my-repo                  # 入れたときのままのファイルだけ消す</code></pre>
-<div class="table-wrap"><table>
-<tr><th>コンポーネント</th><th>中身</th></tr>
-<tr><td>base（必須）</td><td>AGENTS.md・原則・チェックのルール・検証ステージの設定・CI・ラッパースクリプト・スキル（判断ルール・目標・小さく試す・原因を探す・ブラウザの道具の使い分け）・役割・静的解析の設定（.golangci.yml）</td></tr>
-<tr><td>e2e</td><td>ブラウザの E2E と録画のチェック（テストは自分のリポジトリで書く）</td></tr>
-<tr><td>explore</td><td>プロパティベーステストのチェック</td></tr>
-<tr><td>browse</td><td>agent-browser のチェック</td></tr>
-<tr><td>watch</td><td>定期スキャン（脆弱性・使われていないコード・重複・ルールの見直し時期）を毎晩</td></tr>
-<tr><td>atlassian</td><td>Jira・Bitbucket の設定（integrations）と見本：Webhook の本文、Bitbucket Pipelines（<a href="adapt.html#atlassian">差し替え方</a>）</td></tr>
-<tr><td>night</td><td>夜間モードの安全線</td></tr>
-</table></div>
-<ul>
-  <li>もうあって中身が違うファイルがあれば、何も書かずに違いを見せて止まります（上書きしない）</li>
-  <li>入れたものは <code>harness/installed.json</code> にハッシュ（SHA-256）つきで残ります。外すときは、入れたときのままのファイルだけを消し、書き換えたファイルは残して知らせます</li>
-  <li>ラッパースクリプトは、<code>FACTORY_HOME</code>・<code>.harness-lab/</code>（CI が取り出す場所）・隣の <code>../harness-lab</code> の順にファクトリーを探してビルドします。ファクトリーが使う Go の道具（govulncheck など）も harness-lab の版でビルドします</li>
-  <li>CI では毎回、Linux と Windows で、空のリポジトリに全部のコンポーネントを入れて pr ステージを通し、外したあと何も残らないことを確かめています</li>
-</ul>
+<h2>7つの層</h2>
+<p>ファクトリーを7つの層に分けて考えます。タップすると各層の説明に飛びます。</p>
+<ol class="flow"><li><a class="layer" href="layers.html#intake" style="--c: var(--l1)"><span class="no">①</span><span><span class="name">入口</span><span class="what">チケット（完了条件つき）</span><code class="files">tickets/</code></span></a></li><li><a class="layer" href="layers.html#judge" style="--c: var(--l2)"><span class="no">②</span><span><span class="name">判断</span><span class="what">原則・目標・AGENTS.md・スキル</span><code class="files">AGENTS.md / harness/principles.md / .claude/skills</code></span></a></li><li><a class="layer" href="layers.html#exec" style="--c: var(--l3)"><span class="no">③</span><span><span class="name">実行</span><span class="what">コーディングエージェント（隔離された worktree）</span><code class="files">factory run / git worktree</code></span></a></li><li><a class="layer" href="layers.html#verify" style="--c: var(--l4)"><span class="no">④</span><span><span class="name">検証</span><span class="what">テストステージ・Lint・エビデンス</span><code class="files">factory gate</code></span></a></li><li><a class="layer" href="layers.html#gate" style="--c: var(--l5)"><span class="no">⑤</span><span><span class="name">品質ゲート</span><span class="what">チェック → AIレビュー → 人の承認</span><code class="files">factory guard / .github/</code></span></a></li><li><a class="layer" href="layers.html#record" style="--c: var(--l6)"><span class="no">⑥</span><span><span class="name">記録</span><span class="what">エビデンスフォルダ・履歴</span><code class="files">.factory/evidence/</code></span></a></li><li><a class="layer" href="layers.html#improve" style="--c: var(--l7)"><span class="no">⑦</span><span><span class="name">改善</span><span class="what">同じミスはルールにする</span><code class="files">factory lessons / sensors</code></span></a></li></ol>
+<p class="loop">⑦で見つけた「くり返す失敗」は、②（指示）や④（チェック）に足して戻す</p>
+<div class="note">特に手をかけたのは <strong>④検証</strong> と <strong>⑦改善</strong> です。④がないとAIの「できました」を信じるしかなく、⑦がないと同じミスをくり返します。</div>
 
 <h2>このサンプルでやっていないこと</h2>
 <ul>
   <li><strong>本物のAIは呼んでいません。</strong> シナリオどおりに動く「モックAI」で流れを確かめています（AI代ゼロ）。Copilot CLI や Claude Code へは <code>--agent copilot</code> のように切り替えます（<code>harness/agents/README.md</code>）</li>
   <li><strong>E2E（Playwright）は、この環境ではブラウザを入れられず飛ばしました。</strong> CI では必須にしてあります</li>
-  <li>説明ページを置くサイト（GitHub Pages など）は作っていません。ダウンロードしてブラウザで開いてください</li>
+  <li>説明ページを公開するサイト（GitHub Pages など）は作っていません。GitHub から読むときは <code>docs/</code> の HTML を手元に落としてブラウザで開きます</li>
   <li>本物の Copilot や Jira・Bitbucket につないだ確認はしていません。つなぎ方は <a href="adapt.html">ほかの道具に読み替える</a></li>
 </ul>
 
-<h2>ページ案内</h2>
+<h2 id="pages">すべてのページ</h2>
 <div class="grid two">
+  <a class="card" href="glossary.html"><strong>用語集</strong><br>ステージ・チェック・ガードなど、このサンプルで使う言葉</a>
+  <a class="card" href="install.html"><strong>インストール</strong><br>自分のリポジトリにハーネスを入れる・外す</a>
   <a class="card" href="layers.html"><strong>7つの層</strong><br>各層の役割と、このサンプルのどのファイルか</a>
   <a class="card" href="flow.html"><strong>1チケットの流れ</strong><br>T-001 が3回目に合格するまでの実際の出力</a>
   <a class="card" href="stages.html"><strong>検証ステージ</strong><br>smoke / pr / nightly と、センサーのテスト</a>
@@ -130,6 +70,6 @@ cd harness-lab-sample-app
 </div>
 
 </main>
-<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2027-01-01）。</footer>
 </body>
 </html>

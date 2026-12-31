@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>インストール｜ソフトウェアファクトリーのサンプル</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+<a class="brand" href="index.html">🏭 ソフトウェアファクトリーのサンプル（Go＋React）</a>
+<nav class="pages" aria-label="ページ"><a href="index.html">全体像</a><a href="layers.html">7つの層</a><a href="flow.html">1チケットの流れ</a><a href="stages.html">検証ステージ</a><a href="glossary.html">用語集</a><a href="install.html" aria-current="page">インストール</a><a class="more" href="index.html#pages">すべてのページ（15）</a></nav>
+</div></header>
+<main>
+
+<h1>自分のリポジトリにインストール・アンインストール</h1>
+<p class="lead">ファクトリーの本体（Go のコマンド）は harness-lab に置いたまま、インストール先には AI へのガイドとチェックの設定とラッパースクリプト（<code>factory.sh</code>・<code>factory.ps1</code>）だけを置きます。製品のコードとファクトリーがまざらないようにするためで、サンプルアプリもこの形で入れています。</p>
+<pre><code>./factory.sh install --target ../my-repo --dry-run          # 何が入るかだけ見る
+./factory.sh install --target ../my-repo --with e2e,watch   # 基本セット＋選んだコンポーネント（--with を省くと1つずつ聞く。PowerShell では "e2e,watch" と引用符で囲む）
+./factory.sh uninstall --target ../my-repo                  # 入れたときのままのファイルだけ消す</code></pre>
+<div class="table-wrap"><table>
+<tr><th>コンポーネント</th><th>中身</th></tr>
+<tr><td>base（必須）</td><td>AGENTS.md・原則・チェックのルール・検証ステージの設定・CI・ラッパースクリプト・スキル（判断ルール・目標・小さく試す・原因を探す・ブラウザの道具の使い分け）・役割・静的解析の設定（.golangci.yml）</td></tr>
+<tr><td>e2e</td><td>ブラウザの E2E と録画のチェック（テストは自分のリポジトリで書く）</td></tr>
+<tr><td>explore</td><td>プロパティベーステストのチェック</td></tr>
+<tr><td>browse</td><td>agent-browser のチェック</td></tr>
+<tr><td>watch</td><td>定期スキャン（脆弱性・使われていないコード・重複・ルールの見直し時期）を毎晩</td></tr>
+<tr><td>atlassian</td><td>Jira・Bitbucket の設定（integrations）と見本：Webhook の本文、Bitbucket Pipelines（<a href="adapt.html#atlassian">差し替え方</a>）</td></tr>
+<tr><td>night</td><td>夜間モードの安全線</td></tr>
+</table></div>
+<ul>
+  <li>もうあって中身が違うファイルがあれば、何も書かずに違いを見せて止まります（上書きしない）</li>
+  <li>入れたものは <code>harness/installed.json</code> にハッシュ（SHA-256）つきで残ります。外すときは、入れたときのままのファイルだけを消し、書き換えたファイルは残して知らせます</li>
+  <li>ラッパースクリプトは、<code>FACTORY_HOME</code>・<code>.harness-lab/</code>（CI が取り出す場所）・隣の <code>../harness-lab</code> の順にファクトリーを探してビルドします。ファクトリーが使う Go の道具（govulncheck など）も harness-lab の版でビルドします</li>
+  <li>CI では毎回、Linux と Windows で、空のリポジトリに全部のコンポーネントを入れて pr ステージを通し、外したあと何も残らないことを確かめています</li>
+</ul>
+
+
+</main>
+<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2027-01-01）。</footer>
+</body>
+</html>

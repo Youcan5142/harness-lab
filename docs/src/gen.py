@@ -30,9 +30,18 @@ PAGES = [
     ("trial.html", "本物のAIで試運転"),
     ("adapt.html", "ほかの道具に読み替える"),
     ("links.html", "参考リンク"),
+    ("glossary.html", "用語集"),
+    ("install.html", "インストール"),
 ]
+# ナビに出すのはよく使うページだけ。ほかは全体像の「すべてのページ」から開く
+NAV_MAIN = ["index.html", "layers.html", "flow.html", "stages.html", "glossary.html", "install.html"]
+import datetime
+BUILT = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
 def page(fname, title, body):
-    nav = "".join(f'<a href="{f}"{" aria-current=\"page\"" if f==fname else ""}>{t}</a>' for f,t in PAGES)
+    titles = dict(PAGES)
+    shown = NAV_MAIN + ([fname] if fname not in NAV_MAIN else [])
+    nav = "".join(f'<a href="{f}"{" aria-current=\"page\"" if f==fname else ""}>{titles.get(f, title)}</a>' for f in shown)
+    nav += '<a class="more" href="index.html#pages">すべてのページ（{n}）</a>'.format(n=len(PAGES))
     doc = f"""<!doctype html>
 <html lang="ja">
 <head>
@@ -50,7 +59,7 @@ def page(fname, title, body):
 <main>
 {body}
 </main>
-<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>
+<footer class="site">このページは docs/src/build.sh がファクトリーを実際に回して作ったものです。数字はその結果（最終更新 {BUILT}）。</footer>
 </body>
 </html>
 """
@@ -72,35 +81,16 @@ page("index.html", "全体像", f"""
 <h1>チケットを入れると、エビデンスつきの変更が出てくるファクトリー</h1>
 <p class="lead">AIエージェントに開発を任せるときの「まわりの仕組み（ハーネス）」を、小さく実際に動く形で組んだサンプルです。</p>
 
-<div class="stats">
-  <div class="stat"><div class="num">4/4</div><div class="label">チケットが設計どおりに動いた（合格2・不正検出1・Red確認で停止1）</div></div>
-  <div class="stat"><div class="num">{SENSORS}/{SENSORS}</div><div class="label">わざと壊したものをセンサーが検出</div></div>
-  <div class="stat"><div class="num">{MUTATION}%</div><div class="label">Goのミューテーション有効率（基準90%）</div></div>
-  <div class="stat"><div class="num">{GOCOVER}%</div><div class="label">Goの命令カバレッジ（基準90%）</div></div>
-</div>
+<h2>読む順番</h2>
+<ol>
+  <li><a href="#start">まず動かす</a>：サンプルアプリで1回流して、エビデンスフォルダに何が残るかを見る</li>
+  <li><a href="layers.html">7つの層</a>：ファクトリーをどう分けて考えているか</li>
+  <li><a href="flow.html">1チケットの流れ</a>：T-001 が3回目に合格するまでの実際の出力</li>
+  <li><a href="stages.html">検証ステージ</a>：どのチェックを、いつ回すか</li>
+</ol>
+<p>知らない言葉が出てきたら <a href="glossary.html">用語集</a>、自分のリポジトリに入れるときは <a href="install.html">インストール</a> を見てください。</p>
 
-<h2>7つの層</h2>
-<p>ファクトリーを7つの層に分けて考えます。タップすると各層の説明に飛びます。</p>
-<ol class="flow">{flow}</ol>
-<p class="loop">⑦で見つけた「くり返す失敗」は、②（指示）や④（チェック）に足して戻す</p>
-<div class="note">特に手をかけたのは <strong>④検証</strong> と <strong>⑦改善</strong> です。④がないとAIの「できました」を信じるしかなく、⑦がないと同じミスをくり返します。</div>
-
-<h2>Go と React の分け方</h2>
-<div class="grid two">
-  <div class="card"><h3>Go にしたところ</h3>
-    <ul>
-      <li><strong>ファクトリーツール</strong>（<code>factory/</code>）：流れを決め打ちにする本体。1つの実行ファイルになり、Mac でも Windows でも同じに動く</li>
-      <li><strong>サンプルアプリの API</strong>（<code>app/api</code>）：IPアドレス計算と、画面に返す JSON</li>
-    </ul></div>
-  <div class="card"><h3>React にしたところ</h3>
-    <ul>
-      <li><strong>サンプルアプリの画面</strong>（<code>app/web</code>）：サブネットを入れて結果を表で出す</li>
-      <li>Vitest でコンポーネントのテスト、Playwright で本物のサーバーにつないだ画面操作（E2E）</li>
-    </ul></div>
-</div>
-<p>ファクトリーツールの画面（ダッシュボード）は作っていません。エビデンスは JSON と Markdown で残るので、まずはそれで十分と判断しました。</p>
-
-<h2>まず動かす</h2>
+<h2 id="start">まず動かす</h2>
 <p>ファクトリー（このリポジトリ）とサンプルアプリ（<a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a>）は別のリポジトリです。隣どうしに clone して、サンプルアプリの中で動かします。</p>
 <pre><code>git clone https://github.com/Youcan5142/harness-lab
 git clone https://github.com/Youcan5142/harness-lab-sample-app
@@ -109,10 +99,45 @@ cd harness-lab-sample-app
 ./factory.sh gate --stage pr        # 普段の検証ステージ
 ./factory.sh run --ticket T-001 --member alice   # 担当の alice がチケットをファクトリーに流す
 ./factory.sh sensors                # センサーが本当に発火するか確かめる</code></pre>
-<p>Windows では <code>./factory.ps1</code> を使います。必要なのは Go 1.27 以上、Node.js 22 以上、git です。自分のリポジトリに入れるなら <a href="#install">factory install</a>。</p>
+<p>Windows では <code>./factory.ps1</code> を使います。必要なのは Go 1.27 以上、Node.js 22 以上、git です。自分のリポジトリに入れるなら <a href="install.html">factory install</a>。</p>
 
-<h2 id="glossary">用語</h2>
-<p>このページとリポジトリで使う言葉です。どれも一般的な呼び方にそろえています。</p>
+<h2>7つの層</h2>
+<p>ファクトリーを7つの層に分けて考えます。タップすると各層の説明に飛びます。</p>
+<ol class="flow">{flow}</ol>
+<p class="loop">⑦で見つけた「くり返す失敗」は、②（指示）や④（チェック）に足して戻す</p>
+<div class="note">特に手をかけたのは <strong>④検証</strong> と <strong>⑦改善</strong> です。④がないとAIの「できました」を信じるしかなく、⑦がないと同じミスをくり返します。</div>
+
+<h2>このサンプルでやっていないこと</h2>
+<ul>
+  <li><strong>本物のAIは呼んでいません。</strong> シナリオどおりに動く「モックAI」で流れを確かめています（AI代ゼロ）。Copilot CLI や Claude Code へは <code>--agent copilot</code> のように切り替えます（<code>harness/agents/README.md</code>）</li>
+  <li><strong>E2E（Playwright）は、この環境ではブラウザを入れられず飛ばしました。</strong> CI では必須にしてあります</li>
+  <li>説明ページを公開するサイト（GitHub Pages など）は作っていません。GitHub から読むときは <code>docs/</code> の HTML を手元に落としてブラウザで開きます</li>
+  <li>本物の Copilot や Jira・Bitbucket につないだ確認はしていません。つなぎ方は <a href="adapt.html">ほかの道具に読み替える</a></li>
+</ul>
+
+<h2 id="pages">すべてのページ</h2>
+<div class="grid two">
+  <a class="card" href="glossary.html"><strong>用語集</strong><br>ステージ・チェック・ガードなど、このサンプルで使う言葉</a>
+  <a class="card" href="install.html"><strong>インストール</strong><br>自分のリポジトリにハーネスを入れる・外す</a>
+  <a class="card" href="layers.html"><strong>7つの層</strong><br>各層の役割と、このサンプルのどのファイルか</a>
+  <a class="card" href="flow.html"><strong>1チケットの流れ</strong><br>T-001 が3回目に合格するまでの実際の出力</a>
+  <a class="card" href="stages.html"><strong>検証ステージ</strong><br>smoke / pr / nightly と、センサーのテスト</a>
+  <a class="card" href="files.html"><strong>ファイル地図</strong><br>全ファイルと層の対応</a>
+  <a class="card" href="knowhow.html"><strong>ノウハウと改善</strong><br>参考にした記事と、反映した点・見送った点</a>
+  <a class="card" href="jira.html"><strong>Jiraでの運用案</strong><br>メンバーで分担・隔離、サブステータスのタグ（仮）</a>
+  <a class="card" href="manager.html"><strong>マネージャー</strong><br>案はAI、決めるのは人。段階的に任せる</a>
+  <a class="card" href="evolve.html"><strong>取り込みとスキル</strong><br>マージキューと二分探索、スキルの A/B</a>
+  <a class="card" href="trial.html"><strong>本物のAIで試運転</strong><br>チケット10枚を流して見つかったことと、戻したもの</a>
+  <a class="card" href="topics.html"><strong>実践の4つの話題</strong><br>文脈とトークン・指示の乗っ取り・AI代・チームへの入れ方</a>
+  <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket などへの対応表</a>
+  <a class="card" href="links.html"><strong>参考リンク</strong><br>まず読む20本と、どこに取り入れたかの印つき一覧</a>
+</div>
+""")
+
+# ---------------- glossary / install
+page("glossary.html", "用語集", f"""
+<h1>用語集</h1>
+<p class="lead">説明ページとリポジトリで使う言葉です。どれも一般的な呼び方にそろえています。</p>
 <div class="table-wrap"><table>
 <tr><th>用語</th><th>意味</th></tr>
 <tr><td>ファクトリー（ソフトウェアファクトリー）</td><td>チケットを AI に渡し、検証して、人の承認に回す仕組み全体。本体は <code>factory/</code> の Go のコマンド</td></tr>
@@ -138,8 +163,11 @@ cd harness-lab-sample-app
 <tr><td>サンプルアプリ</td><td>ハーネスを試す題材（<a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a>）</td></tr>
 </table></div>
 
-<h2 id="install">自分のリポジトリにインストール・アンインストール</h2>
-<p>ファクトリーの本体（Go のコマンド）は harness-lab に置いたまま、インストール先には AI へのガイドとチェックの設定とラッパースクリプト（<code>factory.sh</code>・<code>factory.ps1</code>）だけを置きます。製品のコードとファクトリーがまざらないようにするためで、サンプルアプリもこの形で入れています。</p>
+""")
+
+page("install.html", "インストール", f"""
+<h1>自分のリポジトリにインストール・アンインストール</h1>
+<p class="lead">ファクトリーの本体（Go のコマンド）は harness-lab に置いたまま、インストール先には AI へのガイドとチェックの設定とラッパースクリプト（<code>factory.sh</code>・<code>factory.ps1</code>）だけを置きます。製品のコードとファクトリーがまざらないようにするためで、サンプルアプリもこの形で入れています。</p>
 <pre><code>./factory.sh install --target ../my-repo --dry-run          # 何が入るかだけ見る
 ./factory.sh install --target ../my-repo --with e2e,watch   # 基本セット＋選んだコンポーネント（--with を省くと1つずつ聞く。PowerShell では "e2e,watch" と引用符で囲む）
 ./factory.sh uninstall --target ../my-repo                  # 入れたときのままのファイルだけ消す</code></pre>
@@ -160,29 +188,6 @@ cd harness-lab-sample-app
   <li>CI では毎回、Linux と Windows で、空のリポジトリに全部のコンポーネントを入れて pr ステージを通し、外したあと何も残らないことを確かめています</li>
 </ul>
 
-<h2>このサンプルでやっていないこと</h2>
-<ul>
-  <li><strong>本物のAIは呼んでいません。</strong> シナリオどおりに動く「モックAI」で流れを確かめています（AI代ゼロ）。Copilot CLI や Claude Code へは <code>--agent copilot</code> のように切り替えます（<code>harness/agents/README.md</code>）</li>
-  <li><strong>E2E（Playwright）は、この環境ではブラウザを入れられず飛ばしました。</strong> CI では必須にしてあります</li>
-  <li>説明ページを置くサイト（GitHub Pages など）は作っていません。ダウンロードしてブラウザで開いてください</li>
-  <li>本物の Copilot や Jira・Bitbucket につないだ確認はしていません。つなぎ方は <a href="adapt.html">ほかの道具に読み替える</a></li>
-</ul>
-
-<h2>ページ案内</h2>
-<div class="grid two">
-  <a class="card" href="layers.html"><strong>7つの層</strong><br>各層の役割と、このサンプルのどのファイルか</a>
-  <a class="card" href="flow.html"><strong>1チケットの流れ</strong><br>T-001 が3回目に合格するまでの実際の出力</a>
-  <a class="card" href="stages.html"><strong>検証ステージ</strong><br>smoke / pr / nightly と、センサーのテスト</a>
-  <a class="card" href="files.html"><strong>ファイル地図</strong><br>全ファイルと層の対応</a>
-  <a class="card" href="knowhow.html"><strong>ノウハウと改善</strong><br>参考にした記事と、反映した点・見送った点</a>
-  <a class="card" href="jira.html"><strong>Jiraでの運用案</strong><br>メンバーで分担・隔離、サブステータスのタグ（仮）</a>
-  <a class="card" href="manager.html"><strong>マネージャー</strong><br>案はAI、決めるのは人。段階的に任せる</a>
-  <a class="card" href="evolve.html"><strong>取り込みとスキル</strong><br>マージキューと二分探索、スキルの A/B</a>
-  <a class="card" href="trial.html"><strong>本物のAIで試運転</strong><br>チケット10枚を流して見つかったことと、戻したもの</a>
-  <a class="card" href="topics.html"><strong>実践の4つの話題</strong><br>文脈とトークン・指示の乗っ取り・AI代・チームへの入れ方</a>
-  <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket などへの対応表</a>
-  <a class="card" href="links.html"><strong>参考リンク</strong><br>まず読む20本と、どこに取り入れたかの印つき一覧</a>
-</div>
 """)
 
 # ---------------- layers
@@ -297,7 +302,7 @@ page("flow.html", "1チケットの流れ", f"""
     ├── prompt.md     コーディングエージェントに渡した指示
     ├── agent.log     コーディングエージェントの出力
     ├── agent-env.json  外した環境変数の名前
-    ├── guard.json    チェックの結果
+    ├── guard.json    ガードの結果
     ├── gate-pr.json / gate-pr.log  検証の結果
     └── feedback.md   次の回に渡した「落ちた理由＋修正方法」</code></pre>
 """)
@@ -306,6 +311,18 @@ page("flow.html", "1チケットの流れ", f"""
 page("stages.html", "検証ステージ", f"""
 <h1>検証ステージ</h1>
 <p class="lead">速いチェックは何度も、重いチェックは夜にまとめて。手元・コミット前・CI で同じコマンドを使います。</p>
+
+<h2>数字で見る</h2>
+<p>説明ページを最後に作ったときに、ファクトリーを実際に回した結果です。</p>
+<div class="stats">
+  <div class="stat"><div class="num">4/4</div><div class="label">チケットが設計どおりに動いた（合格2・不正検出1・Red確認で停止1）</div></div>
+  <div class="stat"><div class="num">{SENSORS}/{SENSORS}</div><div class="label">わざと壊したものをセンサーが検出</div></div>
+  <div class="stat"><div class="num">{MUTATION}%</div><div class="label">Goのミューテーション有効率（基準90%）</div></div>
+  <div class="stat"><div class="num">{GOCOVER}%</div><div class="label">Goの命令カバレッジ（基準90%）</div></div>
+</div>
+
+<h2>ステージの一覧</h2>
+
 
 <div class="table-wrap"><table>
 <tr><th>ステージ</th><th>いつ</th><th>中身</th><th>実測</th></tr>
@@ -460,6 +477,22 @@ page("files.html", "ファイル地図", f"""
 <h1>ファイル地図</h1>
 <p class="lead">どのファイルが、どの層のコンポーネントか。番号は <a href="layers.html">7つの層</a> と同じです。</p>
 <div class="table-wrap"><table><tr><th>ファイル</th><th>層</th><th>役割</th></tr>{tbl}</table></div>
+
+<h2>Go と React の分け方</h2>
+<div class="grid two">
+  <div class="card"><h3>Go にしたところ</h3>
+    <ul>
+      <li><strong>ファクトリーツール</strong>（<code>factory/</code>）：流れを決め打ちにする本体。1つの実行ファイルになり、Mac でも Windows でも同じに動く</li>
+      <li><strong>サンプルアプリの API</strong>（<code>app/api</code>）：IPアドレス計算と、画面に返す JSON</li>
+    </ul></div>
+  <div class="card"><h3>React にしたところ</h3>
+    <ul>
+      <li><strong>サンプルアプリの画面</strong>（<code>app/web</code>）：サブネットを入れて結果を表で出す</li>
+      <li>Vitest でコンポーネントのテスト、Playwright で本物のサーバーにつないだ画面操作（E2E）</li>
+    </ul></div>
+</div>
+<p>ファクトリーツールの画面（ダッシュボード）は作っていません。エビデンスは JSON と Markdown で残るので、まずはそれで十分と判断しました。</p>
+
 <h2>ファクトリーツールのコマンド</h2>
 <div class="table-wrap"><table>
 <tr><th>コマンド</th><th>すること</th></tr>

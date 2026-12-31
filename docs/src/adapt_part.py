@@ -9,7 +9,7 @@ page("adapt.html", "ほかの道具に読み替える", """
 <tr><td>tickets/ の ticket.md</td><td>Jira のチケット</td><td>変換する小さなコンポーネントが JSON を作り、<code>factory import-ticket</code> に渡す</td></tr>
 <tr><td><code>--agent mock</code></td><td><code>--agent copilot</code>（Copilot CLI）</td><td><code>harness/factory.json</code> の <code>agents</code></td></tr>
 <tr><td>git worktree</td><td>同じ</td><td>なし。ネットワークと秘密は分けないので、権限を絞ったbot用アカウントで動かす</td></tr>
-<tr><td>ガイドとセンサーの一式</td><td>自分のリポジトリ</td><td><code>factory install --target DIR</code> で入れ、<code>factory uninstall</code> で外す（<a href="index.html#install">インストール・アンインストール</a>）</td></tr>
+<tr><td>ガイドとセンサーの一式</td><td>自分のリポジトリ</td><td><code>factory install --target DIR</code> で入れ、<code>factory uninstall</code> で外す（<a href="install.html">インストール・アンインストール</a>）</td></tr>
 <tr><td>プロパティベーステスト（Playwright で画面を歩き回る）</td><td>そのまま</td><td>プロパティは <code>app/web/explore/properties.ts</code>。自分の画面に合わせてプロパティと操作を書き直す</td></tr>
 <tr><td>guard と human-reviewed ラベル</td><td>Bitbucket のマージチェック＋必須レビュアー</td><td>CI で <code>factory guard --json</code> を回し、必要な承認数を読む</td></tr>
 <tr><td>GitHub Actions</td><td>Bitbucket Pipelines</td><td>ステージ（smoke・pr・nightly）の分け方はそのまま</td></tr>
