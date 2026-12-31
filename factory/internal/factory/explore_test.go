@@ -1,68 +1,59 @@
 package factory
 
 import (
+	"encoding/base64"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
-func TestExploreViolations(t *testing.T) {
-	log := strings.Join([]string{
-		"00:00.000 enterCidr(\"a.b.c.d/24\")",
-		"00:00.041 submit()",
-		"",
-		"errorOrResultNotBoth was violated:",
-		"",
-		"as of 00:00.000, it should always be the case that:",
-		"table =",
-		"  cidr: 192.168.10.0/24",
-		"",
-		"countMatchesRange was violated:",
-		"count = 3",
-		"",
-		"Test finished, finding 2 violations!",
-		"Inspect the test results using:",
-		"  bombadil browser inspect '/tmp/x'",
-	}, "\n")
-	v := violations(log)
-	if len(v) != 2 {
-		t.Fatalf("違反は2つのはず: %d 個 %v", len(v), v)
-	}
-	if v[0].name != "errorOrResultNotBoth" || v[1].name != "countMatchesRange" {
-		t.Fatalf("性質の名前が違う: %q %q", v[0].name, v[1].name)
-	}
-	got := strings.Join(v[0].lines, "\n")
-	if !strings.Contains(got, "cidr: 192.168.10.0/24") || strings.Contains(got, "countMatchesRange") {
-		t.Fatalf("1つ目の違反の行がおかしい:\n%s", got)
-	}
-	if strings.Contains(strings.Join(v[1].lines, "\n"), "Inspect") {
-		t.Fatalf("「Test finished」より後ろは違反の行に入れない: %v", v[1].lines)
-	}
-	if len(violations("00:00.000 submit()\nTest finished after time limit!")) != 0 {
-		t.Fatal("違反がない出力から違反を作らない")
-	}
-}
-
-func TestExploreTimeLimit(t *testing.T) {
-	ex := ExploreConfig{TimeLimits: map[string]string{"record": "20s"}}.withDefaults()
+func TestExploreSeconds(t *testing.T) {
+	ex := ExploreConfig{TimeLimits: map[string]string{"record": "20s", "nightly": "3m"}}.withDefaults()
 	t.Setenv("FACTORY_EXPLORE_TIME", "")
-	if got, err := ex.timeLimit("record"); err != nil || got != "20s" {
-		t.Fatalf("段の時間を使うはず: %q %v", got, err)
+	for stage, want := range map[string]int{"record": 20, "nightly": 180, "explore": 60} {
+		if got, err := ex.seconds(stage); err != nil || got != want {
+			t.Fatalf("%s の時間は %d 秒のはず: %d %v", stage, want, got, err)
+		}
 	}
-	if got, _ := ex.timeLimit("nightly"); got != "1m" {
-		t.Fatalf("書いていない段は 1m のはず: %q", got)
+	t.Setenv("FACTORY_EXPLORE_TIME", "1h")
+	if got, _ := ex.seconds("record"); got != 3600 {
+		t.Fatalf("FACTORY_EXPLORE_TIME を優先するはず: %d", got)
 	}
-	t.Setenv("FACTORY_EXPLORE_TIME", "5s")
-	if got, _ := ex.timeLimit("record"); got != "5s" {
-		t.Fatalf("FACTORY_EXPLORE_TIME を優先するはず: %q", got)
-	}
-	for _, bad := range []string{"20", "1 m", "-5s", "5sec"} {
+	for _, bad := range []string{"20", "1 m", "-5s", "5sec", "0s"} {
 		t.Setenv("FACTORY_EXPLORE_TIME", bad)
-		if _, err := ex.timeLimit("record"); err == nil {
+		if _, err := ex.seconds("record"); err == nil {
 			t.Fatalf("%q は時間として受け付けないはず", bad)
 		}
 	}
-	if ex.Dir != "app/web/explore" || ex.Port != 8098 || ex.Health != "/api/health" {
-		t.Fatalf("既定値がおかしい: %+v", ex)
+	if ex.Config != "playwright.explore.config.ts" {
+		t.Fatalf("既定の設定ファイルがおかしい: %q", ex.Config)
+	}
+}
+
+func TestReadExploreReport(t *testing.T) {
+	body := base64.StdEncoding.EncodeToString([]byte(`{"ok":false,"seed":42,"step":4,"runs":1,"steps":4,` +
+		`"violation":{"property":"errorOrResultNotBoth","reason":"エラーと結果の表が同時に出ている","snapshot":{"alert":"x"}},` +
+		`"actions":["1. 「調べる」を押す"]}`))
+	rep := `{"suites":[{"specs":[{"tests":[{"results":[{"attachments":[` +
+		`{"name":"explore-result","contentType":"application/json","body":"` + body + `"},` +
+		`{"name":"last-screen","path":"/tmp/x/last.png"},{"name":"explore-trace","path":"/tmp/x/t.zip"}]}]}]}]}]}`
+	p := filepath.Join(t.TempDir(), "r.json")
+	if err := os.WriteFile(p, []byte(rep), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, files := readExploreReport(p)
+	if res == nil || res.Violation == nil || res.Violation.Property != "errorOrResultNotBoth" || res.Seed != 42 || res.Step != 4 {
+		t.Fatalf("結果を読めていない: %+v", res)
+	}
+	if !strings.Contains(string(res.Violation.Snapshot), `"alert"`) || len(res.Actions) != 1 {
+		t.Fatalf("画面の値と操作を読めていない: %+v", res)
+	}
+	if files["last-screen"] != "/tmp/x/last.png" || files["explore-trace"] != "/tmp/x/t.zip" {
+		t.Fatalf("添付ファイルを読めていない: %v", files)
+	}
+	if r, f := readExploreReport(filepath.Join(t.TempDir(), "none.json")); r != nil || f != nil {
+		t.Fatal("ないファイルからは何も作らない")
 	}
 }
 
@@ -76,12 +67,12 @@ func TestExploreSkipsWithoutBrowser(t *testing.T) {
 }
 
 func TestExploreSignatureIgnoresElapsedTime(t *testing.T) {
-	a := &Step{ID: "explore", Details: []string{"errorOrResultNotBoth was violated:", "however at 00:00.508:", "count: 254 台"}}
-	b := &Step{ID: "explore", Details: []string{"errorOrResultNotBoth was violated:", "however at 00:01.093:", "count: 254 台"}}
+	a := &Step{ID: "explore", Details: []string{"errorOrResultNotBoth：x", "at 00:00.508", "count: 254 台"}}
+	b := &Step{ID: "explore", Details: []string{"errorOrResultNotBoth：x", "at 00:01.093", "count: 254 台"}}
 	if Signature(a) != Signature(b) {
 		t.Fatalf("経過時間だけ違う失敗は同じ指紋のはず:\n%s\n%s", Signature(a), Signature(b))
 	}
-	c := &Step{ID: "explore", Details: []string{"countMatchesRange was violated:", "however at 00:00.508:", "count: 254 台"}}
+	c := &Step{ID: "explore", Details: []string{"countMatchesRange：x", "at 00:00.508", "count: 254 台"}}
 	if Signature(a) == Signature(c) {
 		t.Fatal("破れた性質が違えば、違う指紋のはず")
 	}
@@ -89,20 +80,19 @@ func TestExploreSignatureIgnoresElapsedTime(t *testing.T) {
 
 func TestGuardCountsRemovedExploreProperties(t *testing.T) {
 	diff := strings.Join([]string{
-		"--- a/app/web/explore/spec.ts",
-		"+++ b/app/web/explore/spec.ts",
-		"-export const countMatchesRange = always(() => {",
-		"+const unused = 1;",
+		"--- a/app/web/explore/properties.ts",
+		"+++ b/app/web/explore/properties.ts",
+		`-  property("countMatchesRange", (s) =>`,
+		"+  // 消した",
 	}, "\n")
 	got := ScanWeakening(diff)
-	if len(got) != 1 || got[0].Kind != "test-weakening" || got[0].Path != "app/web/explore/spec.ts" {
+	if len(got) != 1 || got[0].Kind != "test-weakening" || got[0].Path != "app/web/explore/properties.ts" {
 		t.Fatalf("性質を消したら弱体化として見つけるはず: %+v", got)
 	}
-	// 同じ数だけ書き直すのは弱体化ではない
 	diff = strings.Join([]string{
-		"+++ b/app/web/explore/spec.ts",
-		"-export const a = always(() => x.current < 5);",
-		"+export const a = always(() => x.current <= 5);",
+		"+++ b/app/web/explore/properties.ts",
+		`-  property("a", (s) => (s.alert ? null : "x")),`,
+		`+  property("a", (s) => (s.alert !== null ? null : "x")),`,
 	}, "\n")
 	if got := ScanWeakening(diff); len(got) != 0 {
 		t.Fatalf("書き直しは止めないはず: %+v", got)

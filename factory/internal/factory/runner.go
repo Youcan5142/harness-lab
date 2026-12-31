@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -434,7 +435,7 @@ func (r *Runner) prepareWorktree(wt, branch string) error {
 	// 画面の依存（node_modules）は大きいので、元のリポジトリのものを共有する（なければ検証の段で npm ci する）
 	src := filepath.Join(r.Root, r.Config.WebDir, "node_modules")
 	if _, err := os.Stat(src); err == nil {
-		_ = os.Symlink(src, filepath.Join(wt, r.Config.WebDir, "node_modules"))
+		_ = linkDir(src, filepath.Join(wt, r.Config.WebDir, "node_modules"))
 	}
 	return nil
 }
@@ -495,12 +496,19 @@ var secretName = regexp.MustCompile(`(?i)TOKEN|SECRET|PASSW|API_?KEY|CREDENTIAL|
 // agentEnv は作業AIに渡す環境変数。秘密っぽいものは外す（許可リストにあるものだけ通す）。openai/symphony の SPEC と同じ考え方。
 func (r *Runner) agentEnv(t *Ticket, n int, prompt string) (env, stripped []string) {
 	allow := map[string]bool{}
+	// Windows の環境変数の名前は大文字と小文字を区別しない（Path と PATH は同じ）ので、そろえて比べる
+	norm := func(k string) string {
+		if runtime.GOOS == "windows" {
+			return strings.ToUpper(k)
+		}
+		return k
+	}
 	for _, a := range r.Config.AgentEnvAllow {
-		allow[a] = true
+		allow[norm(a)] = true
 	}
 	for _, kv := range os.Environ() {
 		k, _, _ := strings.Cut(kv, "=")
-		if secretName.MatchString(k) && !allow[k] {
+		if secretName.MatchString(k) && !allow[norm(k)] {
 			stripped = append(stripped, k)
 			continue
 		}

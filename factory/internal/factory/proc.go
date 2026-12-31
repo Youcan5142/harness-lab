@@ -5,7 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -60,6 +62,19 @@ func Shell(dir string, timeout time.Duration, env []string, command string) Resu
 		return Run(dir, timeout, env, "cmd.exe", "/d", "/s", "/c", command)
 	}
 	return Run(dir, timeout, env, "/bin/bash", "-c", command)
+}
+
+// linkDir は dst に src へのリンクを作る（作業場所で node_modules を使い回すため）。
+// Windows のふつうのアカウントは symlink を作れないので、そのときはジャンクション（mklink /J）にする。
+func linkDir(src, dst string) error {
+	err := os.Symlink(src, dst)
+	if err == nil || runtime.GOOS != "windows" {
+		return err
+	}
+	if r := Run(filepath.Dir(dst), time.Minute, nil, "cmd.exe", "/d", "/c", "mklink", "/J", dst, src); !r.OK() {
+		return fmt.Errorf("リンクを作れません（%v）: %s", err, r.Output)
+	}
+	return nil
 }
 
 // Git は git を動かして、失敗ならエラーを返す。

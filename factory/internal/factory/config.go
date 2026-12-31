@@ -63,7 +63,7 @@ type Config struct {
 	Queue QueueConfig `json:"queue"`
 	// Manager は管理役（案を出すだけ。反映は人の承認のあと）
 	Manager ManagerConfig `json:"manager"`
-	// Explore は画面を自動で歩き回る手（Bombadil）。性質は Dir の仕様に書く
+	// Explore は探索テスト（画面を手順を決めずに操作して、性質が破れないか探す。Playwright）
 	Explore ExploreConfig `json:"explore"`
 	WebDir  string        `json:"webDir"`
 }
@@ -176,7 +176,7 @@ type SensorConfig struct {
 	WebBreak    SensorBreak `json:"webBreak"`    // 1文字ずらすと画面のテストが落ちる場所
 	WebFile     string      `json:"webFile"`     // 見た目を変えたことにする画面のファイル（中に export がある）
 	CopyFrom    string      `json:"copyFrom"`    // 写されたことにする Go のファイル（30行以上）
-	// ExploreBreak は「決まった手順のテストは通るが、歩き回ると性質が破れる」壊し方（Bombadil のセンサー）
+	// ExploreBreak は「決まった手順のテストは通るが、探索テストでは性質が破れる」壊し方
 	ExploreBreak SensorBreak `json:"exploreBreak"`
 	ExploreSays  string      `json:"exploreSays"` // そのとき破れるはずの性質の名前
 }

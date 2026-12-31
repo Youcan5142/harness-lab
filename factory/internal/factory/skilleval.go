@@ -182,7 +182,7 @@ func runVariant(root string, cfg *Config, o SkillEvalOptions, label, kind, newDi
 		}
 	}
 	if src := filepath.Join(root, cfg.WebDir, "node_modules"); exists(src) {
-		_ = os.Symlink(src, filepath.Join(tree, cfg.WebDir, "node_modules"))
+		_ = linkDir(src, filepath.Join(tree, cfg.WebDir, "node_modules"))
 	}
 	// 版のスキルをコミットしておく（工場はこのコミットから作業場所を作る）
 	_, _ = Git(tree, "add", "-A", ".claude/skills")

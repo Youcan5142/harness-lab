@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -140,7 +141,7 @@ func checkWritePath(p, root string, cfg *Config) string {
 		return fmt.Sprintf("%s はリポジトリの外です。作業場所の中だけを変更してください。", p)
 	}
 	rel = filepath.ToSlash(rel)
-	if MatchAny(cfg.Protected, rel) {
+	if MatchAny(cfg.Protected, rel) || (runtime.GOOS == "windows" && matchAnyFold(cfg.Protected, rel)) {
 		return fmt.Sprintf("%s は保護されたファイルです。テスト・ルール・CI設定・依存関係は変更できません。実装（%s）で直してください。",
 			rel, strings.Join(cfg.AgentWritable, ", "))
 	}
@@ -185,4 +186,14 @@ func checkManagerCall(tool string, args map[string]any, paths []string, root str
 		return fmt.Sprintf("管理役はコマンド %q を使えません。使えるのは読むだけのもの（%s）です。", c, strings.Join(cfg.Manager.AllowCommands, "、"))
 	}
 	return ""
+}
+
+// matchAnyFold は大文字と小文字を区別せずに比べる（Windows のファイルは App.TSX でも app.tsx でも同じものを指すので、
+// 書き方を変えて保護をすり抜けられないようにする）。
+func matchAnyFold(patterns []string, path string) bool {
+	low := make([]string, len(patterns))
+	for i, p := range patterns {
+		low[i] = strings.ToLower(p)
+	}
+	return MatchAny(low, strings.ToLower(path))
 }

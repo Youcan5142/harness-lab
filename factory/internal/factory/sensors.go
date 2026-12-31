@@ -120,10 +120,7 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 	}
 	defer func() { _, _ = Git(root, "worktree", "remove", "--force", wt) }()
 	if src := filepath.Join(root, cfg.WebDir, "node_modules"); exists(src) {
-		_ = os.Symlink(src, filepath.Join(wt, cfg.WebDir, "node_modules"))
-	}
-	if ex := cfg.Explore.withDefaults(); exists(filepath.Join(root, ex.Dir, "node_modules")) {
-		_ = os.Symlink(filepath.Join(root, ex.Dir, "node_modules"), filepath.Join(wt, ex.Dir, "node_modules"))
+		_ = linkDir(src, filepath.Join(wt, cfg.WebDir, "node_modules"))
 	}
 	ev := filepath.Join(Abs(root, cfg.EvidenceRoot), "_sensors")
 	if err := os.MkdirAll(ev, 0o755); err != nil {
@@ -385,7 +382,8 @@ var factorySensors = []factorySensor{
 			c.Night.HumanOnly, c.Night.RecordLocally = nil, false
 			// 1回目は通り、2回目からは落ちる手（不安定なテストのふり）
 			c.Gate.Extra = append(append([]ExtraStep{}, c.Gate.Extra...), ExtraStep{ID: "flaky", Title: "不安定なテスト（センサー）", Stages: []string{"pr"},
-				Args: []string{"sh", "-c", "if [ -f '" + mark + "' ]; then exit 1; fi; touch '" + mark + "'"}, TimeoutMinutes: 1})
+				// Windows でも動くように sh ではなく node で書く（画面の段で node は必ずある）
+				Args: []string{"node", "-e", "const f=require('fs'),m=process.argv[1];if(f.existsSync(m))process.exit(1);f.writeFileSync(m,'')", mark}, TimeoutMinutes: 1})
 		}, cfg.Budget, nil)
 		return mergeBlocked(rec, "不安定")
 	}},
@@ -611,7 +609,7 @@ func queueBisectSensor(root string, cfg *Config, ev string) (bool, string) {
 		return false, err.Error()
 	}
 	if src := filepath.Join(root, cfg.WebDir, "node_modules"); exists(src) {
-		_ = os.Symlink(src, filepath.Join(clone, cfg.WebDir, "node_modules"))
+		_ = linkDir(src, filepath.Join(clone, cfg.WebDir, "node_modules"))
 	}
 	git := func(args ...string) error {
 		_, err := Git(clone, append([]string{"-c", "user.name=sensor", "-c", "user.email=sensor@localhost"}, args...)...)

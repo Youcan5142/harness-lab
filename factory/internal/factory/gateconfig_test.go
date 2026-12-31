@@ -13,8 +13,8 @@ func TestGateSkipAndExtra(t *testing.T) {
 	cfg := &Config{Gate: GateConfig{
 		Skip: []string{"go-*", "banned", "web-*"},
 		Extra: []ExtraStep{
-			{ID: "ok-step", Title: "通る手", Stages: []string{"smoke"}, Args: []string{"sh", "-c", "echo fine"}},
-			{ID: "pr-only", Title: "prだけ", Args: []string{"sh", "-c", "exit 1"}},
+			{ID: "ok-step", Title: "通る手", Stages: []string{"smoke"}, Args: []string{"node", "-e", "console.log('fine')"}},
+			{ID: "pr-only", Title: "prだけ", Args: []string{"node", "-e", "process.exit(1)"}},
 		},
 	}}
 	g := &Gate{Root: root, Config: cfg, Evidence: t.TempDir(), Quiet: true}
@@ -27,7 +27,7 @@ func TestGateSkipAndExtra(t *testing.T) {
 	}
 
 	cfg.Gate.Extra = []ExtraStep{{ID: "fails", Title: "落ちる手", Stages: []string{"smoke"},
-		Args: []string{"sh", "-c", "echo 'a.cs(3,1): error CS1002: ; expected'; exit 1"}, DetailPattern: `error CS\d+`}}
+		Args: []string{"node", "-e", "console.log('a.cs(3,1): error CS1002: ; expected');process.exit(1)"}, DetailPattern: `error CS\d+`}}
 	res, err = g.Run("smoke")
 	if err != nil {
 		t.Fatal(err)

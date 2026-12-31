@@ -1,0 +1,208 @@
+{
+  "config": {
+    "argv": [
+      "/opt/node22/bin/node",
+      "/home/claude/harness-lab/app/web/node_modules/.bin/playwright",
+      "test",
+      "-c",
+      "playwright.explore.config.ts"
+    ],
+    "configFile": "/home/claude/harness-lab/app/web/playwright.explore.config.ts",
+    "rootDir": "/home/claude/harness-lab/app/web/explore",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/claude/harness-lab/app/web/test-results-explore",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/claude/harness-lab/app/web/explore",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/claude/harness-lab/app/web/test-results-explore",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "/home/claude/harness-lab/app/web/explore",
+        "snapshotDir": "/home/claude/harness-lab/app/web/explore",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:8098",
+          "trace": "off",
+          "screenshot": "off",
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "launchOptions": {
+            "executablePath": "/tmp/chs/chrome-headless-shell-linux64/chrome-headless-shell",
+            "args": [
+              "--no-sandbox"
+            ]
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "explore-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 2,
+    "webServer": {
+      "command": "go run ../api/cmd/server -addr 127.0.0.1:8098 -static dist",
+      "url": "http://127.0.0.1:8098/api/health",
+      "reuseExistingServer": false,
+      "timeout": 120000
+    }
+  },
+  "suites": [
+    {
+      "title": "explore.spec.ts",
+      "file": "explore.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "性質が破れないか、画面を歩き回って探す",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 426,
+                  "error": {
+                    "message": "Error: 性質が破れた：errorOrResultNotBoth（エラーと結果の表が同時に出ている）\n画面の値：{\"table\":{\"cidr\":\"192.168.10.0/24\",\"network\":\"192.168.10.0\",\"broadcast\":\"192.168.10.255\",\"range\":\"192.168.10.1 〜 192.168.10.254\",\"count\":\"254 台\"},\"alert\":\"IPv4アドレスとして読めません: \\\"１９２.168.50.0\\\"\"}\n種 416616 の 2 手目（直前の操作）：\n1. 「調べる」を押す\n2. \"１９２.168.50.0/24\" にして、待たずに2回押す\nくり返す：EXPLORE_SEED=416616 EXPLORE_STEPS=2 npx playwright test -c playwright.explore.config.ts\n（PowerShell：$env:EXPLORE_SEED=416616; $env:EXPLORE_STEPS=2; npx playwright test -c playwright.explore.config.ts）",
+                    "stack": "Error: 性質が破れた：errorOrResultNotBoth（エラーと結果の表が同時に出ている）\n画面の値：{\"table\":{\"cidr\":\"192.168.10.0/24\",\"network\":\"192.168.10.0\",\"broadcast\":\"192.168.10.255\",\"range\":\"192.168.10.1 〜 192.168.10.254\",\"count\":\"254 台\"},\"alert\":\"IPv4アドレスとして読めません: \\\"１９２.168.50.0\\\"\"}\n種 416616 の 2 手目（直前の操作）：\n1. 「調べる」を押す\n2. \"１９２.168.50.0/24\" にして、待たずに2回押す\nくり返す：EXPLORE_SEED=416616 EXPLORE_STEPS=2 npx playwright test -c playwright.explore.config.ts\n（PowerShell：$env:EXPLORE_SEED=416616; $env:EXPLORE_STEPS=2; npx playwright test -c playwright.explore.config.ts）\n    at /home/claude/harness-lab/app/web/explore/explore.spec.ts:231:15",
+                    "location": {
+                      "file": "/home/claude/harness-lab/app/web/explore/explore.spec.ts",
+                      "column": 15,
+                      "line": 231
+                    },
+                    "snippet": " \u001b[90m 229 |\u001b[39m         \u001b[36mawait\u001b[39m info\u001b[33m.\u001b[39mattach(\u001b[32m\"explore-trace\"\u001b[39m\u001b[33m,\u001b[39m { path\u001b[33m:\u001b[39m trace\u001b[33m,\u001b[39m contentType\u001b[33m:\u001b[39m \u001b[32m\"application/zip\"\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 230 |\u001b[39m         \u001b[36mawait\u001b[39m ctx\u001b[33m.\u001b[39mclose()\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 231 |\u001b[39m         \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mError\u001b[39m(\n \u001b[90m     |\u001b[39m               \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 232 |\u001b[39m           [\n \u001b[90m 233 |\u001b[39m             \u001b[32m`性質が破れた：${v.property}（${v.reason}）`\u001b[39m\u001b[33m,\u001b[39m\n \u001b[90m 234 |\u001b[39m             \u001b[32m`画面の値：${JSON.stringify(v.snapshot)}`\u001b[39m\u001b[33m,\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/claude/harness-lab/app/web/explore/explore.spec.ts",
+                        "column": 15,
+                        "line": 231
+                      },
+                      "message": "Error: 性質が破れた：errorOrResultNotBoth（エラーと結果の表が同時に出ている）\n画面の値：{\"table\":{\"cidr\":\"192.168.10.0/24\",\"network\":\"192.168.10.0\",\"broadcast\":\"192.168.10.255\",\"range\":\"192.168.10.1 〜 192.168.10.254\",\"count\":\"254 台\"},\"alert\":\"IPv4アドレスとして読めません: \\\"１９２.168.50.0\\\"\"}\n種 416616 の 2 手目（直前の操作）：\n1. 「調べる」を押す\n2. \"１９２.168.50.0/24\" にして、待たずに2回押す\nくり返す：EXPLORE_SEED=416616 EXPLORE_STEPS=2 npx playwright test -c playwright.explore.config.ts\n（PowerShell：$env:EXPLORE_SEED=416616; $env:EXPLORE_STEPS=2; npx playwright test -c playwright.explore.config.ts）\n\n  229 |         await info.attach(\"explore-trace\", { path: trace, contentType: \"application/zip\" });\n  230 |         await ctx.close();\n> 231 |         throw new Error(\n      |               ^\n  232 |           [\n  233 |             `性質が破れた：${v.property}（${v.reason}）`,\n  234 |             `画面の値：${JSON.stringify(v.snapshot)}`,\n    at /home/claude/harness-lab/app/web/explore/explore.spec.ts:231:15"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-31T04:04:25.998Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "explore-result",
+                      "contentType": "application/json",
+                      "body": "ewogICJvayI6IGZhbHNlLAogICJzZWVkIjogNDE2NjE2LAogICJzdGVwIjogMiwKICAicnVucyI6IDEsCiAgInN0ZXBzIjogMiwKICAidmlvbGF0aW9uIjogewogICAgInByb3BlcnR5IjogImVycm9yT3JSZXN1bHROb3RCb3RoIiwKICAgICJyZWFzb24iOiAi44Ko44Op44O844Go57WQ5p6c44Gu6KGo44GM5ZCM5pmC44Gr5Ye644Gm44GE44KLIiwKICAgICJzbmFwc2hvdCI6IHsKICAgICAgInRhYmxlIjogewogICAgICAgICJjaWRyIjogIjE5Mi4xNjguMTAuMC8yNCIsCiAgICAgICAgIm5ldHdvcmsiOiAiMTkyLjE2OC4xMC4wIiwKICAgICAgICAiYnJvYWRjYXN0IjogIjE5Mi4xNjguMTAuMjU1IiwKICAgICAgICAicmFuZ2UiOiAiMTkyLjE2OC4xMC4xIOOAnCAxOTIuMTY4LjEwLjI1NCIsCiAgICAgICAgImNvdW50IjogIjI1NCDlj7AiCiAgICAgIH0sCiAgICAgICJhbGVydCI6ICJJUHY044Ki44OJ44Os44K544Go44GX44Gm6Kqt44KB44G+44Gb44KTOiBcIu+8ke+8me+8ki4xNjguNTAuMFwiIgogICAgfQogIH0sCiAgImFjdGlvbnMiOiBbCiAgICAiMS4g44CM6Kq/44G544KL44CN44KS5oq844GZIiwKICAgICIyLiBcIu+8ke+8me+8ki4xNjguNTAuMC8yNFwiIOOBq+OBl+OBpuOAgeW+heOBn+OBmuOBqzLlm57mirzjgZkiCiAgXQp9"
+                    },
+                    {
+                      "name": "last-screen",
+                      "contentType": "image/png",
+                      "path": "/home/claude/harness-lab/app/web/test-results-explore/explore-性質が破れないか、画面を歩き回って探す/attachments/last-screen-1cba2c794d324b4ed01e2998e36768a47f5f3a31.png"
+                    },
+                    {
+                      "name": "explore-trace",
+                      "contentType": "application/zip",
+                      "path": "/home/claude/harness-lab/app/web/test-results-explore/explore-性質が破れないか、画面を歩き回って探す/attachments/explore-trace-556f3c699f40e03b20d19ecb8f8b9bc209a6accb.zip"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/claude/harness-lab/app/web/test-results-explore/explore-性質が破れないか、画面を歩き回って探す/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/claude/harness-lab/app/web/explore/explore.spec.ts",
+                    "column": 15,
+                    "line": 231
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "068fad9605609506583e-b6252498680eb51b4ba6",
+          "file": "explore.spec.ts",
+          "line": 197,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-31T04:04:25.420Z",
+    "duration": 1129.392,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

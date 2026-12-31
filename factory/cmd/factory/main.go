@@ -24,7 +24,7 @@ const usage = `使い方:
   factory import-ticket --json t.json [--force]  外から受け取ったチケット（JSON）を tickets/<ID>/ticket.md にする（- なら標準入力）
   factory gate --stage smoke|pr|nightly|record|explore [--base origin/main]
                                                  決定論のチェックを段ごとに回す。record は画面の変更を録画で確かめる
-                                                 explore は画面を自動で歩き回り、性質（app/web/explore/spec.ts）が破れないか探す（Bombadil）
+                                                 explore は探索テスト：画面を手順を決めずに操作し、性質（app/web/explore/properties.ts）が破れないか探す
   factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
                                                   保護ファイル・テストの弱体化・リスクを調べる（CI用）
   factory skill-eval [--base HEAD] [--tickets T-001,T-002,T-004] [--ablate <スキル名>]
