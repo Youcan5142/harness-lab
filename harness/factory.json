@@ -329,6 +329,7 @@
         "Bash(npx vitest *)",
         "Bash(git diff *)",
         "Bash(./factory.sh gate *)",
+        "Bash(npx agent-browser@0.45.1 *)",
         "--output-format",
         "json"
       ],
@@ -404,6 +405,8 @@
   "recordingFor": [
     "app/web/src/**"
   ],
+  "watch": {"_説明": "常時センサー（gate --stage watch）。deadcodeIgnore は使われていなくても残す関数、unusedExportIgnore は「ファイル:名前」。残すなら理由を _説明 に書く", "auditLevel": "high", "deadcodeIgnore": [], "unusedExportIgnore": []},
+  "browse": {"_説明": "AIが画面を触る道具 agent-browser（gate --stage browse で動作確認）。必須ではないので package.json には入れず、版を決めて npx で呼ぶ。使い分けは .claude/skills/browser-tools", "package": "agent-browser@0.45.1", "fill": "10.0.0.0/30", "expect": "10.0.0.1"},
   "explore": {
     "_説明": "探索テスト（画面を手順を決めずに操作して、性質が破れないか探す。Playwright なので Windows でも動く）。性質は app/web/explore/properties.ts、入れてみる値は cidrs.json。時間は段ごと（値は案）",
     "config": "playwright.explore.config.ts",

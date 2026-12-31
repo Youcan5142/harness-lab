@@ -31,26 +31,29 @@ cd app/web && npm ci && cd ../..   # 画面の依存を入れる（最初の1回
 | 全体の説明（7つの層・1チケットの流れ・検証の段・ファイル地図） | [docs/index.html](docs/index.html)（ダウンロードしてブラウザで開く。スマホでも読める） |
 | チームで分担する（担当・ステータス・サブステータスのタグ） | [docs/jira.html](docs/jira.html) |
 | 管理役（割り振り・ぶつかり・日報の案。決めるのは人） | [docs/manager.html](docs/manager.html) |
-| Copilot・Jira・Bitbucket・C# への読み替え | [docs/adapt.html](docs/adapt.html) |
+| Copilot・Jira・Bitbucket への読み替え | [docs/adapt.html](docs/adapt.html) |
 | 参考にした記事・公式ドキュメント・リポジトリ | [REFERENCES.md](REFERENCES.md) |
 | AI向けの目次（作業AIが最初に読む） | [AGENTS.md](AGENTS.md) |
 | 判断の原則・目標と測り方・失敗から作ったルール | [harness/principles.md](harness/principles.md)・[harness/goals.md](harness/goals.md)・[harness/lessons.md](harness/lessons.md) |
 | 作業AIのつなぎ方（mock・copilot・claude） | [harness/agents/README.md](harness/agents/README.md) |
-| 入れ替えの見本（チケットの JSON・.NET の検証の段） | [harness/examples/](harness/examples/README.md) |
+| 入れ替えの見本（Jira などから入れるチケットの JSON） | [harness/examples/](harness/examples/README.md) |
 | 画面を手順を決めずに歩き回って壊れ方を探す（探索テスト。性質の書き方・破れたときの見方） | [docs/stages.html#explore](docs/stages.html#explore)・[harness/verify/README.md](harness/verify/README.md) |
+| ブラウザの道具の使い分け（Playwright・探索テスト・agent-browser・CDP） | [docs/stages.html#browsers](docs/stages.html#browsers)・[.claude/skills/browser-tools](.claude/skills/browser-tools/SKILL.md) |
+| 層の決まり・常時センサー・ハーネスのカバー率 | [docs/stages.html#arch](docs/stages.html#arch)・[harness/architecture.json](harness/architecture.json) |
+| ガイドとセンサーだけを新しいリポジトリに写す（ひな形） | [harness/templates/README.md](harness/templates/README.md) |
 
 | フォルダ | 中身 |
 |---|---|
 | `app/api`・`app/web` | サンプルアプリ（Go の API と React の画面） |
-| `factory/` | 工場ツール（Go）。run / gate / guard / sensors / lessons / import-ticket |
+| `factory/` | 工場ツール（Go）。run / gate / guard / sensors / lessons / import-ticket / scaffold |
 | `harness/` | 工場の設定（`factory.json`）・禁止パターン・原則・目標・教訓・台本AI |
 | `tickets/` | チケット（完了条件つき）と受け入れテスト |
 | `.github/` | CI・PRとチケットの型・CODEOWNERS、Copilot 用の指示・役割・フック・作業環境 |
-| `.claude/` | Claude Code のフック・禁止ルール、スキル3つ、役割2つ（Copilot と共通） |
+| `.claude/` | Claude Code のフック・禁止ルール、スキル4つ、役割3つ（Copilot と共通） |
 | `docs/` | 説明ページ。元は `docs/src/`（手で直さず `docs/src/build.sh` で作り直す） |
 
 ## チームで使うときに最初にやる3手順
-1. **守る場所を合わせる：** `harness/factory.json` の `protected`（AIに触らせない場所）と `agentWritable`（触ってよい場所）を自分のリポジトリに合わせる。検証の段は `gate.skip`・`gate.extra` で入れ替える（.NET の見本は [harness/examples/factory.dotnet.json](harness/examples/factory.dotnet.json)）
+1. **守る場所を合わせる：** `harness/factory.json` の `protected`（AIに触らせない場所）と `agentWritable`（触ってよい場所）を自分のリポジトリに合わせる。検証の段は `gate.skip`・`gate.extra` で入れ替える。ガイドとセンサーだけを新しいリポジトリに写すなら `./factory.sh scaffold --dest <フォルダ> --module <Goのモジュール名>`
 2. **作業AIとメンバーを決める：** `harness/factory.json` の `team.members` に自分を足し、`./factory.sh run --ticket <ID> --member <自分> --agent copilot`（または `claude`）。Copilot のアカウントは各自のものを、それぞれの手元で使う。無人実行してよいかを先に確かめ、CI に guard（`./factory.sh guard`）を入れる
 3. **1枚だけ流す：** 完了条件つきのチケットを `./factory.sh import-ticket --json <file>` で入れ、受け入れテストを人が書いてから `run` で1周。証拠フォルダの `pr-body.md` と `diff.patch` を読んで、仕組みが期待どおりか確かめる
 
@@ -63,5 +66,4 @@ cd app/web && npm ci && cd ../..   # 画面の依存を入れる（最初の1回
 4. [Copilot CLIをプログラムから動かす](https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically)（GitHub公式）：無人実行と許可の絞り方
 
 ## そのほか
-- 最初に C#（.NET）で作った試作は、ブランチ `csharp-v1` に残してある。その後の改善は入っていないので、仕組みは main を見る
 - ライセンスは MIT（[LICENSE](LICENSE)）

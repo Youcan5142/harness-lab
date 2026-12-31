@@ -1,0 +1,46 @@
+{
+  "_説明": "層とモジュールの境目の決まり（フィットネス関数）。gate の arch の手が smoke と pr で毎回確かめる。from / except / deny は glob。Go の deny はパッケージのパス（モジュール名を外した形でもよい）、画面の deny は import 先のファイル（リポジトリから）かパッケージ名。決まりを足すときは why に理由を書く（破ったときにAIへそのまま返る）",
+  "go": [
+    {
+      "id": "calc-knows-no-http",
+      "from": ["app/api/internal/ipplan"],
+      "deny": ["net/http", "net/http/**", "encoding/json", "app/api/internal/httpapi", "app/api/cmd/**"],
+      "why": "計算の層（ipplan）は HTTP も JSON も知らない。入出力は httpapi に置く。こうしておくと計算だけを速くテスト・ファズできる"
+    },
+    {
+      "id": "app-knows-no-factory",
+      "from": ["app/**"],
+      "deny": ["factory", "factory/**"],
+      "why": "アプリは工場（ハーネス）に頼らない。工場を外してもアプリはそのままビルドできるようにする"
+    },
+    {
+      "id": "factory-knows-no-app",
+      "from": ["factory/**"],
+      "deny": ["app", "app/**"],
+      "why": "工場はアプリのコードを import しない。アプリの中身は設定（harness/factory.json）とコマンドで扱う。ほかのリポジトリへ持っていけるようにするため"
+    }
+  ],
+  "web": [
+    {
+      "id": "ui-knows-no-tests",
+      "from": ["app/web/src/**"],
+      "except": ["app/web/src/**/*.test.ts", "app/web/src/**/*.test.tsx", "app/web/src/setupTests.ts"],
+      "deny": ["app/web/e2e", "app/web/e2e/**", "app/web/explore", "app/web/explore/**", "@playwright/test", "vitest", "@testing-library/*"],
+      "why": "画面のコードはテストの道具や E2E・探索テストのコードを読まない。テストに合わせて本番のコードを曲げないため"
+    },
+    {
+      "id": "view-is-dumb",
+      "from": ["app/web/src/SubnetView.tsx"],
+      "deny": ["app/web/src/App", "app/web/src/main"],
+      "denyCode": ["\\bfetch\\(", "\\buseEffect\\("],
+      "why": "表示の部品（SubnetView）は受け取った値を出すだけ。通信や副作用は App に置く（型の import だけはよい）"
+    },
+    {
+      "id": "fetch-only-in-api",
+      "from": ["app/web/src/**"],
+      "except": ["app/web/src/api.ts", "app/web/src/**/*.test.ts", "app/web/src/**/*.test.tsx", "app/web/src/setupTests.ts"],
+      "denyCode": ["\\bfetch\\(", "XMLHttpRequest"],
+      "why": "サーバーとの通信は api.ts だけに書く。URL やエラーの扱いを1か所にまとめ、テストで差し替えやすくする"
+    }
+  ]
+}

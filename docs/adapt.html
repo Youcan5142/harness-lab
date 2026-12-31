@@ -15,8 +15,8 @@
 <main>
 
 <h1>ほかの道具に読み替える</h1>
-<p class="lead">このサンプルを、GitHub Copilot・Jira・Bitbucket・C#（.NET）を使うチームに持ち込むときの手引きです。工場のコードは変えず、<strong>設定と入口・出口の小さな部品だけを差し替える</strong>形にしてあります。特定の組織の情報は含みません。</p>
-<nav class="toc" aria-label="この中の目次"><a href="#map">対応表</a> ・ <a href="#copilot">Copilot で動かす</a> ・ <a href="#cloud">Copilot cloud agent の流れ</a> ・ <a href="#jira">入口を Jira に</a> ・ <a href="#bitbucket">出口を Bitbucket に</a> ・ <a href="#windows">Windows で動かす</a> ・ <a href="#dotnet">C#（.NET）に</a> ・ <a href="#start">小さく始める</a></nav>
+<p class="lead">このサンプルを、GitHub Copilot・Jira・Bitbucket を使うチームに持ち込むときの手引きです。工場のコードは変えず、<strong>設定と入口・出口の小さな部品だけを差し替える</strong>形にしてあります。特定の組織の情報は含みません。</p>
+<nav class="toc" aria-label="この中の目次"><a href="#map">対応表</a> ・ <a href="#copilot">Copilot で動かす</a> ・ <a href="#cloud">Copilot cloud agent の流れ</a> ・ <a href="#jira">入口を Jira に</a> ・ <a href="#bitbucket">出口を Bitbucket に</a> ・ <a href="#windows">Windows で動かす</a> ・ <a href="#start">小さく始める</a></nav>
 
 <h2 id="map">対応表</h2>
 <div class="table-wrap"><table>
@@ -24,10 +24,8 @@
 <tr><td>tickets/ の ticket.md</td><td>Jira のチケット</td><td>変換する小さな部品が JSON を作り、<code>factory import-ticket</code> に渡す</td></tr>
 <tr><td><code>--agent mock</code></td><td><code>--agent copilot</code>（Copilot CLI）</td><td><code>harness/factory.json</code> の <code>agents</code></td></tr>
 <tr><td>git worktree</td><td>同じ</td><td>なし。ネットワークと秘密は分けないので、権限を絞ったbot用アカウントで動かす</td></tr>
-<tr><td>gate（go test・Vitest）</td><td>dotnet build・dotnet test・Coverlet</td><td><code>gate.skip</code> と <code>gate.extra</code>（見本 <code>harness/examples/factory.dotnet.json</code>）</td></tr>
-<tr><td>gremlins</td><td>Stryker.NET</td><td><code>gate.extra</code> で nightly に足す</td></tr>
-<tr><td>Playwright（画面）</td><td>FlaUI などの UI 自動操作</td><td>デスクトップアプリの E2E は重いので、まず API・ロジック層を厚く</td></tr>
-<tr><td>探索テスト（Playwright で画面を歩き回る）</td><td>Web の画面ならそのまま。デスクトップアプリには使えない</td><td>性質は <code>app/web/explore/properties.ts</code>。自分の画面に合わせて性質と操作を書き直す</td></tr>
+<tr><td>ガイドとセンサーの一式</td><td>新しいリポジトリ</td><td><code>factory scaffold --dest DIR --module NAME</code> で写す。次にやることは写した先の <code>HARNESS.md</code></td></tr>
+<tr><td>探索テスト（Playwright で画面を歩き回る）</td><td>そのまま</td><td>性質は <code>app/web/explore/properties.ts</code>。自分の画面に合わせて性質と操作を書き直す</td></tr>
 <tr><td>guard と human-reviewed ラベル</td><td>Bitbucket のマージチェック＋必須レビュアー</td><td>CI で <code>factory guard --json</code> を回し、必要な承認数を読む</td></tr>
 <tr><td>GitHub Actions</td><td>Bitbucket Pipelines</td><td>段（smoke・pr・nightly）の分け方はそのまま</td></tr>
 <tr><td>.factory/evidence/</td><td>共有フォルダ（リポジトリの外）</td><td><code>evidenceRoot</code> を絶対パスにする</td></tr>
@@ -102,20 +100,11 @@
 <tr><td>作業場所の node_modules</td><td>symlink を作れなければジャンクションにする</td></tr>
 <tr><td>Claude Code のフック</td><td><code>.claude/settings.json</code> は <code>factory.sh</code> を呼ぶ。Windows の Claude Code は Git Bash で動くので、そのまま動く想定（本物の Windows の Claude Code では確かめていない）</td></tr>
 <tr><td>Copilot のフック</td><td><code>.github/hooks/factory.json</code> に PowerShell 用の <code>factory.ps1</code> も書いてある</td></tr>
+<tr><td>agent-browser（AI が画面を触る道具）</td><td>Windows x64 の実行ファイルがある。CI の Windows でも browse の段を回している</td></tr>
+<tr><td>ひな形（scaffold）</td><td>写した先のリポジトリで pr の段が通るかを、CI の Windows でも毎回確かめている</td></tr>
 <tr><td>説明ページを作り直す <code>docs/src/build.sh</code></td><td>bash と python3 が要る。作り直すのは持ち主だけなので、Windows では Git Bash か WSL で</td></tr>
 </table></div>
 <div class="note warn">Windows の CI で本物の穴が3つ見つかり、直しました。(1) 受け入れテストの置き場所の確かめ：<code>/etc</code> や <code>C:x</code> を、Windows では絶対パスと見なさず通していた。(2) 設定に書いた1行のコマンド（管理AIなど）：引用符つきのパスを cmd.exe が読めず、管理AIが動いていなかった。(3) チケットの状態のロック：20人が同時に取ると、消している途中のロックで「Access is denied」になることがあった（共有フォルダでチーム開発するときに効く）。</div>
-
-<h2 id="dotnet">C#（.NET）に差し替える</h2>
-<p>検証の段は設定で入れ替えられます。組み込みの Go・画面の手を <code>gate.skip</code> で外し、自分の手を <code>gate.extra</code> で足します。見本は <code>harness/examples/factory.dotnet.json</code>。</p>
-<div class="table-wrap"><table>
-<tr><th>段</th><th>足す手の例</th></tr>
-<tr><td>smoke</td><td><code>dotnet build -warnaserror --no-incremental</code>（前の結果を使わない）</td></tr>
-<tr><td>pr</td><td><code>dotnet format --verify-no-changes</code>、<code>dotnet test</code> ＋ Coverlet のカバレッジ基準</td></tr>
-<tr><td>nightly</td><td>Stryker.NET のミューテーションテスト（<code>--break-at 90</code>）</td></tr>
-</table></div>
-<p>最初に C# で作った試作がブランチ <code>csharp-v1</code> に残っていて、.NET でのテスト・カバレッジ・Stryker.NET の組み方の参考になります。ただし、その後の改善（Copilot 対応・差し替え口など）は入っていません。</p>
-<p><code>detailPattern</code> に合う行が、AIに返す「落ちた理由」になります。.NET の見本はコマンドの形を示すもので、このリポジトリでは回していません。</p>
 
 <h2 id="start">小さく始める順番（提案）</h2>
 <ol>

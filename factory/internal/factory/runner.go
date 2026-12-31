@@ -130,12 +130,7 @@ func (c *claim) release(step string) {
 	c.done = true
 }
 
-// Run は終了コードを返す（0=合格、2=差し戻し、4=Redにならない）。
-func (r *Runner) Run(id, agentOverride string) (int, error) {
-	return r.RunWith(id, agentOverride, r.Config.Budget)
-}
-
-// RunWith は予算を指定して流す（--max-cost・センサーのテスト用）。
+// RunWith は予算を指定して流し、終了コードを返す（0=合格、2=差し戻し、4=Redにならない）。
 func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	started := time.Now()
 	t, err := LoadTicket(r.Root, id)

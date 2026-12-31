@@ -34,6 +34,20 @@ jobs:
         working-directory: app/web
       - run: ./factory.sh gate --stage smoke
 
+  # ひな形：ハーネスだけを新しいリポジトリに写して、写した先で pr の段が通るか（アプリに頼った書き方が工場に入るとここで落ちる）
+  scaffold:
+    if: github.event_name != 'schedule'
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: ./factory.sh scaffold --dest "$RUNNER_TEMP/scaffold" --module example.com/demo
+      - run: git init -q && ./factory.sh gate --stage pr
+        working-directory: ${{ runner.temp }}/scaffold
+
   pr:
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     needs: smoke
@@ -155,7 +169,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: app/web
       - run: ./factory.sh gate --stage nightly --evidence "$RUNNER_TEMP/evidence"
-      - run: ./factory.sh sensors
+      # 常時センサー：依存の脆弱性（govulncheck・npm audit）と、使われていないコード（コードを変えなくても毎晩見る）
+      - run: ./factory.sh gate --stage watch --evidence "$RUNNER_TEMP/evidence-watch"
+      # AI が画面を触る道具（agent-browser）が、この版でこのリポジトリに使えるか
+      - run: ./factory.sh gate --stage browse --evidence "$RUNNER_TEMP/evidence-browse"
+      - run: ./factory.sh sensors # 最後にハーネスのカバー率（検出率・手のカバー率）が出る
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -189,7 +207,15 @@ jobs:
           $crlf = git ls-files --eol | Select-String "w/crlf" | Where-Object { $_ -notmatch "\.ps1$" }
           if ($crlf) { $crlf; throw "CRLF で取り出されたファイルがあります" }
       - run: ./factory.ps1 gate --stage nightly --evidence "$env:RUNNER_TEMP/evidence"
+      - run: ./factory.ps1 gate --stage watch --evidence "$env:RUNNER_TEMP/evidence-watch"
+      - run: ./factory.ps1 gate --stage browse --evidence "$env:RUNNER_TEMP/evidence-browse"
       - run: ./factory.ps1 sensors
+      - name: ひな形（scaffold）で写したリポジトリが、Windows でも pr の段に通るか
+        run: |
+          ./factory.ps1 scaffold --dest "$env:RUNNER_TEMP/scaffold" --module example.com/demo
+          Set-Location "$env:RUNNER_TEMP/scaffold"
+          git init -q
+          ./factory.ps1 gate --stage pr
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: evidence-windows, path: "${{ runner.temp }}/evidence" }

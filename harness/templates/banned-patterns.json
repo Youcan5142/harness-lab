@@ -1,0 +1,18 @@
+[
+  {
+    "id": "go-no-print-in-internal",
+    "pattern": "\\bfmt\\.Print|\\bprintln\\(",
+    "files": ["internal/**/*.go", "**/internal/**/*.go"],
+    "except": ["**/*_test.go", "factory/**"],
+    "message": "internal のパッケージは画面に出力しない。結果は戻り値か error で返す。",
+    "origin": "ひな形に入っている例"
+  },
+  {
+    "id": "go-test-no-ignored-error",
+    "pattern": "^\\s*[A-Za-z_][\\w, ]*,\\s*_\\s*:?=",
+    "files": ["**/*_test.go"],
+    "except": ["factory/**"],
+    "message": "テストでエラーを _ で捨てない。if err != nil { t.Fatal(err) } で確かめる（捨てると、壊れても気づけない）。",
+    "origin": "ひな形に入っている例"
+  }
+]

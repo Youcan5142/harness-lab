@@ -127,7 +127,7 @@ page("index.html", "全体像", f"""
   <a class="card" href="evolve.html"><strong>取り込みとスキル</strong><br>マージキューと二分探索、スキルの A/B</a>
   <a class="card" href="trial.html"><strong>本物のAIで試運転</strong><br>チケット10枚を流して見つかったことと、戻したもの</a>
   <a class="card" href="topics.html"><strong>実践の4つの話題</strong><br>文脈とトークン・指示の乗っ取り・AI代・チームへの入れ方</a>
-  <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket・C# などへの対応表</a>
+  <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket などへの対応表</a>
   <a class="card" href="links.html"><strong>参考リンク</strong><br>記事・公式ドキュメント・リポジトリ約100本を層ごとに</a>
 </div>
 """)
@@ -256,12 +256,39 @@ page("stages.html", "検証の段", f"""
 
 <div class="table-wrap"><table>
 <tr><th>段</th><th>いつ</th><th>中身</th><th>実測</th></tr>
-<tr><td><strong>smoke</strong></td><td>コミット前のフック・AIが終わる前（Claude Code の Stop フック）・push</td><td>Goのビルド、go vet、禁止パターン、<code>TestSmoke</code> で始まるGoのテスト、画面の smoke テスト</td><td>約5秒</td></tr>
+<tr><td><strong>smoke</strong></td><td>コミット前のフック・AIが終わる前（Claude Code の Stop フック）・push</td><td>Goのビルド、go vet、禁止パターン、層の決まり（arch）、<code>TestSmoke</code> で始まるGoのテスト、画面の smoke テスト</td><td>約5秒</td></tr>
 <tr><td><strong>pr</strong></td><td>工場の毎回の試行・PR</td><td>smoke に加えて gofmt、AGENTS.md の長さとリンク、Goの全テスト＋カバレッジ（90%以上）、工場ツール自身のテスト、tsc、Prettier、Vitest＋カバレッジ（行85%・分岐75%以上）</td><td>約6秒</td></tr>
 <tr><td><strong>nightly</strong></td><td>毎日3時（CI）</td><td>pr に加えてファズ（各10秒）、ミューテーション（gremlins、有効率90%以上）、画面のビルド、E2E（Playwright）、探索テスト（3分）、センサーのテスト</td><td>約35秒（E2E と探索テスト抜き）</td></tr>
 <tr><td><strong>record</strong></td><td>PRごと（CI）・夜間モードの合格後</td><td>画面のビルド、E2E で操作して動画・トレース・画面写真を撮る、画面を変えたのに録画がなければ落とす、最後に20秒だけ探索テスト</td><td>ブラウザが要る</td></tr>
 <tr><td><strong>explore</strong></td><td>手元で性質を書いたとき</td><td>画面のビルド、探索テスト（1分）</td><td>約1分（時間は設定どおり）</td></tr>
+<tr><td><strong>watch</strong></td><td>毎日3時（CI。Linux と Windows）</td><td>常時センサー：Go の脆弱性（govulncheck）、画面の依存の脆弱性（npm audit）、使われていない Go の関数（deadcode）、使われていない画面の export</td><td>約5秒（手元は脆弱性の情報を取りに行けないので govulncheck を飛ばす）</td></tr>
+<tr><td><strong>browse</strong></td><td>毎日3時（CI。Linux と Windows）</td><td>画面のビルド、AI が画面を触る道具 agent-browser でアプリを開いて入力・クリックし、結果が出るか</td><td>約7秒</td></tr>
 </table></div>
+<h2 id="arch">層の決まり（アーキテクチャの見張り）</h2>
+<p>「計算の層は HTTP を知らない」「サーバーとの通信は <code>api.ts</code> だけ」のような決まりは、レビューの指摘だけではすぐ崩れます。AI は近くのコードを真似るので、1か所崩れると広がります。そこで決まりを <code>harness/architecture.json</code> に書き、<strong>arch の手が smoke と pr で毎回確かめます</strong>（Martin Fowler のサイトの記事でいう「アーキテクチャのフィットネス関数」）。</p>
+<div class="table-wrap"><table>
+<tr><th>決まり</th><th>見るもの</th><th>理由</th></tr>
+<tr><td>計算の層（ipplan）は net/http・encoding/json・httpapi を import しない</td><td>Go の import（<code>go list</code>、テストの import も）</td><td>計算だけを速くテスト・ファズできる</td></tr>
+<tr><td>アプリは工場を、工場はアプリを import しない</td><td>Go の import</td><td>工場をほかのリポジトリへ持っていける（ひな形の前提）</td></tr>
+<tr><td>画面のコードはテストの道具・E2E・探索テストを読まない</td><td>画面の import</td><td>テストに合わせて本番のコードを曲げない</td></tr>
+<tr><td>表示の部品（SubnetView）は通信も副作用もしない／<code>fetch(</code> は <code>api.ts</code> だけ</td><td>画面の import と書き方（正規表現）</td><td>通信の扱いを1か所にまとめ、テストで差し替えやすくする</td></tr>
+</table></div>
+<p>破ると「どのファイルがどれを import しているか」と、決まりに書いた理由がそのまま AI に返ります。決まりの JSON は人が書く場所（AI は変えない）です。</p>
+
+<h2 id="watch">常時センサー（watch の段）</h2>
+<p>依存ライブラリの脆弱性は、だれも何もしていない日にも新しく見つかります。使われていないコードは、AI が「念のため」に足したまま残りやすいものです。どちらも PR ごとに見るより、<strong>決まった時刻に毎晩まとめて見る</strong>ほうが向いています。最初に回したとき、deadcode が実際に使われていない関数を1つ見つけ、消しました。</p>
+<div class="note">脆弱性の情報を取りに行けない環境（社内のプロキシの内側など）では、手元では「飛ばした」と出し、CI では失敗にします。黙って合格にはしません。</div>
+
+<h2 id="browsers">ブラウザの道具の使い分け</h2>
+<p>どれも「プログラムからブラウザを動かす」道具ですが、役目が違います。<strong>残すのはテスト、触るのは agent-browser、測るのは CDP</strong>。AI 向けの判断の手順はスキル <code>.claude/skills/browser-tools</code> に書いてあります。</p>
+<div class="table-wrap"><table>
+<tr><th>場面</th><th>道具</th><th>このサンプルでの使い方</th></tr>
+<tr><td>決まった手順を毎回確かめる</td><td>Playwright のテスト</td><td>E2E（<code>app/web/e2e/</code>）と録画</td></tr>
+<tr><td>手順を決めずに壊れ方を探す</td><td>Playwright の探索テスト</td><td>性質（<code>app/web/explore/properties.ts</code>）</td></tr>
+<tr><td>作業中の AI が画面を触って試す</td><td>agent-browser（Vercel Labs）</td><td>版を決めて <code>npx agent-browser@0.45.1</code>。<code>--allowed-domains 127.0.0.1</code> で外へ行かない。動くかは browse の段で毎晩確かめる</td></tr>
+<tr><td>Playwright では測れない値を測る</td><td>Chrome DevTools Protocol（CDP）</td><td>探索テストが <code>newCDPSession</code> でイベントリスナーと DOM の節の数を読み、同じページで増え続けたら <code>noLeakOverTime</code> が破れる</td></tr>
+</table></div>
+<p>CDP の性質は、センサーで確かめました。「調べるたびに resize のリスナーを足して消さない」と壊すと、見た目も単体テストも E2E も変わりませんが、探索テストは「同じ見た目のまま、イベントリスナーが増えた」と止まりました。画面の状態（結果の表やエラーが出ているか）でリスナーの数はもともと変わるので、同じ見た目どうしで比べ、読み込んだ直後の数は使いません（最初はそれで誤検出しました）。agent-browser も Windows x64 の実行ファイルがあるので、Windows の CI で回しています。</p>
 <p>録画は証拠フォルダの <code>recordings/</code>（CI なら成果物「recordings」）に残ります。人はコードを1行ずつ読む代わりに、録画を見て「本当に押せるか・表示されるか」を判断します。変えた機能の確かめ方は <code>harness/verify/README.md</code>（機能の地図）。</p>
 
 <h2 id="explore">探索テスト（画面を手順を決めずに歩き回る）</h2>
@@ -279,7 +306,7 @@ page("stages.html", "検証の段", f"""
 </table></div>
 <p>操作は種（シード）つきの乱数で選ぶので、同じ種なら同じ操作をくり返せます。性質は操作の直後と、サーバーの返事が画面に出たあとの2回確かめます。破れたら、工場はその段を落とし、<strong>どの性質が・どんな値で</strong>破れたか、直前の操作、最後の画面（<code>explore/last.png</code>）、操作の記録（<code>explore/trace.zip</code>。<code>npx playwright show-trace</code> で1手ずつ見る）、くり返し方（<code>EXPLORE_SEED</code> と <code>EXPLORE_STEPS</code>）を返します。下は、エラーのときに前の結果を消し忘れる壊し方を入れて回した実際の出力です。単体テストも E2E もこの壊し方では落ちません（E2E は毎回まっさらな画面から始めるため）。</p>
 {pre(F+"explore.txt")}
-<div class="note">Playwright だけで動くので、Windows・Mac・Linux のどれでも回ります。CI では Windows（windows-latest）でも回しています。対象は Web の画面で、Windows のデスクトップアプリ（WinForms・WPF）には使えません。</div>
+<div class="note">Playwright だけで動くので、Windows・Mac・Linux のどれでも回ります。CI では Windows（windows-latest）でも回しています。</div>
 
 <h2>夜間モード（人が見ていない間に回すとき）</h2>
 <p><code>./factory.sh run --ticket T-001 --member alice --mode night</code>。工場はマージしません。代わりに <code>run.json</code> の <code>merge.ready</code> と PR の説明文に「マージしてよいか」を書き、朝に人と自動化が見ます。値は <code>harness/factory.json</code> の <code>night</code>（案）。</p>
@@ -295,12 +322,15 @@ page("stages.html", "検証の段", f"""
 
 <h2>実際の結果</h2>
 <details open><summary>pr の段</summary><div class="body">{pre(F+"pr.txt")}</div></details>
+<details><summary>watch の段（常時センサー）</summary><div class="body">{pre(F+"watch.txt")}</div></details>
+<details><summary>browse の段（agent-browser）</summary><div class="body">{pre(F+"browse.txt")}</div></details>
 <details><summary>nightly の段</summary><div class="body">{pre(F+"nightly.txt")}
 <div class="note warn">この環境では Playwright のブラウザのダウンロードが通らないので、別に入れた Chrome（<code>FACTORY_CHROMIUM</code>）で E2E と探索テストを回しています（探索テストの時間は短くしてあります）。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
-<h2 id="sensors">センサーのテスト（チェックのチェック）</h2>
+<h2 id="sensors">センサーのテスト（チェックのチェック）とハーネスのカバー率</h2>
 <p>一度も鳴らないチェックは、品質が高いのか、検出が弱いのか区別がつきません。そこで <code>factory sensors</code> で、作業場所をわざと壊して各チェックが本当に鳴るかを確かめます。</p>
 {pre(F+"sensors.txt")}
+<p>最後の行が<strong>ハーネスのカバー率</strong>です。わざと壊したもののうち何件を狙った理由で見つけたか（検出率）と、検証の手のうち「壊して鳴るのを確かめた手」がどれだけあるか（手のカバー率）を出し、まだ確かめていない手を並べます。見張りが黙っているのが「品質がいい」からか「見逃している」からかを、数字で分けるためです（Böckeler の記事が挙げた問い）。結果は証拠フォルダの <code>_sensors/harness-coverage.json</code> にも残ります。</p>
 <div class="note">作ってすぐ穴が見つかりました。最初は「落ちたら鳴った」と数えていましたが、テストの段が<strong>別の理由（証拠フォルダがない）で</strong>落ちていても鳴ったことになっていました。今は「狙った理由で落ちたか」まで確かめています。</div>
 
 <h2>カバレッジとミューテーション</h2>
@@ -318,6 +348,12 @@ rows = [
  ("tickets/T-00x/ticket.md, acceptance/","①","デモ用のチケット4枚と受け入れテスト。T-005 は分け方の案を出してもらう親チケット"),
  ("factory/internal/factory/record.go, precedent.go","④⑥","録画（record の段・録画のない画面の変更を落とす）、悪い前例を探して禁止パターンにする、写した書き方の見つけ方"),
  ("factory/internal/factory/queue.go, skilleval.go","④⑥","マージキュー（まとめて正確なコミットで検証、落ちたら二分探索で原因だけ差し戻す）、スキルの見分けのつかない A/B と抜いた版との比べ"),
+ ("factory/internal/factory/arch.go, harness/architecture.json","④⑥","層の決まり（フィットネス関数）：Go と画面の import と書き方を、決まりと照らす"),
+ ("factory/internal/factory/watch.go","④⑦","常時センサー：govulncheck・npm audit・deadcode・使われていない画面の export"),
+ ("factory/internal/factory/browse.go","④","agent-browser の動作確認：アプリを立てて、開く・入れる・押す・結果を読む"),
+ ("factory/internal/factory/coverage.go","⑦","ハーネスのカバー率：検出率と手のカバー率、まだ確かめていない手"),
+ ("factory/internal/factory/scaffold.go, harness/templates/","⑦","ひな形：ガイドとセンサーの一式を新しいリポジトリに写す"),
+ (".claude/skills/browser-tools/","②④","ブラウザの道具の使い分け（Playwright・探索テスト・agent-browser・CDP）"),
  ("factory/internal/factory/explore.go","④","探索テストの手：Playwright で回し、破れた性質・直前の操作・最後の画面・くり返し方を返す"),
  ("app/web/explore/, playwright.explore.config.ts","④","探索テストの性質（properties.ts）・操作（explore.spec.ts）・入れてみる値（cidrs.json）"),
  ("harness/verify/README.md","④","機能の地図：変えた機能の確かめ方（何がある・どう着く・どう動かす・何がよくウソをつくか）"),
@@ -337,7 +373,7 @@ rows = [
  (".github/hooks/factory.json","④⑤","Copilot のフック：保護ファイルへの書き込みと push・依存の追加を書く前に止める"),
  (".github/workflows/copilot-setup-steps.yml","③","Copilot cloud agent の作業環境"),
  ("factory/internal/factory/team.go, tracker.go, jira.go","①⑤","チーム：サブステータスのタグの規約・取り合いを防ぐ状態の置き場所・Jira の課題の取り込み"),
- ("harness/examples/","①④","入れ替えの見本：Jira などから入れるチケットの JSON、.NET の検証の段"),
+ ("harness/examples/","①④","入れ替えの見本：Jira などから入れるチケットの JSON"),
  ("factory/internal/factory/agent.go","③","作業AIの選び方（--agent mock / copilot / claude、シェルを通さず起動）"),
  ("harness/factory.json","②③⑤","工場の設計図：保護する場所、AIが触ってよい場所、基準値、作業AIのコマンド"),
  ("factory/internal/factory/runner.go","③","1チケットを流す本体（隔離・固定・Red確認・試行・回路ブレーカー）"),
@@ -465,7 +501,7 @@ def rnd(items):
     return "<ul>" + "".join(f'<li><span class="tag {"ok" if k=="反映" else "skip"}">{k}</span>{t}</li>' for k,t in items) + "</ul>"
 page("knowhow.html", "ノウハウと改善", f"""
 <h1>ノウハウと改善</h1>
-<p class="lead">参考記事を読んで集めた教えと、それでサンプルをレビューして直した記録です。「作る → 参考と照らす → 直す」を、最初の試作（C#）で2周、Go＋React版でもくり返し回しました。試作はブランチ <code>csharp-v1</code> に残してあります（その後の改善は入っていません）。</p>
+<p class="lead">参考記事を読んで集めた教えと、それでサンプルをレビューして直した記録です。「作る → 参考と照らす → 直す」を、最初の試作で2周、Go＋React版でもくり返し回しました。</p>
 <div class="note">記事・公式ドキュメント・リポジトリをまとめた一覧は <a href="links.html">参考リンク</a> にあります（約100本を層ごとに分類）。</div>
 
 <h2>集めたノウハウ</h2>
@@ -500,6 +536,9 @@ page("knowhow.html", "ノウハウと改善", f"""
 <h3 id="go-round10">Go＋React版 10周目：Windows で動かない仕組みは使わない</h3>
 <p>会社の Windows PC で参考にする前提なので、ユーザーの判断で「Windows で動かない仕組みは入れない」ことにしました。リポジトリ全体を見直し、CI に本物の Windows（windows-latest）の段を足して確かめています。</p>
 {rnd([("反映","Bombadil は Linux と Apple シリコンの Mac にしか実行ファイルがない → 外した。同じ考え方（性質・種でくり返す・連打や読み直しを混ぜる）を Playwright の探索テストで書き直した。新しい依存はない"),("反映","Windows の git は改行を CRLF にすることがあり、gofmt と Prettier が「書式がずれた」と言う → .gitattributes で LF にそろえ、Windows の CI で CRLF が混ざっていないか確かめる"),("反映","作業場所で node_modules を使い回す symlink は、Windows のふつうのアカウントでは作れない → 作れなければジャンクション（mklink /J）にする"),("反映","センサーとそのテストが sh を使っていた → node で書き直した"),("反映","Windows の環境変数は大文字と小文字を区別しない → 作業AIに渡す許可リストもそろえて比べる"),("反映","Windows のファイル名は大文字と小文字を区別しない → 保護ファイルの見張りも区別せずに比べる（App.TSX で書いてもすり抜けない）"),("反映","Git Bash で factory.sh を使うと実行ファイルに .exe が付かない → Windows では .exe を付ける"),("反映","Windows で本当に動くか確かめていなかった → CI に windows の段（factory.ps1 で nightly とセンサーのテスト）"),("反映","Windows の CI で見つかった：受け入れテストの置き場所に /etc や C:x を書くと、Windows では絶対パスと見なさずに通していた → 先頭の / と \\ とドライブ名も弾く"),("反映","Windows の CI で見つかった：設定に書いた1行のコマンドで、引用符つきのパスを cmd.exe が読めず、管理AIの台本が動いていなかった（センサー manager-touch が鳴らなかった）→ cmd.exe にはコマンドの行をそのまま渡す"),("反映","Windows の CI で見つかった：チケットの状態を20本同時に取るテストが、たまに「Access is denied」で落ちた（消している途中のロックファイルを作ろうとした）→ Windows ではそれも「使用中」として待つ。置き換えも少し待ってやり直す")])}
+<h3 id="go-round11">Go＋React版 11周目：Fowler のハーネスの記事と照らし、ブラウザの道具を使い分ける</h3>
+<p>Martin Fowler のサイトの「Harness engineering for coding agent users」（ガイドとセンサー、計算と推論、左に寄せる）と照らして足りないものを4つ挙げ、ユーザーが「全部入れて」と決めました。あわせて、Playwright・CDP・agent-browser を使い分けるよう組み込み、C# の記述は全部消しました（工場は Go で確定）。</p>
+{rnd([("反映","層の決まりが文書にしかなかった → arch の手（Go 3つ・画面 3つ）。わざと net/http を import する・直接 fetch するセンサーで鳴るのを確かめた"),("反映","コードを変えない日に見つかる脆弱性と、たまっていく使われていないコードを見ていなかった → watch の段。最初の実行で使われていない関数を1つ見つけて消した"),("反映","見張りが黙っている理由を数字で言えなかった → ハーネスのカバー率（検出率と手のカバー率、まだ確かめていない手の一覧）"),("反映","新しいリポジトリに持っていく手順がなかった → scaffold。写した先で pr の段が通るかを CI（Linux と Windows）で毎回確かめる。作ってすぐ、gofmt とテストの段が app/ を決め打ちしていたのが見つかり直した"),("反映","ブラウザの道具が Playwright だけだった → 作業中に触る agent-browser（browse の段）と、Playwright で測れない値を測る CDP（同じ見た目のままリスナーが増え続けたら止める）を足し、使い分けをスキルに書いた。最初は見た目を区別せずに比べて、壊していない画面でも鳴った（誤検出）"),("見送り","画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる（前と同じ判断）")])}
 """)
 
 # ---------------- adapt

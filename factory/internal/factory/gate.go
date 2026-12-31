@@ -12,7 +12,7 @@ import (
 
 // Stages は検証の段。smoke=数十秒の最低限、pr=普段の全部、nightly=重いもの（ファズ・ミューテーション・E2E・探索テスト）、
 // record=画面の操作の録画と短い探索テスト（PRごと）、explore=探索テストだけ（手元で性質を書いたとき）。
-var Stages = []string{"smoke", "pr", "nightly", "record", "explore"}
+var Stages = []string{"smoke", "pr", "nightly", "record", "explore", "watch", "browse"}
 
 // Step は検証の1手の結果。
 type Step struct {
@@ -59,16 +59,18 @@ type Gate struct {
 
 type stepFunc func() *Step
 
-// Run は段の手を順に回す。1つ落ちたら後ろは回さない（早く落とす）。
-func (g *Gate) Run(stage string) (*GateResult, error) {
-	type named struct {
-		id string
-		fn stepFunc
-	}
-	smoke := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"banned", g.banned},
+// named は段の手1つ（ID と中身）。
+type named struct {
+	id string
+	fn stepFunc
+}
+
+// stageSteps は段の手の一覧（gate.skip・gate.extra を当てる前）。
+func (g *Gate) stageSteps(stage string) ([]named, error) {
+	smoke := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"banned", g.banned}, {"arch", g.arch},
 		{"go-test-smoke", func() *Step { return g.goTest("smoke", "^TestSmoke", false) }},
 		{"web-test-smoke", func() *Step { return g.webTest("smoke", false) }}}
-	pr := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"gofmt", g.gofmt}, {"banned", g.banned}, {"docs", g.docs}, {"tickets", g.tickets},
+	pr := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"gofmt", g.gofmt}, {"banned", g.banned}, {"arch", g.arch}, {"docs", g.docs}, {"tickets", g.tickets},
 		{"go-test-pr", func() *Step { return g.goTest("pr", "", true) }}, {"factory-test", g.factoryTest},
 		{"web-typecheck", g.webTypecheck}, {"web-format", g.webFormat},
 		{"web-test-pr", func() *Step { return g.webTest("pr", true) }}}
@@ -88,11 +90,46 @@ func (g *Gate) Run(stage string) (*GateResult, error) {
 	case "explore":
 		// 性質を書いたり直したりしたとき、探索テストだけを回す
 		list = []named{{"web-build", g.webBuild}, {"explore", func() *Step { return g.explore("explore") }}}
+	case "watch":
+		// 常時センサー：コードを変えなくても変わるもの（依存の脆弱性）と、たまっていくもの（使われていないコード）を毎晩見る
+		list = []named{{"go-vuln", g.goVuln}, {"web-audit", g.webAudit}, {"go-deadcode", g.goDeadcode}, {"web-unused", g.webUnusedExports}}
+	case "browse":
+		// AI が画面を触る道具（agent-browser）が、このリポジトリで動くか（夜間と Windows で回す。PR では止めない）
+		list = []named{{"web-build", g.webBuild}, {"agent-browser", g.agentBrowser}}
 	default:
 		return nil, fmt.Errorf("段は %s のどれかです: %q", strings.Join(Stages, " / "), stage)
 	}
+	return list, nil
+}
+
+// StepIDs は段で実際に回る手の ID（gate.skip を外し、gate.extra を足したもの）。
+func (g *Gate) StepIDs(stage string) []string {
+	list, err := g.stageSteps(stage)
+	if err != nil {
+		return nil
+	}
+	var ids []string
+	for _, n := range list {
+		if !g.Config.Gate.skips(n.id) {
+			ids = append(ids, n.id)
+		}
+	}
+	for _, x := range g.Config.Gate.Extra {
+		if x.runsIn(stage) {
+			ids = append(ids, x.ID)
+		}
+	}
+	return ids
+}
+
+// Run は段の手を順に回す。1つ落ちたら後ろは回さない（早く落とす）。
+func (g *Gate) Run(stage string) (*GateResult, error) {
+	list, err := g.stageSteps(stage)
+	if err != nil {
+		return nil, err
+	}
 	// 組み込みの手を外し（gate.skip）、自分のリポジトリの手を足す（gate.extra）。工場のコードは変えずに、
-	// .NET の dotnet test のような手に入れ替えられる
+	// 自分のリポジトリにしかないチェックに入れ替えられる
 	var steps []stepFunc
 	for _, n := range list {
 		if !g.Config.Gate.skips(n.id) {
@@ -199,7 +236,13 @@ func (g *Gate) goVet() *Step {
 }
 
 func (g *Gate) gofmt() *Step {
-	s, r := g.cmd("gofmt", "書式（gofmt）", time.Minute, g.Root, "gofmt", "-l", "app", "factory")
+	// リポジトリにある .go をすべて見る（アプリの置き場所に頼らない）
+	list, _ := Git(g.Root, "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.go")
+	goFiles := strings.Fields(list)
+	if len(goFiles) == 0 {
+		return &Step{ID: "gofmt", Title: "書式（gofmt）", OK: true, Summary: "Go のファイルがない"}
+	}
+	s, r := g.cmd("gofmt", "書式（gofmt）", time.Minute, g.Root, "gofmt", append([]string{"-l"}, goFiles...)...)
 	files := strings.Fields(r.Output)
 	s.OK = r.OK() && len(files) == 0
 	s.Details = files

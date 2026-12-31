@@ -1,0 +1,62 @@
+# 工場のCI（ひな形）。手元の ./factory.sh と同じ段を回す（人もAIもCIも、同じチェックを通る）。
+# 画面があるなら setup-node と npm ci を足し、harness/factory.json の gate.skip から web-* を外す。
+name: factory
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 18 * * *" # 毎日 03:00（日本時間）に常時センサー
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: factory-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: ./factory.sh gate --stage smoke
+      - run: ./factory.sh gate --stage pr --evidence "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evidence-pr, path: "${{ runner.temp }}/evidence" }
+
+  # 常時センサー（毎晩）。CI: "true" にすると、情報を取りに行けないときも「飛ばす」ではなく失敗にする。
+  # センサーのテスト（./factory.sh sensors）は、harness/factory.json の sensors を自分のコードに合わせてから足す（HARNESS.md の7）
+  nightly:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: ./factory.sh gate --stage watch
+
+  # Windows で同じものが動くか（PowerShell の factory.ps1 から回す）
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: ./factory.ps1 gate --stage pr

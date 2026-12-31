@@ -22,9 +22,10 @@ const usage = `使い方:
                                                  --agent は harness/factory.json の agents の名前（mock・copilot・claude）か、空白を含むシェルのコマンド
   factory tickets [check|reset --ticket T-001]     チケットの担当・ステータス・タグを見る／規約どおりか確かめる／最初の状態に戻す
   factory import-ticket --json t.json [--force]  外から受け取ったチケット（JSON）を tickets/<ID>/ticket.md にする（- なら標準入力）
-  factory gate --stage smoke|pr|nightly|record|explore [--base origin/main]
+  factory gate --stage smoke|pr|nightly|record|explore|watch|browse [--base origin/main]
                                                  決定論のチェックを段ごとに回す。record は画面の変更を録画で確かめる
                                                  explore は探索テスト：画面を手順を決めずに操作し、性質（app/web/explore/properties.ts）が破れないか探す
+                                                 watch は常時センサー（脆弱性・使われていないコード）、browse は agent-browser の動作確認
   factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
                                                   保護ファイル・テストの弱体化・リスクを調べる（CI用）
   factory skill-eval [--base HEAD] [--tickets T-001,T-002,T-004] [--ablate <スキル名>]
@@ -35,7 +36,9 @@ const usage = `使い方:
                                                  悪い前例を探す。残っていなければ禁止パターンに足す（バグを直したら、同じ書き方も消す）
   factory manager report|decide|apply             管理役：案と日報を出す／人が承認する（--id P01 --by alice [--reject]）／承認した案だけ反映する
   factory lessons [--threshold 3]                 記録から、くり返している失敗とルール化の候補を出す
-  factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に鳴るか確かめる
+  factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に鳴るか確かめる（最後にハーネスのカバー率）
+  factory scaffold --dest DIR --module NAME [--force]
+                                                 ハーネス（ガイドとセンサーの一式）を新しいリポジトリに写す。次の手順は写した先の HARNESS.md
   factory install-hooks                           git のコミット前フック（smoke段）を有効にする
   factory hook-protect / hook-stop                Claude Code のフック用（.claude/settings.json から呼ぶ）
   factory hook-copilot                            GitHub Copilot の preToolUse フック用（.github/hooks/factory.json から呼ぶ）
@@ -305,6 +308,20 @@ func run(args []string) int {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
 		}
+		return 0
+
+	case "scaffold":
+		dest := opt(rest, "--dest", "")
+		if dest == "" {
+			fmt.Fprintln(os.Stderr, "--dest に写す先のフォルダを書いてください")
+			return 1
+		}
+		wrote, err := factory.Scaffold(root, dest, opt(rest, "--module", ""), flag(rest, "--force"))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		fmt.Printf("✔ ハーネスを %s に写しました（%d ファイル）。次にやることは %s\n", dest, len(wrote), filepath.Join(dest, "HARNESS.md"))
 		return 0
 
 	case "sensors":

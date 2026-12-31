@@ -1,0 +1,68 @@
+package factory
+
+import (
+	"fmt"
+	"sort"
+)
+
+// ハーネスのカバー率：見張りが黙っているのは「品質がいい」からか「見逃している」からかを、数字で分けるための指標。
+// センサーのテスト（sensors）が、わざと壊したものを何件見つけたか（検出率）と、検証の手のうち
+// 「壊して鳴るのを確かめた手」がどれだけあるか（手のカバー率）を出す。鳴るか確かめていない手は一覧にする。
+
+// sensorAlias は、同じ確かめ方を範囲だけ変えた手（smoke は pr の一部）。片方を確かめれば、もう片方も確かめたことにする。
+var sensorAlias = map[string]string{"go-test-smoke": "go-test-pr", "web-test-smoke": "web-test-pr"}
+
+// HarnessCoverage は sensors が evidence/_sensors/harness-coverage.json に書く中身。
+type HarnessCoverage struct {
+	Sabotages    int      `json:"sabotages"`    // わざと壊した数（工場の止まり方のセンサーも含む）
+	Fired        int      `json:"fired"`        // そのうち狙った理由で鳴った数
+	Skipped      int      `json:"skipped"`      // この環境では確かめられなかった数（ブラウザがない手元など）
+	Detection    float64  `json:"detection"`    // 検出率（%）= fired / (sabotages - skipped)
+	Steps        int      `json:"steps"`        // 検証の手の数（全部の段を合わせ、重ならないように数える）
+	Covered      []string `json:"covered"`      // 壊して鳴るのを確かめた手
+	Uncovered    []string `json:"uncovered"`    // まだ確かめていない手
+	StepCoverage float64  `json:"stepCoverage"` // 手のカバー率（%）= covered / steps
+}
+
+func harnessCoverage(g *Gate, sabotaged map[string]bool, total, fired, skipped int) HarnessCoverage {
+	c := HarnessCoverage{Sabotages: total, Fired: fired, Skipped: skipped}
+	if n := total - skipped; n > 0 {
+		c.Detection = round1(float64(fired) * 100 / float64(n))
+	}
+	seen := map[string]bool{}
+	for _, stage := range Stages {
+		for _, id := range g.StepIDs(stage) {
+			if seen[id] {
+				continue
+			}
+			seen[id] = true
+			key := id
+			if a, ok := sensorAlias[id]; ok {
+				key = a
+			}
+			if sabotaged[key] {
+				c.Covered = append(c.Covered, id)
+			} else {
+				c.Uncovered = append(c.Uncovered, id)
+			}
+		}
+	}
+	sort.Strings(c.Covered)
+	sort.Strings(c.Uncovered)
+	c.Steps = len(seen)
+	if c.Steps > 0 {
+		c.StepCoverage = round1(float64(len(c.Covered)) * 100 / float64(c.Steps))
+	}
+	return c
+}
+
+func round1(f float64) float64 { return float64(int(f*10+0.5)) / 10 }
+
+func (c HarnessCoverage) String() string {
+	s := fmt.Sprintf("ハーネスのカバー率：検出率 %.1f%%（%d/%d 件）、手のカバー率 %.1f%%（%d/%d 手）",
+		c.Detection, c.Fired, c.Sabotages-c.Skipped, c.StepCoverage, len(c.Covered), c.Steps)
+	if len(c.Uncovered) > 0 {
+		s += fmt.Sprintf("\n  まだ壊して確かめていない手：%v", c.Uncovered)
+	}
+	return s
+}

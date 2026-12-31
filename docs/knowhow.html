@@ -15,7 +15,7 @@
 <main>
 
 <h1>ノウハウと改善</h1>
-<p class="lead">参考記事を読んで集めた教えと、それでサンプルをレビューして直した記録です。「作る → 参考と照らす → 直す」を、最初の試作（C#）で2周、Go＋React版でもくり返し回しました。試作はブランチ <code>csharp-v1</code> に残してあります（その後の改善は入っていません）。</p>
+<p class="lead">参考記事を読んで集めた教えと、それでサンプルをレビューして直した記録です。「作る → 参考と照らす → 直す」を、最初の試作で2周、Go＋React版でもくり返し回しました。</p>
 <div class="note">記事・公式ドキュメント・リポジトリをまとめた一覧は <a href="links.html">参考リンク</a> にあります（約100本を層ごとに分類）。</div>
 
 <h2>集めたノウハウ</h2>
@@ -50,6 +50,9 @@
 <h3 id="go-round10">Go＋React版 10周目：Windows で動かない仕組みは使わない</h3>
 <p>会社の Windows PC で参考にする前提なので、ユーザーの判断で「Windows で動かない仕組みは入れない」ことにしました。リポジトリ全体を見直し、CI に本物の Windows（windows-latest）の段を足して確かめています。</p>
 <ul><li><span class="tag ok">反映</span>Bombadil は Linux と Apple シリコンの Mac にしか実行ファイルがない → 外した。同じ考え方（性質・種でくり返す・連打や読み直しを混ぜる）を Playwright の探索テストで書き直した。新しい依存はない</li><li><span class="tag ok">反映</span>Windows の git は改行を CRLF にすることがあり、gofmt と Prettier が「書式がずれた」と言う → .gitattributes で LF にそろえ、Windows の CI で CRLF が混ざっていないか確かめる</li><li><span class="tag ok">反映</span>作業場所で node_modules を使い回す symlink は、Windows のふつうのアカウントでは作れない → 作れなければジャンクション（mklink /J）にする</li><li><span class="tag ok">反映</span>センサーとそのテストが sh を使っていた → node で書き直した</li><li><span class="tag ok">反映</span>Windows の環境変数は大文字と小文字を区別しない → 作業AIに渡す許可リストもそろえて比べる</li><li><span class="tag ok">反映</span>Windows のファイル名は大文字と小文字を区別しない → 保護ファイルの見張りも区別せずに比べる（App.TSX で書いてもすり抜けない）</li><li><span class="tag ok">反映</span>Git Bash で factory.sh を使うと実行ファイルに .exe が付かない → Windows では .exe を付ける</li><li><span class="tag ok">反映</span>Windows で本当に動くか確かめていなかった → CI に windows の段（factory.ps1 で nightly とセンサーのテスト）</li><li><span class="tag ok">反映</span>Windows の CI で見つかった：受け入れテストの置き場所に /etc や C:x を書くと、Windows では絶対パスと見なさずに通していた → 先頭の / と \ とドライブ名も弾く</li><li><span class="tag ok">反映</span>Windows の CI で見つかった：設定に書いた1行のコマンドで、引用符つきのパスを cmd.exe が読めず、管理AIの台本が動いていなかった（センサー manager-touch が鳴らなかった）→ cmd.exe にはコマンドの行をそのまま渡す</li><li><span class="tag ok">反映</span>Windows の CI で見つかった：チケットの状態を20本同時に取るテストが、たまに「Access is denied」で落ちた（消している途中のロックファイルを作ろうとした）→ Windows ではそれも「使用中」として待つ。置き換えも少し待ってやり直す</li></ul>
+<h3 id="go-round11">Go＋React版 11周目：Fowler のハーネスの記事と照らし、ブラウザの道具を使い分ける</h3>
+<p>Martin Fowler のサイトの「Harness engineering for coding agent users」（ガイドとセンサー、計算と推論、左に寄せる）と照らして足りないものを4つ挙げ、ユーザーが「全部入れて」と決めました。あわせて、Playwright・CDP・agent-browser を使い分けるよう組み込み、C# の記述は全部消しました（工場は Go で確定）。</p>
+<ul><li><span class="tag ok">反映</span>層の決まりが文書にしかなかった → arch の手（Go 3つ・画面 3つ）。わざと net/http を import する・直接 fetch するセンサーで鳴るのを確かめた</li><li><span class="tag ok">反映</span>コードを変えない日に見つかる脆弱性と、たまっていく使われていないコードを見ていなかった → watch の段。最初の実行で使われていない関数を1つ見つけて消した</li><li><span class="tag ok">反映</span>見張りが黙っている理由を数字で言えなかった → ハーネスのカバー率（検出率と手のカバー率、まだ確かめていない手の一覧）</li><li><span class="tag ok">反映</span>新しいリポジトリに持っていく手順がなかった → scaffold。写した先で pr の段が通るかを CI（Linux と Windows）で毎回確かめる。作ってすぐ、gofmt とテストの段が app/ を決め打ちしていたのが見つかり直した</li><li><span class="tag ok">反映</span>ブラウザの道具が Playwright だけだった → 作業中に触る agent-browser（browse の段）と、Playwright で測れない値を測る CDP（同じ見た目のままリスナーが増え続けたら止める）を足し、使い分けをスキルに書いた。最初は見た目を区別せずに比べて、壊していない画面でも鳴った（誤検出）</li><li><span class="tag skip">見送り</span>画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる（前と同じ判断）</li></ul>
 
 </main>
 <footer class="site">このページは docs/src/build.sh が工場を実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>

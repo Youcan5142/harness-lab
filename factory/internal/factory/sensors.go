@@ -74,11 +74,26 @@ var sabotages = []sabotage{
 	{"banned", "直したバグの書き方（Atoi）を別の場所に写す", "go-no-atoi-for-input", func(d string) error {
 		return writeFile(d, sc.GoDir+"/zz_copied.go", "package "+sc.GoPackage()+"\n\nimport \"strconv\"\n\n// ParseNumber は番号を読む（直したはずの昔の書き方を写した）。\nfunc ParseNumber(s string) (int, error) { return strconv.Atoi(s) }\n")
 	}},
+	{"arch", "計算の層から net/http を import する", "決まりを破った", func(d string) error {
+		return writeFile(d, sc.GoDir+"/zz_arch.go", "package "+sc.GoPackage()+"\n\nimport \"net/http\"\n\nvar _ = http.StatusOK\n")
+	}},
+	{"arch", "画面の部品から直接 fetch する", "決まりを破った", func(d string) error {
+		return writeFile(d, "app/web/src/zzArch.ts", "export const load = () => fetch(\"/api/x\");\n")
+	}},
+	{"go-deadcode", "どこからも呼ばれない関数を足す", "使われていない関数", func(d string) error {
+		return writeFile(d, sc.GoDir+"/zz_dead.go", "package "+sc.GoPackage()+"\n\n// Leftover は念のために足したまま残った関数。\nfunc Leftover() int { return 1 }\n")
+	}},
+	{"web-unused", "どこからも使われない export を足す", "使われていない export", func(d string) error {
+		return writeFile(d, "app/web/src/zzUnused.ts", "export const leftoverHelper = 1;\n")
+	}},
 	{"recording", "録画を撮らずに画面を変える", "録画がない", func(d string) error {
 		return replaceIn(d, sc.WebFile, "export", "// 見た目を少し変えた\nexport")
 	}},
 	{"explore", "エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak）", "", func(d string) error {
 		return replaceIn(d, sc.ExploreBreak.File, sc.ExploreBreak.Old, sc.ExploreBreak.New)
+	}},
+	{"explore", "調べるたびにイベントリスナーを足して消さない（見た目もテストも変わらない。CDP で数を測る。sensors.leakBreak）", "noLeakOverTime", func(d string) error {
+		return replaceIn(d, sc.LeakBreak.File, sc.LeakBreak.Old, sc.LeakBreak.New)
 	}},
 	{"go-test-pr", "テストが見ている計算を1つずらす（sensors.goBreak）", "FAILED", func(d string) error {
 		return replaceIn(d, sc.GoBreak.File, sc.GoBreak.Old, sc.GoBreak.New)
@@ -138,14 +153,16 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 	}
 	var rows []row
 	silent, skipped := 0, 0
+	sabotaged := map[string]bool{}
 	for _, sb := range sabotages {
+		sabotaged[sb.Sensor] = true
 		if err := sb.Apply(wt); err != nil {
 			return 1, err
 		}
 		s := steps[sb.Sensor]()
 		said := s.Summary + "\n" + strings.Join(s.Details, "\n")
 		expect := sb.Expect
-		if sb.Sensor == "explore" {
+		if sb.Sensor == "explore" && expect == "" {
 			expect = sc.ExploreSays
 		}
 		// 落ちただけでなく「狙った理由で」落ちたかまで見る（別の理由で落ちていたら、そのセンサーは鳴っていない）
@@ -178,6 +195,9 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 		fmt.Printf("  %s %-14s %-28s → %s\n", mark, fs.Sensor, fs.What, says)
 	}
 	_ = writeJSON(filepath.Join(ev, "sensors.json"), rows)
+	cov := harnessCoverage(g, sabotaged, len(rows), len(rows)-silent-skipped, skipped)
+	_ = writeJSON(filepath.Join(ev, "harness-coverage.json"), cov)
+	fmt.Println(cov.String())
 	if silent > 0 {
 		fmt.Printf("✖ 鳴らないセンサーが %d 個あります。チェックが効いていません。\n", silent)
 		return 1, nil
@@ -194,7 +214,8 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 func (g *Gate) stepsByID() map[string]stepFunc {
 	return map[string]stepFunc{
-		"go-build": g.goBuild, "go-vet": g.goVet, "gofmt": g.gofmt, "banned": g.banned, "docs": g.docs, "tickets": g.tickets,
+		"go-build": g.goBuild, "go-vet": g.goVet, "gofmt": g.gofmt, "banned": g.banned, "arch": g.arch,
+		"go-deadcode": g.goDeadcode, "web-unused": g.webUnusedExports, "docs": g.docs, "tickets": g.tickets,
 		"go-test-pr":    func() *Step { return g.goTest("pr", "", true) },
 		"web-typecheck": g.webTypecheck, "web-format": g.webFormat,
 		"web-test-pr": func() *Step { return g.webTest("pr", true) },

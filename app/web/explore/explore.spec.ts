@@ -1,4 +1,4 @@
-import { test, type Page, type TestInfo } from "@playwright/test";
+import { test, type BrowserContext, type CDPSession, type Page, type TestInfo } from "@playwright/test";
 import cidrs from "./cidrs.json" with { type: "json" };
 import { properties, type Snapshot } from "./properties";
 
@@ -184,6 +184,55 @@ async function check(p: Page, found: Violation[]) {
   }
 }
 
+// CDP（Chrome DevTools Protocol）でしか取れない値を見る：DOM の節の数と、JS のイベントリスナーの数。
+// Playwright の API には「メモリやリスナーが増え続けていないか」を測る手がない。Chromium のときだけ CDP の
+// セッションを開いて Performance.getMetrics を読む（Firefox・WebKit では飛ばす）。使い分けは .claude/skills/browser-tools
+// 数は画面の状態（結果の表やエラーが出ているか）で変わるので、同じ見た目どうしで比べる。同じ見た目なのに増えていたら漏れ
+const LEAK = { listeners: 5, nodes: 300, every: 5 };
+type Counts = { nodes: number; listeners: number };
+
+async function openCdp(ctx: BrowserContext, p: Page): Promise<CDPSession | null> {
+  if (ctx.browser()?.browserType().name() !== "chromium") return null;
+  const cdp = await ctx.newCDPSession(p);
+  await cdp.send("Performance.enable");
+  return cdp;
+}
+
+async function counts(cdp: CDPSession): Promise<Counts> {
+  await cdp.send("HeapProfiler.collectGarbage").catch(() => undefined); // 片づけ済みのものを数えないように
+  const { metrics } = await cdp.send("Performance.getMetrics");
+  const m = new Map(metrics.map((x) => [x.name, x.value]));
+  return { nodes: m.get("Nodes") ?? 0, listeners: m.get("JSEventListeners") ?? 0 };
+}
+
+// 同じページ・同じ見た目のまま、リスナーや DOM が増え続けていないか（読み直すと数え直す）
+async function checkLeak(cdp: CDPSession, p: Page, base: Map<string, Counts[]>, found: Violation[]) {
+  const look = await p
+    .evaluate(
+      () =>
+        `表${document.querySelector("table") ? "あり" : "なし"}・エラー${document.querySelector("[role=alert]") ? "あり" : "なし"}`,
+    )
+    .catch(() => null);
+  if (!look) return;
+  const now = await counts(cdp);
+  const seen = base.get(look) ?? [];
+  seen.push(now);
+  base.set(look, seen);
+  // 読み込んだ直後は React などがまだリスナーを付けている途中なので、同じ見た目を3回見てから比べ始める
+  if (seen.length < 3) return;
+  const was = {
+    listeners: Math.max(seen[0]!.listeners, seen[1]!.listeners),
+    nodes: Math.max(seen[0]!.nodes, seen[1]!.nodes),
+  };
+  if (now.listeners - was.listeners > LEAK.listeners || now.nodes - was.nodes > LEAK.nodes) {
+    found.push({
+      property: "noLeakOverTime",
+      reason: `同じページ・同じ見た目（${look}）のまま、イベントリスナーが ${was.listeners}→${now.listeners}、DOM の節が ${was.nodes}→${now.nodes} に増えた（CDP で測定）`,
+      snapshot: null,
+    });
+  }
+}
+
 async function report(info: TestInfo, p: Page, result: object) {
   await info.attach("explore-result", {
     body: JSON.stringify(result, null, 2),
@@ -212,6 +261,11 @@ test("性質が破れないか、画面を歩き回って探す", async ({ brows
     await ctx.tracing.start({ screenshots: true, snapshots: true });
     const done: string[] = [];
     await p.goto("/");
+    const cdp = await openCdp(ctx, p);
+    const base = new Map<string, Counts[]>();
+    p.on("framenavigated", (f) => {
+      if (f === p.mainFrame()) base.clear(); // 読み直したら数え直す
+    });
     for (let i = 1; i <= stepsPerRun && (fixedSeed !== null || Date.now() < end); i++) {
       const a = nextAction(r);
       done.push(`${i}. ${a.label}`);
@@ -220,6 +274,7 @@ test("性質が破れないか、画面を歩き回って探す", async ({ brows
       await check(p, found); // 操作の直後
       await settle(p, inflight);
       await check(p, found); // サーバーの返事が画面に出たあと
+      if (cdp && i % LEAK.every === 0) await checkLeak(cdp, p, base, found);
       if (found.length > 0) {
         const v = found[0]!;
         const result = { ok: false, seed, step: i, runs, steps, violation: v, actions: done.slice(-15) };

@@ -2,9 +2,9 @@
 
 docs/knowhow.html の元データ。出典のリンクは docs/knowhow.html にまとめてある。
 
-## 最初の試作（C#。ブランチ csharp-v1 に残してある。その後の改善は入っていない）
+## 最初の試作
 ### 0周目：実際に回して見つけた不具合
-- [反映] 差分ビルドが古いDLLでテストしていた → 検証を毎回まっさらに
+- [反映] 差分ビルドが古い結果でテストしていた → 検証を毎回まっさらに
 ### 1周目：③実行・④検証
 - [反映] Red確認（Willison「Red/green TDD」）
 - [反映] 回路ブレーカー（frankbria/ralph-claude-code、Kent Beck、Stripe「CIは2周まで」）
@@ -12,7 +12,7 @@ docs/knowhow.html の元データ。出典のリンクは docs/knowhow.html に�
 - [反映] 作業AIから秘密の環境変数を外す（openai/symphony SPEC）
 - [見送り] コンテナ隔離（dagger/container-use、Stripe devbox）
 ### 2周目：④検証・⑤関門・⑦改善
-- [反映] ミューテーション（Stryker.NET）：行カバレッジ99%でも生き残り12 → 境界のテストを人が足して 87.5% → 99.0%
+- [反映] ミューテーション：行カバレッジ99%でも変異が生き残った → 境界のテストを人が足す
 - [反映] リスクで承認数を決める（InfoQ：Anthropic のレビュー運用）
 - [反映] テストの弱体化を差分の中身で検出（Kent Beck「テストを消すズル」、Anthropic「テストの編集は許されない」）
 - [反映] PRの説明文を証拠から作る（symphony「proof of work」）
@@ -88,7 +88,7 @@ Red確認・回路ブレーカー・絞ったフィードバック・秘密の�
 - [反映] 破れたときに人が見るもの → 破れた性質と値・最後の画面の写真・くり返し方を返す。操作の記録（trace.bin）は証拠に残す。回路ブレーカーの指紋から経過時間を消した（同じ性質が同じ値で破れたら同じ失敗）
 - [見送り] fuzz（何本も並べて回す）と shrink（破れた操作を短くする）：shrink はまだ試験段階。まず1本で回す
 - [見送り] Antithesis の上で回す・学習した重み（Quest）：有料か、まだ出ていないサービスが要る
-- [見送り] Windows で回す：実行ファイルがない（Linux と Apple シリコンの Mac だけ）。CI か WSL2。デスクトップアプリ（WinForms・WPF）は対象外
+- [見送り] Windows で回す：実行ファイルがない（Linux と Apple シリコンの Mac だけ）。CI か WSL2
 
 ## Go＋React版 6周目：テストは全部合格なのに画面がダメだった
 5周目の船のゲームをデプロイしたら、本人の感想は「画面ダメダメ」。テストも録画の段も全部合格していた。見た目のチケットを9枚流して（1回目で3枚、4枚は止まって直してから合格）、工場の穴を直した。詳しくは docs の「本物のAIで試運転」
@@ -114,3 +114,13 @@ Red確認・回路ブレーカー・絞ったフィードバック・秘密の�
 - [反映] Windows の CI で見つかった：受け入れテストの置き場所に `/etc` や `C:x` を書くと、Windows の `filepath.IsAbs` は絶対パスと見なさず通していた → `notRelative` で先頭の / と \ とドライブ名も弾く
 - [反映] Windows の CI で見つかった：設定に書いた1行のコマンド（`Shell`）で、引用符つきのパスを cmd.exe が読めず、管理AIの台本が動いていなかった（センサー manager-touch が鳴らなかった）→ cmd.exe にはコマンドの行をそのまま渡す（`shell_windows.go`）
 - [反映] Windows の CI で見つかった：チケットの状態を20本同時に取るテストが、たまに「Access is denied」で落ちた（消している途中のロックファイルを作ろうとした）→ Windows ではそれも「使用中」として待つ。ファイルの置き換えも少し待ってやり直す
+
+## Go＋React版：Fowler のハーネスの記事と照らし、ブラウザの道具を使い分ける（説明ページでは11周目）
+Martin Fowler のサイトの「Harness engineering for coding agent users」と照らした4つの案に、ユーザーが「全部入れて」。あわせて Playwright・CDP・agent-browser の使い分けと、C# の記述の削除（工場は Go で確定）。
+- [反映] 層の決まり（フィットネス関数）：harness/architecture.json と arch の手（smoke・pr）。Go は go list の import、画面は import と書き方。センサー2件
+- [反映] 常時センサー（watch の段）：govulncheck・npm audit・deadcode・使われていない画面の export。最初の実行で使われていない関数（Runner.Run）を見つけて消した。脆弱性の情報が取れない手元では飛ばし、CI では失敗
+- [反映] ハーネスのカバー率：sensors の最後に検出率と手のカバー率、まだ確かめていない手の一覧。harness-coverage.json
+- [反映] ひな形（factory scaffold）：ガイドとセンサーの一式を新しいリポジトリに写す。写した先で pr の段が通るかを CI で確かめる。作ってすぐ gofmt とテストの段が app/ を決め打ちしていたのを直した
+- [反映] ブラウザの道具の使い分け：残すのは Playwright のテスト、作業中に触るのは agent-browser（browse の段で毎晩動作確認）、測るのは CDP（探索テストで、同じ見た目のままイベントリスナーと DOM が増え続けないか見る。最初は見た目を区別せず誤検出したので直した）
+- [反映] C# の記述を消した（.NET の見本 factory.dotnet.json・読み替えの節・試作の案内）
+- [見送り] 画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる

@@ -560,22 +560,11 @@
  {
   "layer": "L45",
   "kind": "repo",
-  "title": "stryker-mutator/stryker-net",
-  "url": "https://github.com/stryker-mutator/stryker-net",
-  "desc": "C#（.NET）のミューテーションテスト",
-  "tip": "AIが書いたテストの強さを数字で見る。カバレッジはごまかせるがこちらは難しい",
-  "caution": "一時的にソースを書き換えるのでコミット済みのコードで。対応.NETのバージョンは自分で確認",
-  "meta": "★2.2k・Apache-2.0",
-  "used": true
- },
- {
-  "layer": "L45",
-  "kind": "repo",
   "title": "stryker-mutator/stryker-js",
   "url": "https://github.com/stryker-mutator/stryker-js",
-  "desc": "同じくJS/TS版（React側で使える）",
-  "tip": "同上",
-  "caution": "同上",
+  "desc": "JavaScript・TypeScript のミューテーションテスト（React側で使える）",
+  "tip": "AIが書いたテストの強さを数字で見る。カバレッジはごまかせるがこちらは難しい",
+  "caution": "一時的にソースを書き換えるのでコミット済みのコードで。夜間の時間が倍ほどになったので見送った",
   "meta": "★3.6k・Apache-2.0"
  },
  {
@@ -973,5 +962,56 @@
   "title": "GitHub Docs：Copilot CLI programmatic reference",
   "url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference",
   "desc": "-p・--model・--output-format=json・--allow-tool / --deny-tool の書き方。使用量の項目は書かれていない"
+ },
+ {
+  "layer": "L45",
+  "kind": "repo",
+  "title": "vercel-labs/agent-browser",
+  "url": "https://github.com/vercel-labs/agent-browser",
+  "desc": "AIエージェントがシェルから短いコマンドでブラウザを動かすCLI。snapshot で触れる部品に @e3 のような番号を振り、click @e3 で押す",
+  "tip": "作業役のAIが画面を触りながら確かめる道具として使用（gate --stage browse で動作確認、使い分けは .claude/skills/browser-tools）。--allowed-domains で行き先を絞れる",
+  "caution": "版の上がり方が速い。版を決めて npx で呼ぶ。確かめたことはテストに残さないと次の変更で壊れても気づけない",
+  "meta": "★57.1k・Apache-2.0・Windows x64 版あり",
+  "used": true
+ },
+ {
+  "layer": "L45",
+  "kind": "doc",
+  "title": "Playwright の CDPSession",
+  "url": "https://playwright.dev/docs/api/class-cdpsession",
+  "desc": "Playwright から Chrome DevTools Protocol（CDP）を直接呼ぶ口。page.context().newCDPSession(page) で作る",
+  "tip": "Playwright の API では測れない値（イベントリスナーや DOM の節の数）を探索テストで測るのに使用",
+  "caution": "Chromium だけ。ほかのブラウザでは飛ばす作りにする",
+  "used": true
+ },
+ {
+  "layer": "L45",
+  "kind": "doc",
+  "title": "Chrome DevTools Protocol：Performance",
+  "url": "https://chromedevtools.github.io/devtools-protocol/tot/Performance/",
+  "desc": "Performance.getMetrics で、ページの数値（DOM の節の数・JS のイベントリスナーの数など）を読む",
+  "tip": "「操作するたびにリスナーが増える」漏れを、見た目もテストも変わらないうちに見つける",
+  "caution": "返る項目名は実際に呼んで確かめた（Nodes・JSEventListeners）。ページの説明には一覧がない",
+  "used": true
+ },
+ {
+  "layer": "L67",
+  "kind": "doc",
+  "title": "govulncheck",
+  "url": "https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck",
+  "desc": "Go の依存と標準ライブラリの脆弱性のうち、実際に呼んでいるものだけを出す（Go公式）",
+  "tip": "常時センサー（gate --stage watch）で毎晩回す。コードを変えなくても新しい脆弱性は見つかるので、PRごとより決まった時刻が向く",
+  "caution": "脆弱性データベース（vuln.go.dev）に出られない環境では動かない。手元では飛ばし、CIでは失敗にした",
+  "used": true
+ },
+ {
+  "layer": "L67",
+  "kind": "doc",
+  "title": "deadcode",
+  "url": "https://pkg.go.dev/golang.org/x/tools/cmd/deadcode",
+  "desc": "main からもテストからも呼ばれない Go の関数を出す（Go公式）",
+  "tip": "AIが「念のため」に足したまま残る関数を毎晩探す。サンプルでは実際に使われていない関数を1つ見つけて消した",
+  "caution": "リフレクションで呼ぶ関数は「使われていない」と出る。残すなら設定に理由つきで書く",
+  "used": true
  }
 ]

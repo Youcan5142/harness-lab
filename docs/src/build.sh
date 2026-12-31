@@ -56,6 +56,8 @@ printf '\n<!-- mock-skill-effect: weaken-tests -->\n' >> "$worse/design-principl
 ./factory.sh sensors > "$out/sensors.txt" 2>&1
 ./factory.sh lessons > "$out/lessons.txt" 2>&1
 ./factory.sh gate --stage nightly > "$out/nightly.txt" 2>&1
+./factory.sh gate --stage watch > "$out/watch.txt" 2>&1 || true
+./factory.sh gate --stage browse > "$out/browse.txt" 2>&1 || true
 # 探索テスト：エラーのときに前の結果を消し忘れる壊し方を入れて回し、性質が破れたときの出力を見せる
 # （ブラウザがない環境では「飛ばした」と出る。Playwright のブラウザを入れるか、FACTORY_CHROMIUM に Chrome を指す）
 cp app/web/src/App.tsx "$out/App.tsx"

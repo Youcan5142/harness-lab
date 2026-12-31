@@ -1,0 +1,13 @@
+{
+  "_説明": "層とモジュールの境目の決まり（フィットネス関数）。gate の arch の手が smoke と pr で毎回確かめる。from / except / deny は glob。Go の deny はパッケージのパス（モジュール名を外した形でもよい）、画面の deny は import 先のファイルかパッケージ名。denyCode は書いてはいけない書き方（正規表現、画面だけ）。why は破ったときに AI へそのまま返る",
+  "go": [
+    {
+      "id": "factory-stays-apart",
+      "from": ["**"],
+      "except": ["factory", "factory/**"],
+      "deny": ["factory", "factory/**"],
+      "why": "アプリは工場（ハーネス）に頼らない。工場を外してもアプリはそのままビルドできるようにする"
+    }
+  ],
+  "web": []
+}

@@ -65,6 +65,8 @@ type Config struct {
 	Manager ManagerConfig `json:"manager"`
 	// Explore は探索テスト（画面を手順を決めずに操作して、性質が破れないか探す。Playwright）
 	Explore ExploreConfig `json:"explore"`
+	Watch   WatchConfig   `json:"watch"`
+	Browse  BrowseConfig  `json:"browse"`
 	WebDir  string        `json:"webDir"`
 }
 
@@ -179,6 +181,8 @@ type SensorConfig struct {
 	// ExploreBreak は「決まった手順のテストは通るが、探索テストでは性質が破れる」壊し方
 	ExploreBreak SensorBreak `json:"exploreBreak"`
 	ExploreSays  string      `json:"exploreSays"` // そのとき破れるはずの性質の名前
+	// LeakBreak は「画面の見た目は変わらないが、操作のたびにイベントリスナーが増える」壊し方（CDP で測る性質が鳴る）
+	LeakBreak SensorBreak `json:"leakBreak"`
 }
 
 // SensorBreak は「この文字をこう変えるとテストが落ちる」の1か所。
@@ -211,6 +215,9 @@ func (s SensorConfig) withDefaults() SensorConfig {
 		s.ExploreBreak = SensorBreak{"app/web/src/App.tsx", "      setInfo(null);\n", ""}
 	}
 	def(&s.ExploreSays, "errorOrResultNotBoth")
+	if s.LeakBreak.File == "" {
+		s.LeakBreak = SensorBreak{"app/web/src/App.tsx", "    e.preventDefault();\n", "    e.preventDefault();\n    window.addEventListener(\"resize\", () => setCidr((c) => c));\n"}
+	}
 	return s
 }
 
