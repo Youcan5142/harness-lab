@@ -4,3 +4,5 @@ coverage
 test-results
 playwright-report
 e2e-results.json
+test-results-explore/
+explore-results.json
