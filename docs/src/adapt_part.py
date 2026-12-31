@@ -12,7 +12,7 @@ page("adapt.html", "ほかの道具に読み替える", """
 <tr><td>gate（go test・Vitest）</td><td>dotnet build・dotnet test・Coverlet</td><td><code>gate.skip</code> と <code>gate.extra</code>（見本 <code>harness/examples/factory.dotnet.json</code>）</td></tr>
 <tr><td>gremlins</td><td>Stryker.NET</td><td><code>gate.extra</code> で nightly に足す</td></tr>
 <tr><td>Playwright（画面）</td><td>FlaUI などの UI 自動操作</td><td>デスクトップアプリの E2E は重いので、まず API・ロジック層を厚く</td></tr>
-<tr><td>Bombadil（Web の画面を自動で歩き回る）</td><td>Web の画面ならそのまま。デスクトップアプリには使えない</td><td>実行ファイルは Linux と Apple シリコンの Mac だけ。Windows の PC からは CI か WSL2 で回す。性質は <code>harness/factory.json</code> の <code>explore.dir</code> の仕様に書く</td></tr>
+<tr><td>探索テスト（Playwright で画面を歩き回る）</td><td>Web の画面ならそのまま。デスクトップアプリには使えない</td><td>性質は <code>app/web/explore/properties.ts</code>。自分の画面に合わせて性質と操作を書き直す</td></tr>
 <tr><td>guard と human-reviewed ラベル</td><td>Bitbucket のマージチェック＋必須レビュアー</td><td>CI で <code>factory guard --json</code> を回し、必要な承認数を読む</td></tr>
 <tr><td>GitHub Actions</td><td>Bitbucket Pipelines</td><td>段（smoke・pr・nightly）の分け方はそのまま</td></tr>
 <tr><td>.factory/evidence/</td><td>共有フォルダ（リポジトリの外）</td><td><code>evidenceRoot</code> を絶対パスにする</td></tr>

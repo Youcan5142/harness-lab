@@ -46,15 +46,18 @@ func TestImportTicketRoundTrip(t *testing.T) {
 func TestImportTicketRejects(t *testing.T) {
 	ok := `"title":"x","acceptanceDir":"app/api/internal/ipplan","body":"- [ ] AC1: x"`
 	cases := map[string]string{
-		"壊れたJSON":     `{`,
-		"IDでフォルダの外へ":  `{"id":"../T-1",` + ok + `}`,
-		"小文字のID":      `{"id":"t-1",` + ok + `}`,
-		"タイトルに改行":     `{"id":"T-1","title":"a\nrisk: low","acceptanceDir":"a","body":"- [ ] AC1: x"}`,
-		"知らないrisk":    `{"id":"T-1","risk":"none",` + ok + `}`,
-		"知らないlang":    `{"id":"T-1","lang":"cobol",` + ok + `}`,
-		"外を指す受け入れ場所":  `{"id":"T-1","title":"x","acceptanceDir":"../etc","body":"- [ ] AC1: x"}`,
-		"絶対パスの受け入れ場所": `{"id":"T-1","title":"x","acceptanceDir":"/etc","body":"- [ ] AC1: x"}`,
-		"完了条件がない":     `{"id":"T-1","title":"x","acceptanceDir":"a","body":"いい感じに"}`,
+		"壊れたJSON":      `{`,
+		"IDでフォルダの外へ":   `{"id":"../T-1",` + ok + `}`,
+		"小文字のID":       `{"id":"t-1",` + ok + `}`,
+		"タイトルに改行":      `{"id":"T-1","title":"a\nrisk: low","acceptanceDir":"a","body":"- [ ] AC1: x"}`,
+		"知らないrisk":     `{"id":"T-1","risk":"none",` + ok + `}`,
+		"知らないlang":     `{"id":"T-1","lang":"cobol",` + ok + `}`,
+		"外を指す受け入れ場所":   `{"id":"T-1","title":"x","acceptanceDir":"../etc","body":"- [ ] AC1: x"}`,
+		"絶対パスの受け入れ場所":  `{"id":"T-1","title":"x","acceptanceDir":"/etc","body":"- [ ] AC1: x"}`,
+		"Windowsの絶対パス": `{"id":"T-1","title":"x","acceptanceDir":"C:\\Windows","body":"- [ ] AC1: x"}`,
+		"ドライブ名つき":      `{"id":"T-1","title":"x","acceptanceDir":"C:tmp","body":"- [ ] AC1: x"}`,
+		"バックスラッシュ始まり":  `{"id":"T-1","title":"x","acceptanceDir":"\\etc","body":"- [ ] AC1: x"}`,
+		"完了条件がない":      `{"id":"T-1","title":"x","acceptanceDir":"a","body":"いい感じに"}`,
 	}
 	for name, in := range cases {
 		t.Run(name, func(t *testing.T) {

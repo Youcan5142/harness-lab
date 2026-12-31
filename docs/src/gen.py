@@ -258,17 +258,17 @@ page("stages.html", "検証の段", f"""
 <tr><th>段</th><th>いつ</th><th>中身</th><th>実測</th></tr>
 <tr><td><strong>smoke</strong></td><td>コミット前のフック・AIが終わる前（Claude Code の Stop フック）・push</td><td>Goのビルド、go vet、禁止パターン、<code>TestSmoke</code> で始まるGoのテスト、画面の smoke テスト</td><td>約5秒</td></tr>
 <tr><td><strong>pr</strong></td><td>工場の毎回の試行・PR</td><td>smoke に加えて gofmt、AGENTS.md の長さとリンク、Goの全テスト＋カバレッジ（90%以上）、工場ツール自身のテスト、tsc、Prettier、Vitest＋カバレッジ（行85%・分岐75%以上）</td><td>約6秒</td></tr>
-<tr><td><strong>nightly</strong></td><td>毎日3時（CI）</td><td>pr に加えてファズ（各10秒）、ミューテーション（gremlins、有効率90%以上）、画面のビルド、E2E（Playwright）、自動で歩き回る（Bombadil、3分）、センサーのテスト</td><td>約35秒（E2E と歩き回り抜き）</td></tr>
-<tr><td><strong>record</strong></td><td>PRごと（CI）・夜間モードの合格後</td><td>画面のビルド、E2E で操作して動画・トレース・画面写真を撮る、画面を変えたのに録画がなければ落とす、最後に20秒だけ自動で歩き回る</td><td>ブラウザが要る</td></tr>
-<tr><td><strong>explore</strong></td><td>手元で性質を書いたとき</td><td>画面のビルド、仕様の型チェック、自動で歩き回る（Bombadil、1分）</td><td>約1分（時間は設定どおり）</td></tr>
+<tr><td><strong>nightly</strong></td><td>毎日3時（CI）</td><td>pr に加えてファズ（各10秒）、ミューテーション（gremlins、有効率90%以上）、画面のビルド、E2E（Playwright）、探索テスト（3分）、センサーのテスト</td><td>約35秒（E2E と探索テスト抜き）</td></tr>
+<tr><td><strong>record</strong></td><td>PRごと（CI）・夜間モードの合格後</td><td>画面のビルド、E2E で操作して動画・トレース・画面写真を撮る、画面を変えたのに録画がなければ落とす、最後に20秒だけ探索テスト</td><td>ブラウザが要る</td></tr>
+<tr><td><strong>explore</strong></td><td>手元で性質を書いたとき</td><td>画面のビルド、探索テスト（1分）</td><td>約1分（時間は設定どおり）</td></tr>
 </table></div>
 <p>録画は証拠フォルダの <code>recordings/</code>（CI なら成果物「recordings」）に残ります。人はコードを1行ずつ読む代わりに、録画を見て「本当に押せるか・表示されるか」を判断します。変えた機能の確かめ方は <code>harness/verify/README.md</code>（機能の地図）。</p>
 
-<h2 id="explore">自動で歩き回る（Bombadil）</h2>
-<p>E2E は「この手順でこう出る」を1本ずつ確かめます。書いた人が思いついた手順しか確かめません。そこで <a href="https://github.com/antithesishq/bombadil">Bombadil</a>（Antithesis 製、MIT）で、画面をランダムにクリック・入力・再読み込みしながら、<strong>どの状態でも成り立つはずのこと（性質）</strong>が破れないか探します。性質は <code>app/web/explore/spec.ts</code>、入れてみる値（境目の CIDR と書き間違い）は <code>cidrs.json</code>。どちらも保護してあり、作業役は性質を弱められません。</p>
+<h2 id="explore">探索テスト（画面を手順を決めずに歩き回る）</h2>
+<p>E2E は「この手順でこう出る」を1本ずつ確かめます。書いた人が思いついた手順しか確かめません。探索テストは、画面をランダムにクリック・入力・再読み込み・連打しながら、<strong>どの状態でも成り立つはずのこと（性質）</strong>が破れないか探します。考え方は <a href="https://github.com/antithesishq/bombadil">Bombadil</a> から借りて、Playwright だけで書きました（Bombadil 本体は Windows で動かないため。<a href="knowhow.html#go-round10">10周目</a>）。性質は <code>app/web/explore/properties.ts</code>、入れてみる値（境目の CIDR と書き間違い）は <code>cidrs.json</code>、操作は <code>explore.spec.ts</code>。どれも保護してあり、作業役は性質を弱められません。</p>
 <div class="table-wrap"><table>
 <tr><th>性質</th><th>中身</th></tr>
-<tr><td>既定の4つ</td><td>捕まえていない例外・処理されない Promise・<code>console.error</code>・ページ自体の 4xx/5xx がない</td></tr>
+<tr><td>ブラウザの側の4つ</td><td>捕まえていない例外・<code>console.error</code>・サーバーの 5xx・ページ自体の 4xx がない（読めない入力に API が返す 400 は、画面がエラーとして見せているので除く）</td></tr>
 <tr><td>tableIsReadable</td><td>表の値がどれも読める（undefined や NaN が出ていない）</td></tr>
 <tr><td>cidrShowsNetwork</td><td>サブネット欄のアドレスはネットワークアドレスにそろえてある</td></tr>
 <tr><td>sizeMatchesPrefix</td><td>ネットワーク〜ブロードキャストの個数が 2^(32−プレフィックス長)</td></tr>
@@ -277,9 +277,9 @@ page("stages.html", "検証の段", f"""
 <tr><td>errorOrResultNotBoth</td><td>エラーと結果の表を同時に出さない</td></tr>
 <tr><td>errorHasReason</td><td>エラーを出すなら、空でない理由を出す</td></tr>
 </table></div>
-<p>性質が破れたら、工場はその段を落とし、<strong>どの性質が・どんな値で</strong>破れたかと、最後の画面の写真を返します。そこまでの操作の記録（<code>explore/trace.bin</code>）が証拠に残るので、<code>--reproduce</code> で同じ操作をくり返せます。下は、エラーのときに前の結果を消し忘れる壊し方を入れて回した実際の出力です。単体テストも E2E もこの壊し方では落ちません（E2E は毎回まっさらな画面から始めるため）。</p>
+<p>操作は種（シード）つきの乱数で選ぶので、同じ種なら同じ操作をくり返せます。性質は操作の直後と、サーバーの返事が画面に出たあとの2回確かめます。破れたら、工場はその段を落とし、<strong>どの性質が・どんな値で</strong>破れたか、直前の操作、最後の画面（<code>explore/last.png</code>）、操作の記録（<code>explore/trace.zip</code>。<code>npx playwright show-trace</code> で1手ずつ見る）、くり返し方（<code>EXPLORE_SEED</code> と <code>EXPLORE_STEPS</code>）を返します。下は、エラーのときに前の結果を消し忘れる壊し方を入れて回した実際の出力です。単体テストも E2E もこの壊し方では落ちません（E2E は毎回まっさらな画面から始めるため）。</p>
 {pre(F+"explore.txt")}
-<div class="note warn">Bombadil の実行ファイルは Linux と Apple シリコンの Mac の分しかなく、<strong>Windows では動きません</strong>（工場は「動かないので飛ばした」と書き、CI では必須）。Windows の PC からは CI（Linux）か WSL2 で回します。対象は Web とターミナルの画面で、Windows のデスクトップアプリ（WinForms・WPF）には使えません。</div>
+<div class="note">Playwright だけで動くので、Windows・Mac・Linux のどれでも回ります。CI では Windows（windows-latest）でも回しています。対象は Web の画面で、Windows のデスクトップアプリ（WinForms・WPF）には使えません。</div>
 
 <h2>夜間モード（人が見ていない間に回すとき）</h2>
 <p><code>./factory.sh run --ticket T-001 --member alice --mode night</code>。工場はマージしません。代わりに <code>run.json</code> の <code>merge.ready</code> と PR の説明文に「マージしてよいか」を書き、朝に人と自動化が見ます。値は <code>harness/factory.json</code> の <code>night</code>（案）。</p>
@@ -296,7 +296,7 @@ page("stages.html", "検証の段", f"""
 <h2>実際の結果</h2>
 <details open><summary>pr の段</summary><div class="body">{pre(F+"pr.txt")}</div></details>
 <details><summary>nightly の段</summary><div class="body">{pre(F+"nightly.txt")}
-<div class="note warn">E2E は、この環境では Playwright のブラウザのダウンロードが通らず飛ばしました。自動で歩き回る手は、Chrome を入れて回しています（時間は短くしてあります）。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
+<div class="note warn">この環境では Playwright のブラウザのダウンロードが通らないので、別に入れた Chrome（<code>FACTORY_CHROMIUM</code>）で E2E と探索テストを回しています（探索テストの時間は短くしてあります）。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
 <h2 id="sensors">センサーのテスト（チェックのチェック）</h2>
 <p>一度も鳴らないチェックは、品質が高いのか、検出が弱いのか区別がつきません。そこで <code>factory sensors</code> で、作業場所をわざと壊して各チェックが本当に鳴るかを確かめます。</p>
@@ -318,8 +318,8 @@ rows = [
  ("tickets/T-00x/ticket.md, acceptance/","①","デモ用のチケット4枚と受け入れテスト。T-005 は分け方の案を出してもらう親チケット"),
  ("factory/internal/factory/record.go, precedent.go","④⑥","録画（record の段・録画のない画面の変更を落とす）、悪い前例を探して禁止パターンにする、写した書き方の見つけ方"),
  ("factory/internal/factory/queue.go, skilleval.go","④⑥","マージキュー（まとめて正確なコミットで検証、落ちたら二分探索で原因だけ差し戻す）、スキルの見分けのつかない A/B と抜いた版との比べ"),
- ("factory/internal/factory/explore.go","④","自動で歩き回る手：サーバーを立て、Bombadil を回し、破れた性質・最後の画面・くり返し方を返す"),
- ("app/web/explore/","④","Bombadil の性質（spec.ts）・入れてみる値（cidrs.json）・専用の package.json（画面の依存とは分ける）"),
+ ("factory/internal/factory/explore.go","④","探索テストの手：Playwright で回し、破れた性質・直前の操作・最後の画面・くり返し方を返す"),
+ ("app/web/explore/, playwright.explore.config.ts","④","探索テストの性質（properties.ts）・操作（explore.spec.ts）・入れてみる値（cidrs.json）"),
  ("harness/verify/README.md","④","機能の地図：変えた機能の確かめ方（何がある・どう着く・どう動かす・何がよくウソをつくか）"),
  ("factory/internal/factory/manager.go","⑥","管理役：割り振り・ぶつかり・詰まり・崩れ・日報の案、承認と反映、管理AIの書き換えの見張り"),
  (".claude/agents/manager.md, .github/agents/manager.agent.md","⑥","管理役の役割定義（案を出すだけ）"),
@@ -418,7 +418,7 @@ K = [
    ("https://github.com/poteto/noodle","poteto/noodle","コードを書かない管理役が割り振り、ほかの役が開発・検証・整理をする","管理役（manager）。案を出すだけで、反映は人の承認のあと"),
    ("https://github.com/poteto/brainmaxxing","poteto/brainmaxxing","くり返す注意は文書でなく仕組みにする（Encode Lessons in Structure）。新しい形が決まったら古い呼び方を消す","「注意書きのコメントより機械のルール」、precedent（悪い前例を消してから禁止パターンに）"),
    ("https://github.com/poteto/how","poteto/how","見慣れないコードを変える前に、まず仕組みを説明させる","作業役の報告とレビューの見方（大きい変更では先に説明を求めるのが案）"),
-   ("https://github.com/antithesishq/bombadil","antithesishq/bombadil","性質を決めて画面を自動で歩き回り、壊れ方を探す","explore の手（app/web/explore/spec.ts に性質7つ）。PRごとに20秒・夜に3分。7周目は見送り、9周目で入れた"),
+   ("https://github.com/antithesishq/bombadil","antithesishq/bombadil","性質を決めて画面を自動で歩き回り、壊れ方を探す","考え方（性質・種でくり返す）を Playwright の探索テストで真似した。本体は9周目で入れたが、Windows で動かないので10周目で外した"),
  ]),
  ("全体像", [
    ("https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news002.html","@IT「ソフトウェアファクトリーとは結局何か」","キュー・作業環境・ループ・ゲートの4部品。ボトルネックは検証に移った","④を一番厚く作った"),
@@ -494,9 +494,12 @@ page("knowhow.html", "ノウハウと改善", f"""
 <h3 id="go-round8">Go＋React版 8周目：Grok Build のスライドと照らす</h3>
 <p>ユーザーが共有したスライド（Lauren Tan さんのものとされる投稿）。投稿者と数字は確かめていません。</p>
 {rnd([("反映","スキルを変えても、良くなったか分からなかった → 旧版と新版を見分けのつかない形で同じチケット集に流し、悪くなったら採らない（skill-eval）。抜いても変わらないスキルは削る候補（--ablate）"),("反映","main への取り込みが人の手作業だった → マージキュー。最大3本をまとめて正確なコミットで検証し、落ちたら二分探索で原因だけ差し戻す（queue）"),("反映","工場や CI を触る変更も、ほかとまとめて検証していた → それだけで検証（スライドの Core solo）"),("反映","Copilot CLI の使用量を「出ない」としていた → -s が統計を消していただけだった。-s を外し、JSONL から拾える分を拾い、--max-ai-credits を予算と一緒に使う"),("見送り","PR なしで main に直接：会社では PR と人の承認を残す"),("見送り","作る役2・レビュー役2を別モデルで：本物のAIを4体回す費用が要る"),("見送り","性能の関門（ABBA）と3つの OS：サンプルが小さく、CI は Linux だけ")])}
-<h3 id="go-round9">Go＋React版 9周目：Bombadil で画面を自動で歩き回る</h3>
+<h3 id="go-round9">Go＋React版 9周目：Bombadil で画面を自動で歩き回る（10周目で Playwright に置き換え）</h3>
 <p>7周目で見送った Bombadil を、ユーザーの希望で入れました。公式のリポジトリとマニュアル（v0.9.0）を読んでから組んでいます。</p>
 {rnd([("反映","決まった手順の E2E しかなく、手順の組み合わせで起きる崩れを探せなかった → explore の手。性質（どの状態でも成り立つはずのこと）を7つ書き、画面をランダムに操作して破れないか探す。record（PRごと）で20秒、nightly で3分、explore の段で1分"),("反映","入力欄にでたらめな文字しか入らないと、正しい CIDR の結果の表がほとんど出ない → 境目の値と書き間違いのリスト（cidrs.json）から入れる操作を足した"),("反映","性質を書き間違えると「何も確かめない性質」になる → 仕様の型チェックを先に回す。センサーで、エラーのときに前の結果を消し忘れる壊し方を入れて、本当に見つけるか確かめる（単体テストと E2E は通ってしまう壊し方）"),("反映","破れたときに人が見るもの → 破れた性質と値、最後の画面の写真、くり返し方を返す。操作の記録は証拠に残す"),("見送り","Bombadil の fuzz（何本も並べて回す）・shrink（操作を短くする）：shrink はまだ試験段階。まず1本で回す"),("見送り","Antithesis の上で回す・学習した重み（Quest）：有料のサービスや、まだ出ていないサービスが要る"),("見送り","Windows で動かす：実行ファイルがない。CI（Linux）か WSL2 で回す")])}
+<h3 id="go-round10">Go＋React版 10周目：Windows で動かない仕組みは使わない</h3>
+<p>会社の Windows PC で参考にする前提なので、ユーザーの判断で「Windows で動かない仕組みは入れない」ことにしました。リポジトリ全体を見直し、CI に本物の Windows（windows-latest）の段を足して確かめています。</p>
+{rnd([("反映","Bombadil は Linux と Apple シリコンの Mac にしか実行ファイルがない → 外した。同じ考え方（性質・種でくり返す・連打や読み直しを混ぜる）を Playwright の探索テストで書き直した。新しい依存はない"),("反映","Windows の git は改行を CRLF にすることがあり、gofmt と Prettier が「書式がずれた」と言う → .gitattributes で LF にそろえ、Windows の CI で CRLF が混ざっていないか確かめる"),("反映","作業場所で node_modules を使い回す symlink は、Windows のふつうのアカウントでは作れない → 作れなければジャンクション（mklink /J）にする"),("反映","センサーとそのテストが sh を使っていた → node で書き直した"),("反映","Windows の環境変数は大文字と小文字を区別しない → 作業AIに渡す許可リストもそろえて比べる"),("反映","Windows のファイル名は大文字と小文字を区別しない → 保護ファイルの見張りも区別せずに比べる（App.TSX で書いてもすり抜けない）"),("反映","Git Bash で factory.sh を使うと実行ファイルに .exe が付かない → Windows では .exe を付ける"),("反映","Windows で本当に動くか確かめていなかった → CI に windows の段（factory.ps1 で nightly とセンサーのテスト）")])}
 """)
 
 # ---------------- adapt

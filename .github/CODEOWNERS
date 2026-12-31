@@ -4,6 +4,7 @@
 /app/web/src/**/*.test.*  @Youcan5142
 /app/web/e2e/        @Youcan5142
 /app/web/explore/    @Youcan5142
+/app/web/playwright*.config.ts @Youcan5142
 /tickets/            @Youcan5142
 /harness/            @Youcan5142
 /factory/            @Youcan5142
