@@ -34,14 +34,15 @@ type Part struct {
 // Parts は選べる部品の一覧（base は必須）。
 var Parts = []Part{
 	{ID: "base", Title: "基本セット（AGENTS.md・原則・見張りのルール・検証の段の設定）", Files: []string{
-		"CLAUDE.md", ".claude/settings.json", ".claude/agents",
+		"CLAUDE.md", ".golangci.yml", ".claude/settings.json", ".claude/agents",
 		".claude/skills/design-principles", ".claude/skills/empirical-research", ".claude/skills/project-goals", ".claude/skills/debugging",
+		".claude/skills/browser-tools", // 道具の使い分けの案内。AGENTS.md と debugging から読まれるので基本セットに入れる
 		".github/agents", ".github/copilot-instructions.md", ".github/hooks/factory.json", ".github/PULL_REQUEST_TEMPLATE.md",
 		"harness/principles.md", "harness/review-prompt.md", "harness/hooks/pre-commit", "tickets/TEMPLATE.md",
 	}},
 	{ID: "e2e", Title: "ブラウザの E2E と録画（Playwright。テストは自分のリポジトリで書く）", Steps: []string{"e2e", "recording"}},
 	{ID: "explore", Title: "探索テスト（画面を手順を決めずに歩き回り、性質が破れないか探す）", Steps: []string{"explore"}},
-	{ID: "browse", Title: "AIが画面を触る道具（agent-browser）と使い分けのスキル", Steps: []string{"agent-browser"}, Files: []string{".claude/skills/browser-tools"}},
+	{ID: "browse", Title: "AIが画面を触る道具（agent-browser）", Steps: []string{"agent-browser"}},
 	{ID: "watch", Title: "常時センサー（脆弱性・使われていないコード・重複・ルールの見直し時期を毎晩）"},
 	{ID: "night", Title: "夜間モードの安全線（予算・1チケット1PR・人の承認が要る場所）"},
 }
@@ -534,7 +535,7 @@ jobs:
         shell: pwsh
     steps:
 `)
-	b.WriteString(strings.ReplaceAll(setup, "      - run: npm ci", "      - run: npm ci"))
+	b.WriteString(setup)
 	b.WriteString("      - run: ./factory.ps1 gate --stage pr\n")
 	return b.String()
 }

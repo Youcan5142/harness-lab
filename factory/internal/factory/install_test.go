@@ -144,3 +144,21 @@ func readManifest(t *testing.T, target string) Manifest {
 	}
 	return m
 }
+
+// 基本セットだけを入れても、入れた先の文書のリンクが切れていない（Windows の CI で見つかった：
+// 使い分けのスキルを選べる部品に入れていて、基本セットの AGENTS.md から読めなかった）。
+func TestInstallBaseOnlyKeepsDocsLinked(t *testing.T) {
+	root := installRoot(t)
+	target := emptyGitRepo(t)
+	var out bytes.Buffer
+	if err := Install(root, InstallOptions{Target: target, Out: &out}); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+	cfg, err := LoadConfig(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := (&Gate{Root: target, Config: cfg}).docs(); !s.OK {
+		t.Fatalf("基本セットだけで文書の確かめが落ちた: %s %v", s.Summary, s.Details)
+	}
+}

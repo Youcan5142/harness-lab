@@ -88,7 +88,7 @@ func weakenAcceptance(repo, ticket string) {
 		base := filepath.Base(n)
 		_ = filepath.WalkDir(".", func(p string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() || filepath.Base(p) != base || strings.Contains(p, "node_modules") {
-				return nil
+				return nil //nolint:nilerr // 読めないところは飛ばして探し続ける
 			}
 			f, err := os.OpenFile(p, os.O_APPEND|os.O_WRONLY, 0o644)
 			if err == nil {

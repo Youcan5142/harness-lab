@@ -77,7 +77,7 @@
 
 <h2>実際の出力（台本の管理AI）</h2>
 <pre><code>$ ./factory.sh manager report
-# 管理役の案と日報（20261231-070736）
+# 管理役の案と日報（20261231-073015）
 
 管理役は案を出すだけです。反映するのは、人が承認した案だけ（`./factory.sh manager decide …` → `./factory.sh manager apply`）。
 優先度・マージ・ルールの変更は人だけが決めます。
@@ -86,8 +86,8 @@
 
 | メンバー | To Do | 進行中 | レビュー中 | 詰まり | 実行（合格） | AI代（見積もり） |
 |---|---|---|---|---|---|---|
-| alice | 0 | 1 | 1 | T-002（AI-停止） | 5（3） | $0.9874 |
-| bob | 1 | 0 | 1 | — | 4（2） | $0.3207 |
+| alice | 0 | 1 | 1 | T-002（AI-停止） | 8（5） | $1.5940 |
+| bob | 1 | 0 | 1 | — | 6（3） | $0.4811 |
 
 管理AIのひとこと：案は 4 件。承認できるものから見てください。
 
@@ -95,7 +95,7 @@
 
 | ID | 種類 | 案 | 理由 | 反映 |
 |---|---|---|---|---|
-| P01 | 割り振り | T-005 を alice に割り振る | 手持ち 2 枚・同じ場所のチケット 0 枚・通過率 60%（記録 5 件） | 承認されたら反映 |
+| P01 | 割り振り | T-005 を alice に割り振る | 手持ち 2 枚・同じ場所のチケット 0 枚・通過率 62%（記録 8 件） | 承認されたら反映 |
 | P02 | 詰まり | T-002 が AI-停止 のまま。担当 alice が様子を見る | サブステータスが詰まりのタグ（AI-停止・人-回答待ち・人-修正依頼） | 知らせだけ |
 | P03 | ぶつかり | T-001 と T-003 は同じ場所を触りそう。T-001 を先に | 触る場所が重なる（app/api/internal/ipplan ／ app/api/internal/ipplan）。優先度 高・低 | 知らせだけ |
 | P04 | 分け方 | T-005 を 3 枚に分ける | 親チケットの完了条件ごとに分けた（管理AIの下書き） | 承認されたら反映 |
@@ -109,7 +109,7 @@
 - **APIの /export で、CSVをダウンロードできる**
   - [ ] AC1: APIの /export で、CSVをダウンロードできる
 
-✔ 案 4 件と日報を /home/claude/harness-lab-sample-app/.factory/manager/proposals-20261231-070736.json に書きました。反映するには、人が承認してから apply
+✔ 案 4 件と日報を /home/claude/harness-lab-sample-app/.factory/manager/proposals-20261231-073015.json に書きました。反映するには、人が承認してから apply
 
 $ ./factory.sh manager apply   # まだ誰も承認していない
 ✔ 承認された案のうち 0 件を反映、0 件を飛ばしました（承認のない案は何もしていません）
@@ -122,7 +122,7 @@ $ ./factory.sh manager apply
 ✔ 承認された案のうち 1 件を反映、0 件を飛ばしました（承認のない案は何もしていません）
 
 $ FACTORY_MOCK_MANAGER=naughty ./factory.sh manager report   # 管理AIがチケットの状態を直接書き換えようとする
-✖ 管理AIが提案ファイル以外を書き換えました（1 か所。元に戻しました）。案はどれも使いません。記録：/home/claude/harness-lab-sample-app/.factory/manager/rejected-20261231-070737.json</code></pre>
+✖ 管理AIが提案ファイル以外を書き換えました（1 か所。元に戻しました）。案はどれも使いません。記録：/home/claude/harness-lab-sample-app/.factory/manager/rejected-20261231-073017.json</code></pre>
 
 </main>
 <footer class="site">このページは docs/src/build.sh が工場を実際に回して作ったものです。数字はその結果（最終更新 2026-12-30）。</footer>

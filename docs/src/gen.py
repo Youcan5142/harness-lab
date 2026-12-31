@@ -282,7 +282,7 @@ page("stages.html", "検証の段", f"""
 <div class="table-wrap"><table>
 <tr><th>段</th><th>いつ</th><th>中身</th><th>実測</th></tr>
 <tr><td><strong>smoke</strong></td><td>コミット前のフック・AIが終わる前（Claude Code の Stop フック）・push</td><td>Goのビルド、go vet、禁止パターン、層の決まり（arch）、秘密の書き込み（secrets）、<code>TestSmoke</code> で始まるGoのテスト、画面の smoke テスト</td><td>約5秒</td></tr>
-<tr><td><strong>pr</strong></td><td>工場の毎回の試行・PR</td><td>smoke に加えて gofmt、関数の大きさ（go-size）、AGENTS.md の長さとリンク、Goの全テスト＋カバレッジ（90%以上）、工場ツール自身のテスト、tsc、Prettier、Vitest＋カバレッジ（行85%・分岐75%以上）</td><td>約6秒</td></tr>
+<tr><td><strong>pr</strong></td><td>工場の毎回の試行・PR</td><td>smoke に加えて gofmt、Go の静的解析（golangci-lint）、関数の大きさ（go-size）、AGENTS.md の長さとリンク、Goの全テスト＋カバレッジ（90%以上）、工場ツール自身のテスト、tsc、画面の静的解析（oxlint）、Prettier、Vitest＋カバレッジ（行85%・分岐75%以上）</td><td>約6秒</td></tr>
 <tr><td><strong>nightly</strong></td><td>毎日3時（CI）</td><td>pr に加えてファズ（各10秒）、ミューテーション（gremlins、有効率90%以上）、画面のビルド、E2E（Playwright）、探索テスト（3分）、センサーのテスト</td><td>約35秒（E2E と探索テスト抜き）</td></tr>
 <tr><td><strong>record</strong></td><td>PRごと（CI）・夜間モードの合格後</td><td>画面のビルド、E2E で操作して動画・トレース・画面写真を撮る、画面を変えたのに録画がなければ落とす、最後に20秒だけ探索テスト</td><td>ブラウザが要る</td></tr>
 <tr><td><strong>explore</strong></td><td>手元で性質を書いたとき</td><td>画面のビルド、探索テスト（1分）</td><td>約1分（時間は設定どおり）</td></tr>
@@ -376,6 +376,8 @@ rows = [
  ("factory/internal/factory/arch.go, harness/architecture.json","④⑥","層の決まり（フィットネス関数）：Go と画面の import と書き方を、決まりと照らす"),
  ("factory/internal/factory/watch.go","④⑦","常時センサー：govulncheck・npm audit・deadcode・使われていない画面の export"),
  ("factory/internal/factory/browse.go","④","agent-browser の動作確認：アプリを立てて、開く・入れる・押す・結果を読む"),
+ ("factory/internal/factory/doc.go","—","工場のコードの地図。ファイルを役割ごとに並べてある。初めて読むときはここから"),
+ ("factory/internal/factory/lint.go","④","静的解析（golangci-lint・oxlint／ESLint）の手"),
  ("factory/internal/factory/size.go, secrets.go","④","関数の大きさ（長さ・分岐・引数の上限）と、秘密（API キー・秘密鍵）の書き込みの見張り"),
  (".claude/skills/debugging/","②","原因を見つけてから直す（再現・小さくする・原因を1文で・一番小さく直す）"),
  ("factory/internal/factory/coverage.go","⑦","ハーネスのカバー率：検出率と手のカバー率、まだ確かめていない手"),
@@ -572,6 +574,9 @@ page("knowhow.html", "ノウハウと改善", f"""
 <h3 id="go-round13">Go＋React版 13周目：工場と製品を分け、ハーネスを入れる・外す形にする</h3>
 <p>ユーザーの希望で「ソフトウェアファクトリーの仕組みと製品開発の部分を分ける」ことにし、分け方は「リポジトリごと分ける」に決まりました。題材アプリを <a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a> に移し、harness-lab は工場とハーネスだけにしました。題材アプリには <code>factory install</code> でハーネスを入れています。会社のリポジトリに入れるときと同じ形です。</p>
 {rnd([("反映","ハーネスを写すだけで、外す手がなかった → install・uninstall。部品を選べる（--with か1つずつ聞く）・お試し（--dry-run）・ぶつかったら何も書かずに違いを見せて止まる・入れたものを指紋つきで残し、書き換えたものは外すときに残す"),("反映","入れる先に工場のソースを写していた → 工場は harness-lab に置いたまま、呼び出し口が FACTORY_HOME などから探してビルドする。工場が使う Go の道具（govulncheck・deadcode・gremlins）も harness-lab の版でビルドする"),("反映","工場がアプリの場所を決め打ちしていた（go test の ./app/...、工場自身のテスト）→ 設定（goTestPackages）と、工場の本体がある場所でだけ回す形にした。Go のコードがない先では Go の手と決まりを外す"),("反映","CI：harness-lab は工場の検証・題材アプリでの夜間の段とセンサー・入れて外す確かめを、Linux と Windows で回す。題材アプリは自分の CI で harness-lab を取り出して回す")])}
+<h3 id="go-round14">Go＋React版 14周目：品質と読みやすさを上げる</h3>
+<p>ユーザーの希望「サンプルリポジトリの品質や可読性を上げたい」で、動きを変えずに中身を整えました。題材アプリでセンサー47件がすべて鳴り、チケット T-001 が前と同じく合格することを確かめてから入れています。</p>
+{rnd([("反映","静的解析が go vet だけだった → golangci-lint（go-lint の手）。工場の指摘18件（エラーの比べ方・閉じ忘れ・無駄な変換など）を直した。設定は .golangci.yml で、install で入れる先にも写る"),("反映","画面の静的解析がなかった → oxlint（web-lint の手）。ESLint の TypeScript 用の部品が TypeScript 7 にまだ対応しておらず入らなかったので、TypeScript 7 でも動き Windows 版もある oxlint にした。探索テストの中の、止まらないように見えるループの書き方が見つかって直した"),("反映","チケット1枚の流れ（RunWith）が264行・分岐44の1つの関数だった → 用意・作業前の確認・1回の試行・後始末の12個の関数に分けた。320行のコマンドの分岐も表にした"),("反映","長すぎる関数を見逃す一覧（size.allow）を、減らす一方のラチェットにした。関数を分けて上限に収まったのに一覧に残っていたら落ちる。今は51個"),("反映","42ファイルが1つのパッケージに並んでいて入り口が分からなかった → 役割ごとの地図（doc.go）と、README の「初めて読む人へ」"),("反映","センサーで見つかった不具合：入れた先では Go の道具（golangci-lint）を作業場所の中にビルドしていて、見張りが「作業範囲の外のファイルが増えた」と止めていた → 道具は工場の本体の側に置く"),("見送り","パッケージを役割ごとに分ける（サブパッケージ化）：内部の型をまたいで使っている所が多く、一度に分けると動きを変えないことを確かめにくい。地図とラチェットで先に読みやすくした")])}
 """)
 
 # ---------------- adapt

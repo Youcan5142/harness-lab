@@ -66,3 +66,25 @@ func TestSecretsFindsTokensWithoutPrintingThem(t *testing.T) {
 		t.Errorf("場所は出し、値は出さないはず: %s", s.Details[0])
 	}
 }
+
+// 見逃しの一覧（allow）はラチェット：載っている関数は通すが、上限の中に収まったら「一覧から消す」と落とす。
+func TestSizeAllowIsARatchet(t *testing.T) {
+	root := emptyGitRepo(t)
+	long := "package a\n\nfunc Long() int {\n" + strings.Repeat("\t_ = 1\n", 70) + "\treturn 0\n}\n\nfunc Short() int { return 1 }\n"
+	if err := os.WriteFile(filepath.Join(root, "a.go"), []byte(long), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run := func(allow ...string) *Step {
+		g := &Gate{Root: root, Config: &Config{Size: SizeConfig{Files: []string{"**/*.go"}, Except: []string{"x"}, Allow: allow}}}
+		return g.goSize()
+	}
+	if s := run(); s.OK {
+		t.Fatalf("一覧なしなら Long で落ちるはず: %s", s.Summary)
+	}
+	if s := run("a.go:Long"); !s.OK || !strings.Contains(s.Summary, "借り 1 個") {
+		t.Fatalf("一覧に載っていれば通るはず: %s %v", s.Summary, s.Details)
+	}
+	if s := run("a.go:Long", "a.go:Short"); s.OK || !strings.Contains(strings.Join(s.Details, "\n"), "a.go:Short はもう上限の中") {
+		t.Fatalf("上限の中の関数が一覧に残っていたら落ちるはず: %s %v", s.Summary, s.Details)
+	}
+}

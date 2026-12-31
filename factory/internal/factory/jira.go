@@ -15,7 +15,7 @@ func FromJira(data []byte, team TeamConfig) (TicketInput, bool, error) {
 		Fields map[string]json.RawMessage `json:"fields"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil || raw.Key == "" || raw.Fields == nil {
-		return TicketInput{}, false, nil // Jira の形ではない
+		return TicketInput{}, false, nil //nolint:nilerr // 読めないものは「Jira の形ではない」と答える（呼ぶ側がほかの形を試す）
 	}
 	str := func(name string) string { return jiraText(raw.Fields[name]) }
 	in := TicketInput{ID: raw.Key, Title: str("summary"), Body: str("description"), Source: "jira",

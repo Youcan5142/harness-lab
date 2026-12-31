@@ -22,7 +22,8 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 
 ## コードの決まり
 - 工場の中身（`factory/internal/`）はプロセスを止めない。error か終了コードを返す（[harness/banned-patterns.json](harness/banned-patterns.json)）
-- 層の決まりは [harness/architecture.json](harness/architecture.json)
+- 層の決まりは [harness/architecture.json](harness/architecture.json)。地図は [doc.go](factory/internal/factory/doc.go)
+- 静的解析は golangci-lint（`.golangci.yml`）。長すぎる関数の見逃し（`size.allow`）は減らす一方で、増やさない
 - Windows・Mac・Linux で動かないものは必須にしない（CI に Windows の段がある）
 - 注意書きのコメントで済ませない。くり返す注意は禁止パターンかテストにする（[harness/lessons.md](harness/lessons.md)）
 

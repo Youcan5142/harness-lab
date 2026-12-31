@@ -20,7 +20,7 @@ func (g *Gate) collectRecordings() []string {
 	var out []string
 	_ = filepath.WalkDir(src, func(p string, e os.DirEntry, err error) error {
 		if err != nil || e.IsDir() {
-			return nil
+			return nil //nolint:nilerr // 読めないものは飛ばし、撮れた録画だけを集める
 		}
 		ext := strings.ToLower(filepath.Ext(p))
 		if ext != ".webm" && ext != ".zip" && ext != ".png" {
@@ -29,7 +29,7 @@ func (g *Gate) collectRecordings() []string {
 		rel, _ := filepath.Rel(src, p)
 		to := filepath.Join(dst, rel)
 		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
-			return nil
+			return nil //nolint:nilerr // 写せなかった録画は飛ばす（後で「録画がない」として落ちる）
 		}
 		if copyFile(p, to) == nil {
 			out = append(out, filepath.ToSlash(filepath.Join("recordings", rel)))

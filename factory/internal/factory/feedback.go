@@ -13,6 +13,14 @@ func FixHint(id string) string {
 		return "表示されたファイルと行のエラーを直す。"
 	case id == "gofmt":
 		return "`gofmt -w` を作業場所で実行すると直る。"
+	case id == "go-lint" || id == "web-lint":
+		return "各行の終わりのかっこ（errcheck・no-debugger など）が指摘の名前。その名前で調べて書き方を直す。設定（.golangci.yml・.oxlintrc.json）は変えない。"
+	case id == "arch":
+		return "各行の [決まりの名前] のあとに理由が書いてある。import をやめて、決まりが許す層を通す（例：通信は api.ts に足して、それを呼ぶ）。"
+	case id == "secrets":
+		return "鍵や秘密の値をファイルから消し、環境変数から読むようにする。値そのものはどこにも書かない。"
+	case id == "go-size":
+		return "長い関数は意味のまとまりごとに小さな関数に分ける。分岐が多いなら、表（map）や早めの return で減らす。引数が多いなら構造体にまとめる。"
 	case id == "banned":
 		return "各行の [ルール名] のあとに直し方が書いてある。そのとおり直す。"
 	case id == "docs":

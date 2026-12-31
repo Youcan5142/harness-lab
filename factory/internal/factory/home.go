@@ -14,9 +14,10 @@ import (
 
 // goTools は工場が使う Go の道具（harness-lab の go.mod の tool の行と同じ）。
 var goTools = map[string]string{
-	"govulncheck": "golang.org/x/vuln/cmd/govulncheck",
-	"deadcode":    "golang.org/x/tools/cmd/deadcode",
-	"gremlins":    "github.com/go-gremlins/gremlins/cmd/gremlins",
+	"govulncheck":   "golang.org/x/vuln/cmd/govulncheck",
+	"deadcode":      "golang.org/x/tools/cmd/deadcode",
+	"gremlins":      "github.com/go-gremlins/gremlins/cmd/gremlins",
+	"golangci-lint": "github.com/golangci/golangci-lint/v2/cmd/golangci-lint",
 }
 
 // FactoryHome は工場の本体がある場所。FACTORY_HOME、root 自身（harness-lab）、root/.harness-lab（CI で取り出す場所）、
@@ -48,7 +49,13 @@ func goTool(root, tool string) (string, []string, error) {
 	if !ok {
 		return "", nil, fmt.Errorf("知らない道具です: %s", tool)
 	}
-	bin := filepath.Join(root, ".factory", "bin", tool)
+	// 本体の側の .factory/bin に置く。root（作業場所の worktree のこともある）に置くと、見張りが
+	// 「作業範囲の外のファイルが増えた」と止めてしまう
+	bin := filepath.Join(home, ".factory", "bin", tool)
+	_ = os.MkdirAll(filepath.Dir(bin), 0o755)
+	if ig := filepath.Join(home, ".factory", ".gitignore"); !exists(ig) {
+		_ = os.WriteFile(ig, []byte("*\n"), 0o644)
+	}
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}

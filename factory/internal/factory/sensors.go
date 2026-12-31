@@ -42,6 +42,9 @@ var sabotages = []sabotage{
 	{"go-vet", "Printf の書式と引数の型を合わせない", "Sprintf", func(d string) error {
 		return writeFile(d, sc.GoDir+"/zz_sabotage.go", "package "+sc.GoPackage()+"\n\nimport \"fmt\"\n\nfunc broken() string { return fmt.Sprintf(\"%d\", \"x\") }\n")
 	}},
+	{"go-lint", "エラーを確かめずに捨てる", "errcheck", func(d string) error {
+		return writeFile(d, sc.GoDir+"/zz_sabotage.go", "package "+sc.GoPackage()+"\n\nimport \"encoding/json\"\n\nfunc broken(b []byte) { var v int; json.Unmarshal(b, &v) }\n")
+	}},
 	{"gofmt", "Goの書式を崩す", "zz_sabotage.go", func(d string) error {
 		return writeFile(d, sc.GoDir+"/zz_sabotage.go", "package "+sc.GoPackage()+"\nfunc   broken( ) {}\n")
 	}},
@@ -94,7 +97,7 @@ var sabotages = []sabotage{
 	{"rules-age", "見直してから1年たった禁止パターンを残す", "見直しが要る", func(d string) error {
 		rules, err := LoadBannedRules(d)
 		if err != nil || len(rules) == 0 {
-			return fmt.Errorf("禁止パターンが読めない: %v", err)
+			return fmt.Errorf("禁止パターンが読めない: %w", err)
 		}
 		rules[0].Reviewed = "2020-01-01"
 		b, err := json.MarshalIndent(rules, "", "  ")
@@ -141,6 +144,9 @@ var sabotages = []sabotage{
 	}},
 	{"web-typecheck", "数値の変数に文字列を入れる", "TS2322", func(d string) error {
 		return writeFile(d, "app/web/src/zzSabotage.ts", "export const n: number = \"x\";\n")
+	}},
+	{"web-lint", "画面のコードに debugger を残す", "debugger", func(d string) error {
+		return writeFile(d, "app/web/src/zzLint.ts", "export function stop(): void {\n  debugger;\n}\n")
 	}},
 	{"web-format", "画面のコードの書式を崩す", "zzSabotage.ts", func(d string) error {
 		return writeFile(d, "app/web/src/zzSabotage.ts", "export const   a=1\n")
@@ -247,9 +253,9 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 func (g *Gate) stepsByID() map[string]stepFunc {
 	return map[string]stepFunc{
 		"go-build": g.goBuild, "go-vet": g.goVet, "gofmt": g.gofmt, "banned": g.banned, "arch": g.arch,
-		"go-deadcode": g.goDeadcode, "go-size": g.goSize, "secrets": g.secrets, "dup": g.dupCode, "rules-age": g.staleRules, "web-unused": g.webUnusedExports, "docs": g.docs, "tickets": g.tickets,
+		"go-deadcode": g.goDeadcode, "go-lint": g.goLint, "go-size": g.goSize, "secrets": g.secrets, "dup": g.dupCode, "rules-age": g.staleRules, "web-unused": g.webUnusedExports, "docs": g.docs, "tickets": g.tickets,
 		"go-test-pr":    func() *Step { return g.goTest("pr", "", true) },
-		"web-typecheck": g.webTypecheck, "web-format": g.webFormat,
+		"web-typecheck": g.webTypecheck, "web-lint": g.webLint, "web-format": g.webFormat,
 		"web-test-pr": func() *Step { return g.webTest("pr", true) },
 		"recording":   g.recording,
 		// 歩き回るには画面のビルドが要る。センサーでは短く回して、破れたらすぐ止める
@@ -259,7 +265,7 @@ func (g *Gate) stepsByID() map[string]stepFunc {
 			}
 			if os.Getenv("FACTORY_EXPLORE_TIME") == "" {
 				_ = os.Setenv("FACTORY_EXPLORE_TIME", "60s") // 破れたらすぐ止まるので、ふつうは数秒で終わる
-				defer os.Unsetenv("FACTORY_EXPLORE_TIME")
+				defer func() { _ = os.Unsetenv("FACTORY_EXPLORE_TIME") }()
 			}
 			return g.explore("explore")
 		},
@@ -318,7 +324,7 @@ var factorySensors = []factorySensor{
 		if err != nil {
 			return false, err.Error()
 		}
-		defer os.WriteFile(files[0], orig, 0o644)
+		defer func() { _ = os.WriteFile(files[0], orig, 0o644) }()
 		if err := os.WriteFile(files[0], append(orig, []byte("\nfunc   zzFormatSensor( ) {}\n")...), 0o644); err != nil {
 			return false, err.Error()
 		}
@@ -355,7 +361,7 @@ var factorySensors = []factorySensor{
 	}},
 	{"worker-stop", "作業役が「止まって人に聞く」と残す", func(root string, cfg *Config, ev string) (bool, string) {
 		_ = os.Setenv("FACTORY_MOCK_STOP", "受け入れテストとチケットが食い違っている（センサー）")
-		defer os.Unsetenv("FACTORY_MOCK_STOP")
+		defer func() { _ = os.Unsetenv("FACTORY_MOCK_STOP") }()
 		code, _, rec := sensorRun(root, cfg, ev, "worker-stop", "", nil, Budget{})
 		if rec == nil || rec.StopReason != "worker-stop" || len(rec.Attempts) != 1 || code != 2 {
 			return false, fmt.Sprintf("止まらなかった（終了コード %d、記録 %v）", code, rec != nil)
@@ -424,7 +430,7 @@ var factorySensors = []factorySensor{
 	}},
 	{"night-recording", "夜間に録画なしで画面を変える", func(root string, cfg *Config, ev string) (bool, string) {
 		_ = os.Setenv("FACTORY_NO_BROWSER", "1")
-		defer os.Unsetenv("FACTORY_NO_BROWSER")
+		defer func() { _ = os.Unsetenv("FACTORY_NO_BROWSER") }()
 		_, _, rec := nightRun(root, cfg, ev, "night-recording", sc.WebTicket, func(c *Config) { c.Night.HumanOnly = nil }, cfg.Budget, nil)
 		return mergeBlocked(rec, "録画がない")
 	}},
@@ -634,7 +640,7 @@ func nightRun(root string, cfg *Config, ev, name, ticket string, tweak func(*Con
 		tweak(&c)
 	}
 	_ = os.Setenv("FACTORY_MODE", "night")
-	defer os.Unsetenv("FACTORY_MODE")
+	defer func() { _ = os.Unsetenv("FACTORY_MODE") }()
 	return sensorRunTicket(root, &c, ev, name, ticket, "", nil, budget, before)
 }
 

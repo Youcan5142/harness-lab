@@ -26,6 +26,8 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 ## コードの決まり
 - 決まりの正本は [harness/banned-patterns.json](harness/banned-patterns.json)（エラー文に直し方が書いてある）
 - 層の決まりは [harness/architecture.json](harness/architecture.json)。破ると arch の手が止める
+- 静的解析の設定（`.golangci.yml`・画面の `.oxlintrc.json`）は変えない。指摘はコードの側で直す
+- 関数は 60 行・分岐 12・引数 5 まで（go-size の手が数える）
 - 注意書きのコメントで済ませない。くり返す注意は禁止パターンかテストにする（[harness/lessons.md](harness/lessons.md)）
 
 ## コマンド

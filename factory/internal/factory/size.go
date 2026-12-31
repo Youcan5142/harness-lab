@@ -23,6 +23,9 @@ type SizeConfig struct {
 	MaxFuncLines  int      `json:"maxFuncLines"`
 	MaxComplexity int      `json:"maxComplexity"`
 	MaxParams     int      `json:"maxParams"`
+	// Allow は、上限を超えているのを今は見逃す関数（「ファイル:関数名」）。ラチェット（減らす一方）：
+	// 載っている関数が上限の中に収まったら、一覧から消すまで落とす。新しく超えた関数は載せずに分ける
+	Allow []string `json:"allow"`
 }
 
 func (c SizeConfig) withDefaults() SizeConfig {
@@ -61,6 +64,11 @@ func (g *Gate) goSize() *Step {
 	cfg := g.Config.Size.withDefaults()
 	list, _ := Git(g.Root, "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.go")
 	n := 0
+	allowed := map[string]bool{}
+	for _, a := range cfg.Allow {
+		allowed[a] = false // 見つかって、まだ超えていたら true
+	}
+	debt := 0
 	for _, rel := range strings.Fields(list) {
 		if !MatchAny(cfg.Files, rel) || MatchAny(cfg.Except, rel) {
 			continue
@@ -81,13 +89,28 @@ func (g *Gate) goSize() *Step {
 			if f.Params > cfg.MaxParams {
 				over = append(over, fmt.Sprintf("引数 %d 個（上限 %d）", f.Params, cfg.MaxParams))
 			}
+			key := rel + ":" + f.Name
+			if _, ok := allowed[key]; ok && len(over) > 0 {
+				allowed[key] = true
+				debt++
+				continue
+			}
 			if len(over) > 0 {
 				s.Details = append(s.Details, fmt.Sprintf("%s:%d %s が %s", rel, f.Line, f.Name, strings.Join(over, "、")))
 			}
 		}
 	}
+	for _, key := range sortedKeys(allowed) {
+		if !allowed[key] {
+			s.Details = append(s.Details, fmt.Sprintf("%s はもう上限の中（か、なくなった）。size.allow から消す（一覧は減らす一方）", key))
+		}
+	}
 	s.OK = len(s.Details) == 0
-	s.Summary = summary(s, fmt.Sprintf("%d 個の関数すべて上限の中", n), fmt.Sprintf("上限を超えた関数 %d 個", len(s.Details)))
+	ok := fmt.Sprintf("%d 個の関数すべて上限の中", n)
+	if debt > 0 {
+		ok += fmt.Sprintf("（見逃し中の借り %d 個。減らす一方）", debt)
+	}
+	s.Summary = summary(s, ok, fmt.Sprintf("上限を超えた関数・消し忘れ %d 件", len(s.Details)))
 	return s
 }
 

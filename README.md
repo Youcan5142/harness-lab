@@ -10,6 +10,13 @@
 
 仕組みは7つの層に分けて考えている：①入口（チケット）②判断（指示・原則）③実行（作業AI）④検証 ⑤関門（見張りと人の承認）⑥記録 ⑦改善。
 
+## 初めて読む人へ（この順で読むと迷わない）
+1. **この README の「3分で動かす」：** まず1回動かして、証拠フォルダに何が残るかを見る
+2. **[docs/index.html](docs/index.html)：** 7つの層と、チケット1枚の流れを図で読む（ダウンロードしてブラウザで開く）
+3. **[factory/internal/factory/doc.go](factory/internal/factory/doc.go)：** 工場のコードの地図。ファイルを役割ごとに並べてある
+4. **[runner.go の RunWith](factory/internal/factory/runner.go)：** チケット1枚の流れそのもの。用意 → 作業前の確認 → 試行のくり返し → 後始末、の4つに分けてある
+5. **[gate.go の stageSteps](factory/internal/factory/gate.go)：** 検証の段ごとに、どの手を回すかの一覧
+
 ## 3分で動かす
 必要なもの：Go 1.27 以上、Node.js 22 以上、git。Windows は `./factory.sh` を `./factory.ps1` に読み替える。
 
@@ -69,6 +76,12 @@ cd harness-lab
 1. **守る場所を合わせる：** `harness/factory.json` の `protected`（AIに触らせない場所）と `agentWritable`（触ってよい場所）を自分のリポジトリに合わせる。検証の段は `gate.skip`・`gate.extra` で入れ替える（入れる手順は上の「自分のリポジトリに入れる」）
 2. **作業AIとメンバーを決める：** `harness/factory.json` の `team.members` に自分を足し、`./factory.sh run --ticket <ID> --member <自分> --agent copilot`（または `claude`）。Copilot のアカウントは各自のものを、それぞれの手元で使う。無人実行してよいかを先に確かめ、CI に guard（`./factory.sh guard`）を入れる
 3. **1枚だけ流す：** 完了条件つきのチケットを `./factory.sh import-ticket --json <file>` で入れ、受け入れテストを人が書いてから `run` で1周。証拠フォルダの `pr-body.md` と `diff.patch` を読んで、仕組みが期待どおりか確かめる
+
+## 工場を直すとき
+- `./factory.sh gate --stage pr` が通ってから push する。静的解析（golangci-lint）・書式・関数の大きさ・層の決まりもここで見る
+- 見張りやセンサーを変えたら、題材アプリの側で `./factory.sh sensors` を回して、全部鳴ることを確かめる
+- 長すぎる関数（60行・分岐12・引数5を超えるもの）は、今あるものだけ `harness/factory.json` の `size.allow` に載せて見逃している。一覧は減らす一方で、関数を分けたら一覧から消す（消し忘れると落ちる）
+- CI は Linux と Windows の両方で回る。Windows で動かない仕組みは必須にしない
 
 ## 参考リンク
 読んだ記事・公式ドキュメント・リポジトリは [REFERENCES.md](REFERENCES.md)。**まず読む20本**を先頭に置き、残りは「取り入れた（どのファイルに入れたか）」と「載せただけ」に分けてある。

@@ -70,9 +70,9 @@ func (g *Gate) stageSteps(stage string) ([]named, error) {
 	smoke := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"banned", g.banned}, {"arch", g.arch}, {"secrets", g.secrets},
 		{"go-test-smoke", func() *Step { return g.goTest("smoke", "^TestSmoke", false) }},
 		{"web-test-smoke", func() *Step { return g.webTest("smoke", false) }}}
-	pr := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"gofmt", g.gofmt}, {"banned", g.banned}, {"arch", g.arch}, {"secrets", g.secrets}, {"go-size", g.goSize}, {"docs", g.docs}, {"tickets", g.tickets},
+	pr := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"go-lint", g.goLint}, {"gofmt", g.gofmt}, {"banned", g.banned}, {"arch", g.arch}, {"secrets", g.secrets}, {"go-size", g.goSize}, {"docs", g.docs}, {"tickets", g.tickets},
 		{"go-test-pr", func() *Step { return g.goTest("pr", "", true) }}, {"factory-test", g.factoryTest},
-		{"web-typecheck", g.webTypecheck}, {"web-format", g.webFormat},
+		{"web-typecheck", g.webTypecheck}, {"web-lint", g.webLint}, {"web-format", g.webFormat},
 		{"web-test-pr", func() *Step { return g.webTest("pr", true) }}}
 	var list []named
 	switch stage {

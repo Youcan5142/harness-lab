@@ -397,5 +397,66 @@
       "go-fuzz",
       "go-mutation"
     ]
+  },
+  "size": {
+    "files": [
+      "factory/**/*.go"
+    ],
+    "except": [
+      "**/*_test.go"
+    ],
+    "allow": [
+      "factory/internal/factory/agent.go:ExpandAgentArgs",
+      "factory/internal/factory/arch.go:webArchViolations",
+      "factory/internal/factory/browse.go:Gate.agentBrowser",
+      "factory/internal/factory/explore.go:Gate.explore",
+      "factory/internal/factory/explore.go:readExploreReport",
+      "factory/internal/factory/feedback.go:FixHint",
+      "factory/internal/factory/gate.go:Gate.cmd",
+      "factory/internal/factory/gate.go:Gate.docs",
+      "factory/internal/factory/gotest.go:Gate.mutationRun",
+      "factory/internal/factory/gotest.go:parseGoTestJSON",
+      "factory/internal/factory/guard.go:CheckGuard",
+      "factory/internal/factory/guard.go:ScanWeakening",
+      "factory/internal/factory/handoff.go:HandoffAgent",
+      "factory/internal/factory/hooks.go:CheckToolCall",
+      "factory/internal/factory/hooks.go:checkManagerCall",
+      "factory/internal/factory/install.go:Install",
+      "factory/internal/factory/install.go:installConfig",
+      "factory/internal/factory/install.go:installWorkflow",
+      "factory/internal/factory/lessons.go:Lessons",
+      "factory/internal/factory/manager.go:ManagerApply",
+      "factory/internal/factory/manager.go:ManagerDecide",
+      "factory/internal/factory/manager.go:ManagerPropose",
+      "factory/internal/factory/manager.go:ManagerReport",
+      "factory/internal/factory/manager.go:childLang",
+      "factory/internal/factory/prbody.go:BuildPRBody",
+      "factory/internal/factory/precedent.go:CopyNotices",
+      "factory/internal/factory/queue.go:Queue.Add",
+      "factory/internal/factory/queue.go:Queue.Run",
+      "factory/internal/factory/runner.go:Runner.acceptanceFormat",
+      "factory/internal/factory/runner.go:Runner.checkAttempt",
+      "factory/internal/factory/runner.go:Runner.mergeCheck",
+      "factory/internal/factory/runner.go:Runner.prepareRun",
+      "factory/internal/factory/runner.go:Runner.runAgent",
+      "factory/internal/factory/sensors.go:SensorsCheck",
+      "factory/internal/factory/sensors.go:managerApproveSensor",
+      "factory/internal/factory/sensors.go:nightRun",
+      "factory/internal/factory/sensors.go:queueBisectSensor",
+      "factory/internal/factory/sensors.go:sensorRun",
+      "factory/internal/factory/sensors.go:sensorRunTicket",
+      "factory/internal/factory/size.go:Gate.goSize",
+      "factory/internal/factory/skilleval.go:SkillEval",
+      "factory/internal/factory/skilleval.go:runVariant",
+      "factory/internal/factory/team.go:TeamConfig.CheckLabels",
+      "factory/internal/factory/team.go:TeamConfig.CheckScheme",
+      "factory/internal/factory/ticket.go:ImportTicketWith",
+      "factory/internal/factory/ticket.go:LoadTicket",
+      "factory/internal/factory/tracker.go:FileTracker.Update",
+      "factory/internal/factory/usage.go:ReadUsage",
+      "factory/internal/factory/watch.go:Gate.dupCode",
+      "factory/internal/factory/watch.go:Gate.webUnusedExports",
+      "factory/internal/factory/web.go:Gate.webTest"
+    ]
   }
 }

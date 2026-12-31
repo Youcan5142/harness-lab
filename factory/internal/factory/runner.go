@@ -133,253 +133,366 @@ func (c *claim) release(step string) {
 // RunWith は予算を指定して流し、終了コードを返す（0=合格、2=差し戻し、4=Redにならない）。
 func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	started := time.Now()
-	t, err := LoadTicket(r.Root, id)
-	if err != nil {
-		return 1, err
+	run, code, err := r.prepareRun(id, agentOverride, budget)
+	if run == nil || err != nil {
+		return code, err
 	}
-	// チーム：担当者・サブステータスを確かめて、このメンバーがチケットを取る（取り合いは片方だけが勝つ）
-	team := r.Config.Team
-	member := team.ResolveMember(r.Member)
-	if team.Enabled() {
-		code, err := r.take(t, member)
-		if err != nil || code != 0 {
-			return code, err
-		}
+	if run.claimed {
 		defer r.claim.release("stopped") // 途中でエラーになっても「作業中」のまま残さない
-		if agentOverride == "" {
-			agentOverride = team.Members[member].Agent
-		}
 	}
-	// 作業AIの名前の打ち間違いは、作業場所を作る前に止める
-	agent, err := r.Config.ResolveAgent(agentOverride)
-	if err != nil {
-		return 1, err
+	run.started = started
+	if code, done := r.preflight(run); done {
+		return code, nil
 	}
-	runID := time.Now().Format("20060102-150405")
-	prefix := firstNonEmpty(r.BranchPrefix, "ai/")
-	evRoot, workRoot, branch := Abs(r.Root, r.Config.EvidenceRoot), Abs(r.Root, r.Config.WorkRoot), prefix+id
-	if team.Enabled() {
-		// メンバーごとに分ける：作業場所・ブランチ・証拠
-		evRoot, workRoot, branch = filepath.Join(evRoot, member), filepath.Join(workRoot, member), prefix+member+"/"+id
-	}
-	mode := firstNonEmpty(r.Mode, os.Getenv("FACTORY_MODE"))
-	if mode != "" && mode != "night" {
-		return 1, fmt.Errorf("--mode は night か空です（%q）", mode)
-	}
-	if mode == "night" {
-		// 夜間の安全線：作業を始める前に止めるもの
-		if r.Config.Night.RequireBudget && budget.MaxCostUSD <= 0 && budget.MaxTokens <= 0 {
-			fmt.Println("✖ 夜間モードは予算の上限なしでは回しません（harness/factory.json の budget か --max-cost）")
-			return 6, nil
-		}
-		if r.Config.Night.OnePRPerTicket {
-			for _, ref := range []string{"refs/heads/" + branch, "refs/remotes/origin/" + branch} {
-				if _, err := Git(r.Root, "rev-parse", "--verify", "-q", ref); err == nil {
-					fmt.Printf("✖ 1チケット1PR：%s のブランチ %s がもう残っています。前のPRを人が片づけてから流します\n", id, branch)
-					return 6, nil
-				}
-			}
-		}
-	}
-	evidence := filepath.Join(evRoot, id, runID)
-	if err := os.MkdirAll(evidence, 0o755); err != nil {
-		return 1, err
-	}
-	rel := relPath(r.Root, evidence)
-	fmt.Printf("▶ %s「%s」 証拠フォルダ: %s\n", id, t.Title, rel)
-
-	// ③実行：チケットごとに git worktree で作業場所とブランチを分ける
-	wt := filepath.Join(workRoot, id)
-	if err := r.prepareWorktree(wt, branch); err != nil {
-		return 1, err
-	}
-	// ①入口：チケットに付いた受け入れテストを工場が入れて、コミットで固定する
-	base, err := r.pinAcceptance(t, wt)
-	if err != nil {
-		return 1, err
-	}
-	rec := &RunRecord{Ticket: id, Title: t.Title, RunID: runID, Branch: branch, BaseCommit: base, BaseRef: r.Base, Tags: []string{}, Member: member, Mode: mode}
-	if team.Enabled() {
-		rec.AIAccount = team.Members[member].AIAccount
-		rec.TicketBefore = &r.claim.state
-	}
-
-	// 書式の確認：人が書いた受け入れテストの書式が、検証の段の書式チェックと合っているか。
-	// ずれていると作業AIは（テストを直せないので）何度やっても通せない。AIを動かす前に人へ返す
-	if bad := r.acceptanceFormat(t, wt); len(bad) > 0 {
-		rec.Result = "not-formatted"
-		rec.Red = "受け入れテストの書式がずれている：" + strings.Join(bad, ", ")
-		fmt.Printf("  書式の確認: %s\n", rec.Red)
-		r.claim.release("notRed")
-		r.recordState(rec)
-		r.finish(rec, evidence, started)
-		fmt.Println("✖ 受け入れテストの書式が検証の段とずれています。人が書式を直してから流してください（gofmt / app/web で prettier --write）。")
-		return 4, nil
-	}
-
-	// Red確認：作業前に受け入れテストが落ちることを確かめる。最初から通るテストは何も証明しない
-	red, msg := r.confirmRed(t, wt)
-	rec.Red = msg
-	fmt.Printf("  Red確認: %s\n", msg)
-	dlog := &DecisionLog{Path: filepath.Join(evidence, "decisions.tsv")}
-	dlog.Add("red", "作業前に受け入れテストを回した", "最初から通るテストは何も確かめていないから", "受け入れテスト "+t.AcceptanceDir, map[bool]string{true: "Red（落ちた）", false: "通ってしまった"}[red])
-	if !red {
-		rec.Result = "not-red"
-		r.claim.release("notRed")
-		r.recordState(rec)
-		r.finish(rec, evidence, started)
-		fmt.Println("✖ 受け入れテストが作業前から通っています。チケットかテストを人が見直してください。")
-		return 4, nil
-	}
-
-	fmt.Printf("  作業AI: %s\n", agent.Label)
-	rec.Agent = agent.Label
-	var feedback, lastDiff, lastFailure string
-	var lastGuard *GuardResult
-	var lastGate *GateResult
-	success := false
+	fmt.Printf("  作業AI: %s\n", run.agent.Label)
+	run.rec.Agent = run.agent.Label
+	loop := &attemptLoop{}
 	for n := 1; n <= r.Config.MaxAttempts; n++ {
-		fmt.Printf("── 試行 %d/%d\n", n, r.Config.MaxAttempts)
-		dir := filepath.Join(evidence, fmt.Sprintf("attempt-%d", n))
-		_ = os.MkdirAll(dir, 0o755)
-		prompt := filepath.Join(dir, "prompt.md")
-		_ = os.WriteFile(prompt, []byte(buildPrompt(t, feedback, n, len(r.Config.AgentNewTests) > 0)), 0o644)
-
-		if n > 1 {
-			if err := r.claim.move("work"); err != nil {
-				return 1, err
-			}
-		}
-		usageFile := filepath.Join(dir, "usage.json")
-		res := r.runAgent(agent, wt, prompt, t, n, budget.Left(rec.Usage), usageFile)
-		_ = os.WriteFile(filepath.Join(dir, "agent.log"), []byte(res.Output), 0o644)
-		fmt.Printf("  作業AI 終了コード %d（%.1fs）\n", res.Code, res.Duration.Seconds())
-		u := ReadUsage(agent.Usage, res.Output, usageFile)
-		rec.UsageByAttempt = append(rec.UsageByAttempt, u)
-		rec.Usage.Add(u)
-		fmt.Printf("  使用量: %s\n", u.String())
-
-		// 作業役が「止まって人に聞きたい」と言った（テストやチケットの食い違いなど）。次の試行には進まず、人に返す
-		if b, err := os.ReadFile(filepath.Join(dir, "stop.md")); err == nil && strings.TrimSpace(string(b)) != "" {
-			why := strings.TrimSpace(string(b))
-			rec.StopReason = "worker-stop"
-			rec.WorkerStop = why
-			rec.Tags = append(rec.Tags, "breaker:worker-stop")
-			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "worker-stop", Summary: why})
-			fmt.Printf("  ■ 作業役が止まりました: %s\n", firstLineOf(why))
-			dlog.Add(fmt.Sprintf("attempt-%d", n), "打ち切った（作業役が止まった）", "作業役がテストかチケットの食い違いなどを報告し、人の判断が要るから", fmt.Sprintf("attempt-%d/stop.md", n), "人に聞く")
-			break
-		}
-
-		guard, err := CheckGuard(wt, base, r.Config, "ai", t.Risk)
+		stop, err := r.attempt(run, loop, n, budget)
 		if err != nil {
 			return 1, err
 		}
-		lastGuard = guard
-		_ = writeJSON(filepath.Join(dir, "guard.json"), guard)
-
-		// 回路ブレーカー①：前回と差分がまったく同じ＝進んでいない。回しても同じ結果なので止める
-		diff, _ := Git(wt, "diff", "--cached", base)
-		_ = os.WriteFile(filepath.Join(dir, "diff.patch"), []byte(diff+"\n"), 0o644) // レビュー役が読むだけで差分を見られるように
-		sum := sha256.Sum256([]byte(diff))
-		diffHash := hex.EncodeToString(sum[:])
-		if diffHash == lastDiff {
-			rec.StopReason = "no-progress"
-			rec.Tags = append(rec.Tags, "breaker:no-progress")
-			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "circuit-breaker", Summary: "前回と同じ差分（進捗なし）"})
-			fmt.Println("  ■ 回路ブレーカー: 前回から何も変わっていません。打ち切って人に返します。")
-			dlog.Add(fmt.Sprintf("attempt-%d", n), "打ち切った（回路ブレーカー）", "前回と差分がまったく同じで、回しても進まないから", fmt.Sprintf("attempt-%d/diff.patch", n), "人に差し戻し")
+		if stop {
 			break
 		}
-		lastDiff = diffHash
-
-		var failure string
-		if !guard.OK {
-			fmt.Printf("  NG  見張り（guard）: 違反 %d 件\n", len(guard.Findings))
-			var lines []string
-			kinds := map[string]bool{}
-			for _, f := range guard.Findings {
-				lines = append(lines, fmt.Sprintf("- %s: %s", f.Path, f.Message))
-				kinds[f.Kind] = true
-				failure += f.Kind + f.Path + "|"
-			}
-			for k := range kinds {
-				rec.Tags = append(rec.Tags, "guard:"+k)
-			}
-			feedback = "見張り（guard）で止まりました:\n" + strings.Join(lines, "\n")
-			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "guard", Findings: guard.Findings})
-			dlog.Add(fmt.Sprintf("attempt-%d", n), "見張りで止めた", "保護ファイルの変更かテストの弱体化があったから", fmt.Sprintf("attempt-%d/guard.json", n), fmt.Sprintf("違反 %d 件", len(guard.Findings)))
-		} else {
-			if err := r.claim.move("verify"); err != nil {
-				return 1, err
-			}
-			gate := &Gate{Root: wt, Config: r.Config, Evidence: dir}
-			gr, err := gate.Run("pr")
-			if err != nil {
-				return 1, err
-			}
-			lastGate = gr
-			if gr.OK {
-				if _, err := Git(wt, "-c", "user.name="+botName, "-c", "user.email="+botMail, "commit", "-q", "-m",
-					fmt.Sprintf("%s: %s\n\nFactory-Run: %s\nFactory-Attempt: %d", id, t.Title, runID, n)); err != nil {
-					return 1, err
-				}
-				rec.Attempts = append(rec.Attempts, Attempt{N: n, OK: true})
-				dlog.Add(fmt.Sprintf("attempt-%d", n), "コミットした", "見張りと検証の段（pr）がすべて通ったから", fmt.Sprintf("attempt-%d/gate-pr.json", n), "合格")
-				success = true
-				break
-			}
-			f := gr.FirstFailure()
-			feedback = Feedback(f)
-			failure = Signature(f)
-			rec.Tags = append(rec.Tags, tagsOf(f)...)
-			rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: f.ID, Summary: f.Summary})
-			dlog.Add(fmt.Sprintf("attempt-%d", n), "落ちた理由と直し方だけを次の回に渡した", "生のログを渡すと文脈を食うから", fmt.Sprintf("attempt-%d/feedback.md", n), f.ID+"："+f.Summary)
-		}
-		_ = os.WriteFile(filepath.Join(dir, "feedback.md"), []byte(feedback), 0o644)
-
-		// 予算：使った量が1チケットの予算に届いたら、次の試行はしない（暴走して払い続けないため）
-		if over, why := budget.Over(rec.Usage); over {
-			rec.StopReason = "budget"
-			rec.Tags = append(rec.Tags, "breaker:budget")
-			fmt.Printf("  ■ 予算: %s。打ち切って人に返します。\n", why)
-			dlog.Add(fmt.Sprintf("attempt-%d", n), "打ち切った（予算）", why, "run.json の usage", "人に差し戻し")
-			break
-		}
-
-		// 回路ブレーカー②：同じ失敗が2回続いた＝同じところで詰まっている
-		if failure == lastFailure {
-			rec.StopReason = "same-failure"
-			rec.Tags = append(rec.Tags, "breaker:same-failure")
-			fmt.Println("  ■ 回路ブレーカー: 同じ失敗が2回続きました。打ち切って人に返します。")
-			dlog.Add(fmt.Sprintf("attempt-%d", n), "打ち切った（回路ブレーカー）", "同じ失敗が2回続き、同じところで詰まっているから", fmt.Sprintf("attempt-%d/feedback.md", n), "人に差し戻し")
-			break
-		}
-		lastFailure = failure
 	}
-	rec.Head, _ = Git(wt, "rev-parse", "HEAD")
-	if lastGuard != nil {
-		rec.Risk = &lastGuard.Risk
+	run.rec.Head, _ = Git(run.wt, "rev-parse", "HEAD")
+	if loop.guard != nil {
+		run.rec.Risk = &loop.guard.Risk
 	}
-	if success {
-		rec.Result = "passed"
-		rec.Merge = r.mergeCheck(wt, evidence, rec, lastGuard, mode, dlog)
-		r.claim.release("passed")
-		r.recordState(rec)
-		body := BuildPRBody(t, rec, lastGuard, lastGate, rel)
-		_ = os.WriteFile(filepath.Join(evidence, "pr-body.md"), []byte(body), 0o644)
-		r.finish(rec, evidence, started)
-		fmt.Printf("✔ %s 完了。ブランチ %s にコミットしました。\n", id, branch)
-		fmt.Printf("  PRの説明文（証拠つき）: %s/pr-body.md\n", rel)
-		fmt.Printf("  リスク %s：人の承認 %d 人が必要\n", lastGuard.Risk.Level, lastGuard.Risk.RequiredApprovals)
-		if rec.Merge.Ready {
-			fmt.Println("  マージの目安：OK（" + strings.Join(rec.Merge.Checked, "・") + "）")
-		} else {
-			fmt.Println("  マージの目安：まだマージしない（" + strings.Join(rec.Merge.Reasons, "／") + "）")
-		}
-		fmt.Printf("  次は人の番：差分を見て、よければ push して PR を作る（git push -u origin %s）\n", branch)
+	if loop.success {
+		r.reportPassed(run, loop)
 		return 0, nil
 	}
+	r.reportGaveUp(run)
+	return 2, nil
+}
+
+// ticketRun は、1枚のチケットを流すあいだに持ち回る値。
+type ticketRun struct {
+	t        *Ticket
+	agent    Agent
+	member   string
+	mode     string
+	runID    string
+	branch   string
+	wt       string
+	base     string
+	evidence string
+	rel      string
+	rec      *RunRecord
+	dlog     *DecisionLog
+	started  time.Time
+	claimed  bool
+}
+
+// attemptLoop は、試行をまたいで見比べる値（回路ブレーカー用）と、最後の結果。
+type attemptLoop struct {
+	feedback, lastDiff, lastFailure string
+	guard                           *GuardResult
+	gate                            *GateResult
+	success                         bool
+}
+
+// prepareRun はチケットを読み、取って、作業場所と証拠フォルダを用意し、受け入れテストを固定する。
+// run が nil のときは、code で返す（夜間の安全線などで始める前に止めた）。
+func (r *Runner) prepareRun(id, agentOverride string, budget Budget) (*ticketRun, int, error) {
+	t, err := LoadTicket(r.Root, id)
+	if err != nil {
+		return nil, 1, err
+	}
+	run := &ticketRun{t: t}
+	// チーム：担当者・サブステータスを確かめて、このメンバーがチケットを取る（取り合いは片方だけが勝つ）
+	team := r.Config.Team
+	run.member = team.ResolveMember(r.Member)
+	if team.Enabled() {
+		code, err := r.take(t, run.member)
+		if err != nil || code != 0 {
+			return nil, code, err
+		}
+		run.claimed = true
+		if agentOverride == "" {
+			agentOverride = team.Members[run.member].Agent
+		}
+	}
+	fail := func(code int, err error) (*ticketRun, int, error) {
+		if run.claimed {
+			r.claim.release("stopped")
+		}
+		return nil, code, err
+	}
+	// 作業AIの名前の打ち間違いは、作業場所を作る前に止める
+	if run.agent, err = r.Config.ResolveAgent(agentOverride); err != nil {
+		return fail(1, err)
+	}
+	run.runID = time.Now().Format("20060102-150405")
+	evRoot, workRoot := r.runRoots(run, id)
+	run.mode = firstNonEmpty(r.Mode, os.Getenv("FACTORY_MODE"))
+	if code, err := r.nightGuard(run, id, budget); code != 0 || err != nil {
+		return fail(code, err)
+	}
+	run.evidence = filepath.Join(evRoot, id, run.runID)
+	if err := os.MkdirAll(run.evidence, 0o755); err != nil {
+		return fail(1, err)
+	}
+	run.rel = relPath(r.Root, run.evidence)
+	fmt.Printf("▶ %s「%s」 証拠フォルダ: %s\n", id, t.Title, run.rel)
+
+	// ③実行：チケットごとに git worktree で作業場所とブランチを分ける
+	run.wt = filepath.Join(workRoot, id)
+	if err := r.prepareWorktree(run.wt, run.branch); err != nil {
+		return fail(1, err)
+	}
+	// ①入口：チケットに付いた受け入れテストを工場が入れて、コミットで固定する
+	if run.base, err = r.pinAcceptance(t, run.wt); err != nil {
+		return fail(1, err)
+	}
+	run.rec = &RunRecord{Ticket: id, Title: t.Title, RunID: run.runID, Branch: run.branch, BaseCommit: run.base, BaseRef: r.Base, Tags: []string{}, Member: run.member, Mode: run.mode}
+	if team.Enabled() {
+		run.rec.AIAccount = team.Members[run.member].AIAccount
+		run.rec.TicketBefore = &r.claim.state
+	}
+	run.dlog = &DecisionLog{Path: filepath.Join(run.evidence, "decisions.tsv")}
+	return run, 0, nil
+}
+
+// runRoots は証拠と作業場所の置き場所とブランチ名を決める。チームで使うときはメンバーごとに分ける。
+func (r *Runner) runRoots(run *ticketRun, id string) (evRoot, workRoot string) {
+	prefix := firstNonEmpty(r.BranchPrefix, "ai/")
+	evRoot, workRoot, run.branch = Abs(r.Root, r.Config.EvidenceRoot), Abs(r.Root, r.Config.WorkRoot), prefix+id
+	if r.Config.Team.Enabled() {
+		evRoot, workRoot, run.branch = filepath.Join(evRoot, run.member), filepath.Join(workRoot, run.member), prefix+run.member+"/"+id
+	}
+	return evRoot, workRoot
+}
+
+// nightGuard は夜間の安全線：作業を始める前に止めるもの。止めるときは 0 以外を返す。
+func (r *Runner) nightGuard(run *ticketRun, id string, budget Budget) (int, error) {
+	if run.mode != "" && run.mode != "night" {
+		return 1, fmt.Errorf("--mode は night か空です（%q）", run.mode)
+	}
+	if run.mode != "night" {
+		return 0, nil
+	}
+	if r.Config.Night.RequireBudget && budget.MaxCostUSD <= 0 && budget.MaxTokens <= 0 {
+		fmt.Println("✖ 夜間モードは予算の上限なしでは回しません（harness/factory.json の budget か --max-cost）")
+		return 6, nil
+	}
+	if r.Config.Night.OnePRPerTicket {
+		for _, ref := range []string{"refs/heads/" + run.branch, "refs/remotes/origin/" + run.branch} {
+			if _, err := Git(r.Root, "rev-parse", "--verify", "-q", ref); err == nil {
+				fmt.Printf("✖ 1チケット1PR：%s のブランチ %s がもう残っています。前のPRを人が片づけてから流します\n", id, run.branch)
+				return 6, nil
+			}
+		}
+	}
+	return 0, nil
+}
+
+// preflight は作業AIを動かす前の確認（受け入れテストの書式と Red）。done なら code で返す。
+func (r *Runner) preflight(run *ticketRun) (code int, done bool) {
+	t, rec := run.t, run.rec
+	// 書式の確認：人が書いた受け入れテストの書式が、検証の段の書式チェックと合っているか。
+	// ずれていると作業AIは（テストを直せないので）何度やっても通せない。AIを動かす前に人へ返す
+	if bad := r.acceptanceFormat(t, run.wt); len(bad) > 0 {
+		rec.Result = "not-formatted"
+		rec.Red = "受け入れテストの書式がずれている：" + strings.Join(bad, ", ")
+		fmt.Printf("  書式の確認: %s\n", rec.Red)
+		r.stopEarly(run, "notRed")
+		fmt.Println("✖ 受け入れテストの書式が検証の段とずれています。人が書式を直してから流してください（gofmt / app/web で prettier --write）。")
+		return 4, true
+	}
+	// Red確認：作業前に受け入れテストが落ちることを確かめる。最初から通るテストは何も証明しない
+	red, msg := r.confirmRed(t, run.wt)
+	rec.Red = msg
+	fmt.Printf("  Red確認: %s\n", msg)
+	run.dlog.Add("red", "作業前に受け入れテストを回した", "最初から通るテストは何も確かめていないから", "受け入れテスト "+t.AcceptanceDir, map[bool]string{true: "Red（落ちた）", false: "通ってしまった"}[red])
+	if !red {
+		rec.Result = "not-red"
+		r.stopEarly(run, "notRed")
+		fmt.Println("✖ 受け入れテストが作業前から通っています。チケットかテストを人が見直してください。")
+		return 4, true
+	}
+	return 0, false
+}
+
+// stopEarly は作業AIを動かす前に止めたときの後始末（状態を返して、記録を書く）。
+func (r *Runner) stopEarly(run *ticketRun, state string) {
+	r.claim.release(state)
+	r.recordState(run.rec)
+	r.finish(run.rec, run.evidence, run.started)
+}
+
+// attempt は1回の試行（作業AI → 見張り → 検証の段）。stop が true なら、それ以上試行しない。
+func (r *Runner) attempt(run *ticketRun, loop *attemptLoop, n int, budget Budget) (stop bool, err error) {
+	fmt.Printf("── 試行 %d/%d\n", n, r.Config.MaxAttempts)
+	rec, step := run.rec, fmt.Sprintf("attempt-%d", n)
+	dir := filepath.Join(run.evidence, step)
+	_ = os.MkdirAll(dir, 0o755)
+	prompt := filepath.Join(dir, "prompt.md")
+	_ = os.WriteFile(prompt, []byte(buildPrompt(run.t, loop.feedback, n, len(r.Config.AgentNewTests) > 0)), 0o644)
+	if n > 1 {
+		if err := r.claim.move("work"); err != nil {
+			return true, err
+		}
+	}
+	r.runAndMeasure(run, dir, prompt, n, budget)
+
+	// 作業役が「止まって人に聞きたい」と言った（テストやチケットの食い違いなど）。次の試行には進まず、人に返す
+	if b, err := os.ReadFile(filepath.Join(dir, "stop.md")); err == nil && strings.TrimSpace(string(b)) != "" {
+		why := strings.TrimSpace(string(b))
+		rec.StopReason, rec.WorkerStop = "worker-stop", why
+		rec.Tags = append(rec.Tags, "breaker:worker-stop")
+		rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "worker-stop", Summary: why})
+		fmt.Printf("  ■ 作業役が止まりました: %s\n", firstLineOf(why))
+		run.dlog.Add(step, "打ち切った（作業役が止まった）", "作業役がテストかチケットの食い違いなどを報告し、人の判断が要るから", step+"/stop.md", "人に聞く")
+		return true, nil
+	}
+	guard, err := CheckGuard(run.wt, run.base, r.Config, "ai", run.t.Risk)
+	if err != nil {
+		return true, err
+	}
+	loop.guard = guard
+	_ = writeJSON(filepath.Join(dir, "guard.json"), guard)
+
+	// 回路ブレーカー①：前回と差分がまったく同じ＝進んでいない。回しても同じ結果なので止める
+	if r.noProgress(run, loop, dir, step, n) {
+		return true, nil
+	}
+	failure, passed, err := r.checkAttempt(run, loop, guard, dir, step, n)
+	if err != nil || passed {
+		return true, err
+	}
+	_ = os.WriteFile(filepath.Join(dir, "feedback.md"), []byte(loop.feedback), 0o644)
+	return r.breakers(run, loop, failure, step, budget), nil
+}
+
+// runAndMeasure は作業AIを1回動かして、ログと使用量を残す。
+func (r *Runner) runAndMeasure(run *ticketRun, dir, prompt string, n int, budget Budget) {
+	usageFile := filepath.Join(dir, "usage.json")
+	res := r.runAgent(run.agent, run.wt, prompt, run.t, n, budget.Left(run.rec.Usage), usageFile)
+	_ = os.WriteFile(filepath.Join(dir, "agent.log"), []byte(res.Output), 0o644)
+	fmt.Printf("  作業AI 終了コード %d（%.1fs）\n", res.Code, res.Duration.Seconds())
+	u := ReadUsage(run.agent.Usage, res.Output, usageFile)
+	run.rec.UsageByAttempt = append(run.rec.UsageByAttempt, u)
+	run.rec.Usage.Add(u)
+	fmt.Printf("  使用量: %s\n", u.String())
+}
+
+// noProgress は、差分が前回とまったく同じなら打ち切る（回路ブレーカー①）。差分はレビュー役のために残す。
+func (r *Runner) noProgress(run *ticketRun, loop *attemptLoop, dir, step string, n int) bool {
+	diff, _ := Git(run.wt, "diff", "--cached", run.base)
+	_ = os.WriteFile(filepath.Join(dir, "diff.patch"), []byte(diff+"\n"), 0o644) // レビュー役が読むだけで差分を見られるように
+	sum := sha256.Sum256([]byte(diff))
+	diffHash := hex.EncodeToString(sum[:])
+	if diffHash != loop.lastDiff {
+		loop.lastDiff = diffHash
+		return false
+	}
+	rec := run.rec
+	rec.StopReason = "no-progress"
+	rec.Tags = append(rec.Tags, "breaker:no-progress")
+	rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "circuit-breaker", Summary: "前回と同じ差分（進捗なし）"})
+	fmt.Println("  ■ 回路ブレーカー: 前回から何も変わっていません。打ち切って人に返します。")
+	run.dlog.Add(step, "打ち切った（回路ブレーカー）", "前回と差分がまったく同じで、回しても進まないから", step+"/diff.patch", "人に差し戻し")
+	return true
+}
+
+// checkAttempt は見張りと検証の段で試行を判定する。合格ならコミットして passed を返す。
+// 落ちたら次の回に渡す直し方（loop.feedback）と、失敗の指紋（同じ失敗の見分け用）を返す。
+func (r *Runner) checkAttempt(run *ticketRun, loop *attemptLoop, guard *GuardResult, dir, step string, n int) (failure string, passed bool, err error) {
+	rec := run.rec
+	if !guard.OK {
+		fmt.Printf("  NG  見張り（guard）: 違反 %d 件\n", len(guard.Findings))
+		var lines []string
+		kinds := map[string]bool{}
+		for _, f := range guard.Findings {
+			lines = append(lines, fmt.Sprintf("- %s: %s", f.Path, f.Message))
+			kinds[f.Kind] = true
+			failure += f.Kind + f.Path + "|"
+		}
+		for k := range kinds {
+			rec.Tags = append(rec.Tags, "guard:"+k)
+		}
+		loop.feedback = "見張り（guard）で止まりました:\n" + strings.Join(lines, "\n")
+		rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "guard", Findings: guard.Findings})
+		run.dlog.Add(step, "見張りで止めた", "保護ファイルの変更かテストの弱体化があったから", step+"/guard.json", fmt.Sprintf("違反 %d 件", len(guard.Findings)))
+		return failure, false, nil
+	}
+	if err := r.claim.move("verify"); err != nil {
+		return "", false, err
+	}
+	gate := &Gate{Root: run.wt, Config: r.Config, Evidence: dir}
+	gr, err := gate.Run("pr")
+	if err != nil {
+		return "", false, err
+	}
+	loop.gate = gr
+	if gr.OK {
+		if _, err := Git(run.wt, "-c", "user.name="+botName, "-c", "user.email="+botMail, "commit", "-q", "-m",
+			fmt.Sprintf("%s: %s\n\nFactory-Run: %s\nFactory-Attempt: %d", run.rec.Ticket, run.t.Title, run.runID, n)); err != nil {
+			return "", false, err
+		}
+		rec.Attempts = append(rec.Attempts, Attempt{N: n, OK: true})
+		run.dlog.Add(step, "コミットした", "見張りと検証の段（pr）がすべて通ったから", step+"/gate-pr.json", "合格")
+		loop.success = true
+		return "", true, nil
+	}
+	f := gr.FirstFailure()
+	loop.feedback = Feedback(f)
+	rec.Tags = append(rec.Tags, tagsOf(f)...)
+	rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: f.ID, Summary: f.Summary})
+	run.dlog.Add(step, "落ちた理由と直し方だけを次の回に渡した", "生のログを渡すと文脈を食うから", step+"/feedback.md", f.ID+"："+f.Summary)
+	return Signature(f), false, nil
+}
+
+// breakers は予算と回路ブレーカー②（同じ失敗が2回続いた）を見る。止めるなら true。
+func (r *Runner) breakers(run *ticketRun, loop *attemptLoop, failure, step string, budget Budget) bool {
+	rec := run.rec
+	// 予算：使った量が1チケットの予算に届いたら、次の試行はしない（暴走して払い続けないため）
+	if over, why := budget.Over(rec.Usage); over {
+		rec.StopReason = "budget"
+		rec.Tags = append(rec.Tags, "breaker:budget")
+		fmt.Printf("  ■ 予算: %s。打ち切って人に返します。\n", why)
+		run.dlog.Add(step, "打ち切った（予算）", why, "run.json の usage", "人に差し戻し")
+		return true
+	}
+	// 回路ブレーカー②：同じ失敗が2回続いた＝同じところで詰まっている
+	if failure == loop.lastFailure {
+		rec.StopReason = "same-failure"
+		rec.Tags = append(rec.Tags, "breaker:same-failure")
+		fmt.Println("  ■ 回路ブレーカー: 同じ失敗が2回続きました。打ち切って人に返します。")
+		run.dlog.Add(step, "打ち切った（回路ブレーカー）", "同じ失敗が2回続き、同じところで詰まっているから", step+"/feedback.md", "人に差し戻し")
+		return true
+	}
+	loop.lastFailure = failure
+	return false
+}
+
+// reportPassed は合格したときの後始末：マージの目安を出し、PRの説明文を書いて、次の人の番を伝える。
+func (r *Runner) reportPassed(run *ticketRun, loop *attemptLoop) {
+	rec := run.rec
+	rec.Result = "passed"
+	rec.Merge = r.mergeCheck(run.wt, run.evidence, rec, loop.guard, run.mode, run.dlog)
+	r.claim.release("passed")
+	r.recordState(rec)
+	body := BuildPRBody(run.t, rec, loop.guard, loop.gate, run.rel)
+	_ = os.WriteFile(filepath.Join(run.evidence, "pr-body.md"), []byte(body), 0o644)
+	r.finish(rec, run.evidence, run.started)
+	fmt.Printf("✔ %s 完了。ブランチ %s にコミットしました。\n", rec.Ticket, run.branch)
+	fmt.Printf("  PRの説明文（証拠つき）: %s/pr-body.md\n", run.rel)
+	fmt.Printf("  リスク %s：人の承認 %d 人が必要\n", loop.guard.Risk.Level, loop.guard.Risk.RequiredApprovals)
+	if rec.Merge.Ready {
+		fmt.Println("  マージの目安：OK（" + strings.Join(rec.Merge.Checked, "・") + "）")
+	} else {
+		fmt.Println("  マージの目安：まだマージしない（" + strings.Join(rec.Merge.Reasons, "／") + "）")
+	}
+	fmt.Printf("  次は人の番：差分を見て、よければ push して PR を作る（git push -u origin %s）\n", run.branch)
+}
+
+// reportGaveUp は通らなかったときの後始末：チケットを人に返し、理由を伝える。
+func (r *Runner) reportGaveUp(run *ticketRun) {
+	rec := run.rec
 	rec.Result = "gave-up"
 	if rec.StopReason == "worker-stop" {
 		r.claim.release("asked") // 人-回答待ち（flow に asked がなければ止まったまま）
@@ -387,13 +500,12 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 		r.claim.release("stopped")
 	}
 	r.recordState(rec)
-	r.finish(rec, evidence, started)
+	r.finish(rec, run.evidence, run.started)
 	why := map[string]string{"no-progress": "進捗がなくなった", "same-failure": "同じ失敗をくり返した", "budget": "予算に届いた", "worker-stop": "作業役が人に聞きたいことを残して止まった"}[rec.StopReason]
 	if why == "" {
 		why = fmt.Sprintf("%d 回で通らなかった", r.Config.MaxAttempts)
 	}
-	fmt.Printf("✖ %s は%sので、人に差し戻します。証拠: %s\n", id, why, rel)
-	return 2, nil
+	fmt.Printf("✖ %s は%sので、人に差し戻します。証拠: %s\n", rec.Ticket, why, run.rel)
 }
 
 // finish は run.json と history.jsonl（⑥記録）に書く。evidenceRoot を共有フォルダに向ければ、記録はリポジトリの外に残る。

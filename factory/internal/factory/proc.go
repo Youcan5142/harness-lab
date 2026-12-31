@@ -74,7 +74,7 @@ func linkDir(src, dst string) error {
 		return err
 	}
 	if r := Run(filepath.Dir(dst), time.Minute, nil, "cmd.exe", "/d", "/c", "mklink", "/J", dst, src); !r.OK() {
-		return fmt.Errorf("リンクを作れません（%v）: %s", err, r.Output)
+		return fmt.Errorf("リンクを作れません（%w）: %s", err, r.Output)
 	}
 	return nil
 }

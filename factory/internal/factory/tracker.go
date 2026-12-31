@@ -59,7 +59,7 @@ func (f FileTracker) Update(id string, from, to TicketState) error {
 		}
 		// Windows では、ほかの人が消している途中のロックを作ろうとすると「Access is denied」になる（Windows の CI で見つかった）。
 		// それも「使用中」として待つ
-		if !errors.Is(err, os.ErrExist) && !(runtime.GOOS == "windows" && errors.Is(err, os.ErrPermission)) {
+		if !errors.Is(err, os.ErrExist) && (runtime.GOOS != "windows" || !errors.Is(err, os.ErrPermission)) {
 			return err
 		}
 		time.Sleep(100 * time.Millisecond)
