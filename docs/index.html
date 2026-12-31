@@ -46,11 +46,36 @@
 <p>工場ツールの画面（ダッシュボード）は作っていません。証拠は JSON と Markdown で残るので、まずはそれで十分と判断しました。</p>
 
 <h2>まず動かす</h2>
-<pre><code>cd app/web &amp;&amp; npm ci &amp;&amp; cd ../..   # 画面の依存（最初の1回）
+<p>工場（このリポジトリ）と題材アプリ（<a href="https://github.com/Youcan5142/harness-lab-sample-app">harness-lab-sample-app</a>）は別のリポジトリです。隣どうしに取り出し、題材アプリの中で動かします。</p>
+<pre><code>git clone https://github.com/Youcan5142/harness-lab
+git clone https://github.com/Youcan5142/harness-lab-sample-app
+cd harness-lab-sample-app
+(cd app/web &amp;&amp; npm ci)              # 画面の依存（最初の1回）
 ./factory.sh gate --stage pr        # 普段の検証の段
 ./factory.sh run --ticket T-001 --member alice   # 担当の alice がチケットを工場に流す
 ./factory.sh sensors                # センサーが本当に鳴るか確かめる</code></pre>
-<p>Windows は <code>./factory.ps1</code>。必要なもの：Go 1.24 以上、Node.js 22 以上、git。</p>
+<p>Windows は <code>./factory.ps1</code>。必要なもの：Go 1.27 以上、Node.js 22 以上、git。自分のリポジトリに入れるなら <a href="#install">factory install</a>。</p>
+
+<h2 id="install">自分のリポジトリに入れる・外す</h2>
+<p>工場の本体（Go のコマンド）は harness-lab に置いたまま、入れる先には AI へのガイドと見張りの設定と呼び出し口（<code>factory.sh</code>・<code>factory.ps1</code>）だけを置きます。製品のコードと工場がまざらないようにするためで、題材アプリもこの形で入れています。</p>
+<pre><code>./factory.sh install --target ../my-repo --dry-run          # 何が入るかだけ見る
+./factory.sh install --target ../my-repo --with e2e,watch   # 基本セット＋選んだ部品（--with を省くと1つずつ聞く）
+./factory.sh uninstall --target ../my-repo                  # 入れたときのままのファイルだけ消す</code></pre>
+<div class="table-wrap"><table>
+<tr><th>部品</th><th>中身</th></tr>
+<tr><td>base（必須）</td><td>AGENTS.md・原則・見張りのルール・検証の段の設定・CI・呼び出し口・スキル（判断ルール・目標・小さく試す・原因を探す）・役割</td></tr>
+<tr><td>e2e</td><td>ブラウザの E2E と録画の手（テストは自分のリポジトリで書く）</td></tr>
+<tr><td>explore</td><td>探索テストの手</td></tr>
+<tr><td>browse</td><td>agent-browser の手と、ブラウザの道具の使い分けのスキル</td></tr>
+<tr><td>watch</td><td>常時センサー（脆弱性・使われていないコード・重複・ルールの見直し時期）を毎晩</td></tr>
+<tr><td>night</td><td>夜間モードの安全線</td></tr>
+</table></div>
+<ul>
+  <li>もうあって中身が違うファイルがあれば、何も書かずに違いを見せて止まります（上書きしない）</li>
+  <li>入れたものは <code>harness/installed.json</code> に指紋（SHA-256）つきで残ります。外すときは、入れたときのままのファイルだけを消し、書き換えたファイルは残して知らせます</li>
+  <li>呼び出し口は、<code>FACTORY_HOME</code>・<code>.harness-lab/</code>（CI が取り出す場所）・隣の <code>../harness-lab</code> の順に工場を探してビルドします。工場が使う Go の道具（govulncheck など）も harness-lab の版でビルドします</li>
+  <li>CI では、空のリポジトリに全部の部品を入れて pr の段を通し、外して何も残らないことを、Linux と Windows で毎回確かめています</li>
+</ul>
 
 <h2>このサンプルでやっていないこと</h2>
 <ul>

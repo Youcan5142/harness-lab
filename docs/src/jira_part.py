@@ -1,6 +1,7 @@
 # ---------------- Jiraでの運用案（exec'd from gen.py）
 import json as _json2
-_cfg = _json2.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "harness", "factory.json"), encoding="utf-8"))
+# 設定は題材アプリ（harness-lab-sample-app）のもの。build.sh が SAMPLE_APP_DIR に場所を入れる
+_cfg = _json2.load(open(os.path.join(os.environ.get("SAMPLE_APP_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."), "harness", "factory.json"), encoding="utf-8"))
 _team = _cfg["team"]
 _ss = _team["subStatus"]
 e = html.escape

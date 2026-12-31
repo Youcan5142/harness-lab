@@ -79,7 +79,7 @@ python3 -I -c 'import sys; p=sys.argv[1]; s=open(p, encoding="utf-8").read(); op
 cp "$out/App.tsx" app/web/src/App.tsx
 
 feedback="$sample/$(ls -t .factory/evidence/*/T-001/*/attempt-1/feedback.md | head -1)"
-python3 -I "$lab/docs/src/gen.py" "$lab/docs" "$out" "$feedback"
+SAMPLE_APP_DIR="$sample" python3 -I "$lab/docs/src/gen.py" "$lab/docs" "$out" "$feedback"
 
 # デモで作った作業場所とブランチを片づける（main には何も残さない）
 for t in T-001:alice T-002:alice T-003:bob T-004:bob; do

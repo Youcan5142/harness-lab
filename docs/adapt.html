@@ -24,7 +24,7 @@
 <tr><td>tickets/ の ticket.md</td><td>Jira のチケット</td><td>変換する小さな部品が JSON を作り、<code>factory import-ticket</code> に渡す</td></tr>
 <tr><td><code>--agent mock</code></td><td><code>--agent copilot</code>（Copilot CLI）</td><td><code>harness/factory.json</code> の <code>agents</code></td></tr>
 <tr><td>git worktree</td><td>同じ</td><td>なし。ネットワークと秘密は分けないので、権限を絞ったbot用アカウントで動かす</td></tr>
-<tr><td>ガイドとセンサーの一式</td><td>新しいリポジトリ</td><td><code>factory scaffold --dest DIR --module NAME</code> で写す。次にやることは写した先の <code>HARNESS.md</code></td></tr>
+<tr><td>ガイドとセンサーの一式</td><td>自分のリポジトリ</td><td><code>factory install --target DIR</code> で入れ、<code>factory uninstall</code> で外す（<a href="index.html#install">入れる・外す</a>）</td></tr>
 <tr><td>探索テスト（Playwright で画面を歩き回る）</td><td>そのまま</td><td>性質は <code>app/web/explore/properties.ts</code>。自分の画面に合わせて性質と操作を書き直す</td></tr>
 <tr><td>guard と human-reviewed ラベル</td><td>Bitbucket のマージチェック＋必須レビュアー</td><td>CI で <code>factory guard --json</code> を回し、必要な承認数を読む</td></tr>
 <tr><td>GitHub Actions</td><td>Bitbucket Pipelines</td><td>段（smoke・pr・nightly）の分け方はそのまま</td></tr>
@@ -101,7 +101,7 @@
 <tr><td>Claude Code のフック</td><td><code>.claude/settings.json</code> は <code>factory.sh</code> を呼ぶ。Windows の Claude Code は Git Bash で動くので、そのまま動く想定（本物の Windows の Claude Code では確かめていない）</td></tr>
 <tr><td>Copilot のフック</td><td><code>.github/hooks/factory.json</code> に PowerShell 用の <code>factory.ps1</code> も書いてある</td></tr>
 <tr><td>agent-browser（AI が画面を触る道具）</td><td>Windows x64 の実行ファイルがある。CI の Windows でも browse の段を回している</td></tr>
-<tr><td>ひな形（scaffold）</td><td>写した先のリポジトリで pr の段が通るかを、CI の Windows でも毎回確かめている</td></tr>
+<tr><td>install・uninstall</td><td>空のリポジトリに入れて pr の段を通し、外して何も残らないことを、CI の Windows でも毎回確かめている</td></tr>
 <tr><td>説明ページを作り直す <code>docs/src/build.sh</code></td><td>bash と python3 が要る。作り直すのは持ち主だけなので、Windows では Git Bash か WSL で</td></tr>
 </table></div>
 <div class="note warn">Windows の CI で本物の穴が3つ見つかり、直しました。(1) 受け入れテストの置き場所の確かめ：<code>/etc</code> や <code>C:x</code> を、Windows では絶対パスと見なさず通していた。(2) 設定に書いた1行のコマンド（管理AIなど）：引用符つきのパスを cmd.exe が読めず、管理AIが動いていなかった。(3) チケットの状態のロック：20人が同時に取ると、消している途中のロックで「Access is denied」になることがあった（共有フォルダでチーム開発するときに効く）。</div>
