@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// 秘密の見張り（secrets）：API キーや秘密鍵がコミットされる前に止める。AI は動かすために
+// 秘密のチェック（secrets）：API キーや秘密鍵がコミットされる前に止める。AI は動かすために
 // 鍵を設定ファイルやテストに書き込むことがある。いったん push した鍵は消しても取り戻せない。
 // Martin Fowler のサイトの「Maintainability sensors」は GitLeaks をコミット前のフックで回している。
 // ここでは追加の道具なしで、よく漏れる形だけを正規表現で探す（GitLeaks ほど広くはない）。
@@ -54,7 +54,7 @@ func (g *Gate) secrets() *Step {
 		for _, p := range secretPatterns {
 			if loc := p.re.FindIndex(b); loc != nil {
 				line := bytes.Count(b[:loc[0]], []byte("\n")) + 1
-				// 値そのものは出さない（ログや証拠に鍵が残らないように）
+				// 値そのものは出さない（ログやエビデンスに鍵が残らないように）
 				s.Details = append(s.Details, fmt.Sprintf("%s:%d に %sらしいものがある。消して、鍵は環境変数か秘密の置き場に移す（もう push したなら鍵を無効にする）", rel, line, p.id))
 			}
 		}

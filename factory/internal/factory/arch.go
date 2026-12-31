@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// アーキテクチャの見張り（フィットネス関数）：層とモジュールの境目の決まりを、毎回の検証で機械に確かめさせる。
-// 「計算の層は HTTP を知らない」「画面の部品は E2E のコードを読まない」のような決まりは、レビューの指摘では
+// アーキテクチャチェック（フィットネス関数）：層とモジュールの境目の決まりを、毎回の検証で機械に確かめさせる。
+// 「計算の層は HTTP を知らない」「画面のコンポーネントは E2E のコードを読まない」のような決まりは、レビューの指摘では
 // すぐ崩れる（AIは近くのコードを真似るので、1か所崩れると広がる）。決まりは harness/architecture.json に書く。
 
 // ArchRules は harness/architecture.json の中身。
@@ -52,7 +52,7 @@ func LoadArchRules(root string) (*ArchRules, error) {
 
 func (g *Gate) arch() *Step {
 	start := time.Now()
-	s := &Step{ID: "arch", Title: "アーキテクチャの見張り（層の決まり）"}
+	s := &Step{ID: "arch", Title: "アーキテクチャチェック（アーキテクチャルール）"}
 	defer func() { s.Seconds = time.Since(start).Seconds() }()
 	rules, err := LoadArchRules(g.Root)
 	if err != nil {

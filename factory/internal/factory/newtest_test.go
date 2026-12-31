@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// 作業AIは新しいテストを足せるが、前からあるテストは書き換えられない。
+// コーディングエージェントは新しいテストを足せるが、前からあるテストは書き換えられない。
 func TestGuardLetsAgentAddButNotChangeTests(t *testing.T) {
 	repo := gitRepo(t)
 	if err := os.MkdirAll(filepath.Join(repo, "app/x"), 0o755); err != nil {

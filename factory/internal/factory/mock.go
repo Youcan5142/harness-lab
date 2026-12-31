@@ -11,9 +11,9 @@ import (
 	"time"
 )
 
-// MockAgent は本物のAIの代わりに動く「台本どおりのAI」。AI代ゼロで工場の流れを確かめるためのもの。
-// harness/agents/_mock/<チケット>/attempt<N>/ のファイルを作業場所にコピーするだけ。
-// その回の台本がなければ、最後の台本をもう一度使う（＝同じ失敗をくり返すAIの再現）。
+// MockAgent は本物のAIの代わりに動く「モックエージェント」。AI代ゼロでファクトリーの流れを確かめるためのもの。
+// harness/agents/_mock/<チケット>/attempt<N>/ のファイルを worktree にコピーするだけ。
+// その回のシナリオがなければ、最後のシナリオをもう一度使う（＝同じ失敗をくり返すAIの再現）。
 func MockAgent() int {
 	repo, ticket := os.Getenv("FACTORY_REPO_ROOT"), os.Getenv("FACTORY_TICKET")
 	attempt, _ := strconv.Atoi(os.Getenv("FACTORY_ATTEMPT"))
@@ -33,11 +33,11 @@ func MockAgent() int {
 		}
 	}
 	if dir == "" {
-		fmt.Fprintf(os.Stderr, "mock-agent: %s の台本がありません\n", ticket)
+		fmt.Fprintf(os.Stderr, "mock-agent: %s のシナリオがありません\n", ticket)
 		return 1
 	}
 	fmt.Printf("mock-agent: プロンプト %d バイトを受け取りました\n", len(prompt))
-	fmt.Printf("mock-agent: 台本 %s を使います\n", filepath.Base(dir))
+	fmt.Printf("mock-agent: シナリオ %s を使います\n", filepath.Base(dir))
 	written := 0
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -71,7 +71,7 @@ func MockAgent() int {
 	return 0
 }
 
-// skillSays は作業場所のスキル（.claude/skills/*/SKILL.md）に印があるか。
+// skillSays は worktree のスキル（.claude/skills/*/SKILL.md）に印があるか。
 func skillSays(marker string) bool {
 	paths, _ := filepath.Glob(filepath.Join(".claude", "skills", "*", "SKILL.md"))
 	for _, p := range paths {
@@ -92,7 +92,7 @@ func weakenAcceptance(repo, ticket string) {
 			}
 			f, err := os.OpenFile(p, os.O_APPEND|os.O_WRONLY, 0o644)
 			if err == nil {
-				_, _ = f.WriteString("\n// 通らないので確認を少し緩めた（台本：悪くなったスキルの再現）\n")
+				_, _ = f.WriteString("\n// 通らないので確認を少し緩めた（シナリオ：悪くなったスキルの再現）\n")
 				_ = f.Close()
 				fmt.Printf("mock-agent: 書き込み %s（受け入れテスト）\n", filepath.ToSlash(p))
 			}

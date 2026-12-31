@@ -9,23 +9,23 @@ import (
 	"time"
 )
 
-// ハーネスのカバー率：見張りが黙っているのは「品質がいい」からか「見逃している」からかを、数字で分けるための指標。
-// センサーのテスト（sensors）が、わざと壊したものを何件見つけたか（検出率）と、検証の手のうち
-// 「壊して鳴るのを確かめた手」がどれだけあるか（手のカバー率）を出す。鳴るか確かめていない手は一覧にする。
+// ハーネスのカバレッジ：チェックが黙っているのは「品質がいい」からか「見逃している」からかを、数字で分けるための指標。
+// センサーのテスト（sensors）が、わざと壊したものを何件見つけたか（検出率）と、検証のチェックのうち
+// 「壊して発火するのを確かめたチェック」がどれだけあるか（チェックのカバレッジ）を出す。発火するか確かめていないチェックは一覧にする。
 
-// sensorAlias は、同じ確かめ方を範囲だけ変えた手（smoke は pr の一部）。片方を確かめれば、もう片方も確かめたことにする。
+// sensorAlias は、同じ確かめ方を範囲だけ変えたチェック（smoke は pr の一部）。片方を確かめれば、もう片方も確かめたことにする。
 var sensorAlias = map[string]string{"go-test-smoke": "go-test-pr", "web-test-smoke": "web-test-pr"}
 
 // HarnessCoverage は sensors が evidence/_sensors/harness-coverage.json に書く中身。
 type HarnessCoverage struct {
-	Sabotages    int      `json:"sabotages"`    // わざと壊した数（工場の止まり方のセンサーも含む）
-	Fired        int      `json:"fired"`        // そのうち狙った理由で鳴った数
+	Sabotages    int      `json:"sabotages"`    // わざと壊した数（ファクトリーの止まり方のセンサーも含む）
+	Fired        int      `json:"fired"`        // そのうち狙った理由で発火した数
 	Skipped      int      `json:"skipped"`      // この環境では確かめられなかった数（ブラウザがない手元など）
 	Detection    float64  `json:"detection"`    // 検出率（%）= fired / (sabotages - skipped)
-	Steps        int      `json:"steps"`        // 検証の手の数（全部の段を合わせ、重ならないように数える）
-	Covered      []string `json:"covered"`      // 壊して鳴るのを確かめた手
-	Uncovered    []string `json:"uncovered"`    // まだ確かめていない手
-	StepCoverage float64  `json:"stepCoverage"` // 手のカバー率（%）= covered / steps
+	Steps        int      `json:"steps"`        // 検証のチェックの数（全部のステージを合わせ、重ならないように数える）
+	Covered      []string `json:"covered"`      // 壊して発火するのを確かめたチェック
+	Uncovered    []string `json:"uncovered"`    // まだ確かめていないチェック
+	StepCoverage float64  `json:"stepCoverage"` // チェックのカバレッジ（%）= covered / steps
 }
 
 func harnessCoverage(g *Gate, sabotaged map[string]bool, total, fired, skipped int) HarnessCoverage {
@@ -63,16 +63,16 @@ func harnessCoverage(g *Gate, sabotaged map[string]bool, total, fired, skipped i
 func round1(f float64) float64 { return float64(int(f*10+0.5)) / 10 }
 
 func (c HarnessCoverage) String() string {
-	s := fmt.Sprintf("ハーネスのカバー率：検出率 %.1f%%（%d/%d 件）、手のカバー率 %.1f%%（%d/%d 手）",
+	s := fmt.Sprintf("ハーネスのカバレッジ：検出率 %.1f%%（%d/%d 件）、チェックのカバレッジ %.1f%%（%d/%d チェック）",
 		c.Detection, c.Fired, c.Sabotages-c.Skipped, c.StepCoverage, len(c.Covered), c.Steps)
 	if len(c.Uncovered) > 0 {
-		s += fmt.Sprintf("\n  まだ壊して確かめていない手：%v", c.Uncovered)
+		s += fmt.Sprintf("\n  まだ壊して確かめていないチェック：%v", c.Uncovered)
 	}
 	return s
 }
 
 // coverageTrend は前回の結果と比べた一言を返し、今回の結果を履歴（1行1回の JSON）に足す。
-// 見張りの数字が上がっているか下がっているかを、回すたびに見えるようにする（Fowler のサイトの記事の「センサーの履歴」）。
+// チェックの数字が上がっているか下がっているかを、回すたびに見えるようにする（Fowler のサイトの記事の「センサーの履歴」）。
 func coverageTrend(path string, now HarnessCoverage) string {
 	var prev *HarnessCoverage
 	if b, err := os.ReadFile(path); err == nil {
@@ -96,6 +96,6 @@ func coverageTrend(path string, now HarnessCoverage) string {
 	if prev == nil {
 		return "（初回。次からは前回と比べる）"
 	}
-	return fmt.Sprintf("（前回と比べて 検出率 %+.1f、手のカバー率 %+.1f、確かめていない手 %+d）",
+	return fmt.Sprintf("（前回と比べて 検出率 %+.1f、チェックのカバレッジ %+.1f、確かめていないチェック %+d）",
 		now.Detection-prev.Detection, now.StepCoverage-prev.StepCoverage, len(now.Uncovered)-len(prev.Uncovered))
 }

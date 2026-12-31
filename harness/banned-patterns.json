@@ -8,7 +8,7 @@
     "except": [
       "**/*_test.go"
     ],
-    "message": "工場の中身（internal）でプロセスを止めない。error か終了コードを返して、止めるかどうかは factory/cmd の main で決める（テストできなくなるため）。",
+    "message": "ファクトリーの中身（internal）でプロセスを止めない。error か終了コードを返して、止めるかどうかは factory/cmd の main で決める（テストできなくなるため）。",
     "origin": "harness-lab 自身のルール",
     "reviewed": "2026-12-31"
   }

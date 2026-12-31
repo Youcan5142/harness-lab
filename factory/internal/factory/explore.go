@@ -13,16 +13,16 @@ import (
 	"time"
 )
 
-// 探索テスト：画面を手順を決めずに操作して、app/web/explore/properties.ts に書いた
-// 「どの状態でも成り立つはずの性質」が破れないか探す。E2E は決まった手順を確かめる。こちらは、
+// プロパティベーステスト：画面を手順を決めずに操作して、app/web/explore/properties.ts に書いた
+// 「どの状態でも成り立つはずのプロパティ」が破れないか探す。E2E は決まった手順を確かめる。こちらは、
 // 書いた人が思いつかなかった操作の組み合わせを探す。Playwright だけで動くので、Windows・Mac・Linux のどれでも回る。
-// 破れたら、どの性質がどんな値で破れたか・直前の操作・最後の画面・くり返し方（シード）を返す。
+// 破れたら、どのプロパティがどんな値で破れたか・直前の操作・最後の画面・くり返し方（シード）を返す。
 
 // ExploreConfig は harness/factory.json の explore。
 type ExploreConfig struct {
-	// Config は探索テストの Playwright の設定（webDir から）
+	// Config はプロパティベーステストの Playwright の設定（webDir から）
 	Config string `json:"config"`
-	// TimeLimits は段ごとに歩き回る時間（例：20s、3m）
+	// TimeLimits はステージごとに歩き回る時間（例：20s、3m）
 	TimeLimits map[string]string `json:"timeLimits"`
 }
 
@@ -38,7 +38,7 @@ func (e ExploreConfig) withDefaults() ExploreConfig {
 
 var exploreTime = regexp.MustCompile(`^(\d+)([smh])$`)
 
-// seconds は段の時間（秒）。FACTORY_EXPLORE_TIME があればそれを使う（センサーや手元で短くするため）。
+// seconds はステージの時間（秒）。FACTORY_EXPLORE_TIME があればそれを使う（センサーや手元で短くするため）。
 func (e ExploreConfig) seconds(stage string) (int, error) {
 	t := os.Getenv("FACTORY_EXPLORE_TIME")
 	if t == "" {
@@ -64,7 +64,7 @@ func (e ExploreConfig) seconds(stage string) (int, error) {
 	return n, nil
 }
 
-// exploreResult は探索テストが添付する結果（explore.spec.ts の explore-result）。
+// exploreResult はプロパティベーステストが添付する結果（explore.spec.ts の explore-result）。
 type exploreResult struct {
 	OK        bool `json:"ok"`
 	Seed      int  `json:"seed"`
@@ -79,10 +79,10 @@ type exploreResult struct {
 	Actions []string `json:"actions"`
 }
 
-// explore は検証の手。stage は時間を選ぶのに使う。dist（画面のビルド）が先にある前提。
+// explore は検証のチェック。stage は時間を選ぶのに使う。dist（画面のビルド）が先にある前提。
 func (g *Gate) explore(stage string) *Step {
 	ex := g.Config.Explore.withDefaults()
-	title := "探索テスト（画面を歩き回る）"
+	title := "プロパティベーステスト（画面を歩き回る）"
 	if os.Getenv("FACTORY_NO_BROWSER") == "1" {
 		return &Step{ID: "explore", Title: title, OK: true, Skipped: true, Summary: "ブラウザなしとして飛ばした（FACTORY_NO_BROWSER）"}
 	}
@@ -116,12 +116,12 @@ func (g *Gate) explore(stage string) *Step {
 	shots := g.keepExploreFiles(files, out)
 	switch {
 	case s.OK && res != nil:
-		s.Summary = fmt.Sprintf("%d 秒・%d 本・%d 回操作して、性質はすべて成り立った", secs, res.Runs, res.Steps)
+		s.Summary = fmt.Sprintf("%d 秒・%d 本・%d 回操作して、プロパティはすべて成り立った", secs, res.Runs, res.Steps)
 	case s.OK:
-		s.Summary = fmt.Sprintf("%d 秒歩き回って、性質はすべて成り立った", secs)
+		s.Summary = fmt.Sprintf("%d 秒歩き回って、プロパティはすべて成り立った", secs)
 	case res != nil && res.Violation != nil:
 		v := res.Violation
-		s.Summary = fmt.Sprintf("性質が破れた：%s（種 %d の %d 手目）", v.Property, res.Seed, res.Step)
+		s.Summary = fmt.Sprintf("プロパティが破れた：%s（シード %d の %d ステップ目）", v.Property, res.Seed, res.Step)
 		snap := string(v.Snapshot)
 		var c bytes.Buffer
 		if json.Compact(&c, v.Snapshot) == nil {
@@ -136,13 +136,13 @@ func (g *Gate) explore(stage string) *Step {
 	case r.TimedOut:
 		s.Summary = "時間切れ"
 	default:
-		s.Summary = "探索テストが動かなかった（性質の違反ではない）"
+		s.Summary = "プロパティベーステストが動かなかった（プロパティの違反ではない）"
 		s.Details = grep(s.Log, `(?i)error`, 10)
 	}
 	return s
 }
 
-// readExploreReport は Playwright の JSON の結果から、探索テストの結果と添付ファイル（最後の画面・トレース）を取り出す。
+// readExploreReport は Playwright の JSON の結果から、プロパティベーステストの結果と添付ファイル（最後の画面・トレース）を取り出す。
 func readExploreReport(path string) (*exploreResult, map[string]string) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -192,19 +192,19 @@ func readExploreReport(path string) (*exploreResult, map[string]string) {
 	return res, files
 }
 
-// keepExploreFiles は最後の画面とトレースを証拠フォルダに写し、人が見る場所を返す。
+// keepExploreFiles は最後の画面とトレースをエビデンスフォルダに写し、人が見る場所を返す。
 func (g *Gate) keepExploreFiles(files map[string]string, out string) []string {
 	var lines []string
 	for _, k := range []struct{ name, file, say string }{
 		{"last-screen", "last.png", "最後の画面"},
-		{"explore-trace", "trace.zip", "操作の記録（npx playwright show-trace で1手ずつ見る）"},
+		{"explore-trace", "trace.zip", "操作の記録（npx playwright show-trace で1ステップずつ見る）"},
 	} {
 		src, ok := files[k.name]
 		if !ok {
 			continue
 		}
 		if copyFile(src, filepath.Join(out, k.file)) == nil {
-			lines = append(lines, fmt.Sprintf("%s：証拠の explore/%s", k.say, k.file))
+			lines = append(lines, fmt.Sprintf("%s：エビデンスの explore/%s", k.say, k.file))
 		}
 	}
 	return lines

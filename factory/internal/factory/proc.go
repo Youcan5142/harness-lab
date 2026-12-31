@@ -66,7 +66,7 @@ func run(dir string, timeout time.Duration, env []string, mk func(context.Contex
 	return r
 }
 
-// linkDir は dst に src へのリンクを作る（作業場所で node_modules を使い回すため）。
+// linkDir は dst に src へのリンクを作る（worktree で node_modules を使い回すため）。
 // Windows のふつうのアカウントは symlink を作れないので、そのときはジャンクション（mklink /J）にする。
 func linkDir(src, dst string) error {
 	err := os.Symlink(src, dst)

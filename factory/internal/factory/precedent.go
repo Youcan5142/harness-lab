@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// 悪い前例を消す：バグを直したら、同じ書き方がほかに残っていないか探して消し、禁止パターンにする。
+// 悪い前例を消す：バグを直したら、同じ書き方がほかに残っていないか探して消し、カスタム Lint ルールにする。
 // AIはコードに残っている書き方を真似するので、1か所直すだけだと、あとで同じバグが広がる。
 
 // PrecedentHits は pattern に合う行を、files・except の範囲で探す（git が知っているファイルだけ）。
@@ -47,13 +47,13 @@ func PrecedentHits(root, pattern string, files, except []string) ([]string, erro
 	return hits, nil
 }
 
-// AddBannedRule は禁止パターンを足す。同じ書き方がまだ残っているうちは足さない（先に前例を消す）。
+// AddBannedRule はカスタム Lint ルールを足す。同じ書き方がまだ残っているうちは足さない（先に前例を消す）。
 func AddBannedRule(root string, r BannedRule) error {
 	if os.Getenv("FACTORY_ROLE") != "" {
-		return errors.New("禁止パターン（工場のルール）を足すのは人だけです")
+		return errors.New("カスタム Lint ルール（ファクトリーのルール）を足すのは人だけです")
 	}
 	if r.ID == "" || r.Pattern == "" || strings.TrimSpace(r.Message) == "" {
-		return errors.New("--add-rule には id・--pattern・--message が要ります（メッセージには直し方まで書く）")
+		return errors.New("--add-rule には id・--pattern・--message が要ります（メッセージには修正方法まで書く）")
 	}
 	if r.Reviewed == "" {
 		r.Reviewed = time.Now().Format("2006-01-02") // 足した日を最初の見直しの日にする（watch の rules-age）
@@ -104,7 +104,7 @@ func CopyNotices(dir, diff string, files []string) []Finding {
 	if len(added) == 0 {
 		return nil
 	}
-	// 足したファイル以外の、同じ種類のファイルの中身を、正規化した行の並びで持つ
+	// 足したファイル以外の、同じシード類のファイルの中身を、正規化した行の並びで持つ
 	type loc struct {
 		path string
 		line int

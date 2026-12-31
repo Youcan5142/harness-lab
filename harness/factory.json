@@ -1,5 +1,5 @@
 {
-  "_説明": "harness-lab 自身の設定。工場の本体とハーネスだけのリポジトリなので、アプリの手（Go のテスト・画面・E2E など）は外してある。アプリでの動きは harness-lab-sample-app で確かめる。factory install はここから agents・team・budget などを写す",
+  "_説明": "harness-lab 自身の設定。ファクトリーの本体とハーネスだけのリポジトリなので、アプリのチェック（Go のテスト・画面・E2E など）は外してある。アプリでの動きは harness-lab-sample-app で確かめる。factory install はここから agents・team・budget などを写す",
   "protected": [
     "**/*_test.go",
     "tickets/**",
@@ -23,7 +23,7 @@
     "maxTokensPerTicket": 3000000,
     "stopWhenUnknown": false,
     "maxAICreditsPerAttempt": 0,
-    "_maxAICreditsPerAttemptの説明": "Copilot CLI の AIクレジットの上限（1回の試行ごと、30以上）。0なら渡さない。工場の予算と一緒に使う"
+    "_maxAICreditsPerAttemptの説明": "Copilot CLI の AIクレジットの上限（1回の試行ごと、30以上）。0なら渡さない。ファクトリーの予算と一緒に使う"
   },
   "team": {
     "_説明": "チーム開発の設定。サブステータスのタグ名・対応表・遷移はすべて仮の値。名前が決まったらここだけ差し替える",
@@ -213,7 +213,7 @@
         "{factory}",
         "mock-agent"
       ],
-      "note": "台本どおりのAI。AI代ゼロで流れを確かめる",
+      "note": "モックエージェント。AI代ゼロで流れを確かめる",
       "usage": "file"
     },
     "handoff": {
@@ -309,7 +309,7 @@
   "largeChangeLines": 200,
   "agentsMdMaxLines": 60,
   "manager": {
-    "_説明": "管理役（管理AI）。案を出すだけで、担当者・ステータス・タグ・チケットは書き換えない。人が承認した案だけを工場が反映する。値はどれも案（仮）",
+    "_説明": "マネージャー（マネージャーエージェント）。案を出すだけで、担当者・ステータス・タグ・チケットは書き換えない。人が承認した案だけをファクトリーが反映する。値はどれも案（仮）",
     "dir": ".factory/manager",
     "agentCommand": "{factory} mock-manager",
     "_agentCommandの例": "本物のAIにするときは、Claude Code か Copilot CLI を -p で呼び、{input} を読んで {output} に JSON を書くよう頼む（形と例は harness/agents/README.md）",
@@ -340,10 +340,10 @@
       "split"
     ],
     "approvers": [],
-    "_handoffの例": "管理役も外の作業者に渡すなら ./factory.sh manager report --agent \"{factory} handoff-manager\""
+    "_handoffの例": "マネージャーも外の作業者に渡すなら ./factory.sh manager report --agent \"{factory} handoff-manager\""
   },
   "watch": {
-    "_説明": "常時センサー（gate --stage watch）。deadcodeIgnore は使われていなくても残す関数、unusedExportIgnore は「ファイル:名前」。残すなら理由を _説明 に書く",
+    "_説明": "定期スキャン（gate --stage watch）。deadcodeIgnore は使われていなくても残す関数、unusedExportIgnore は「ファイル:名前」。残すなら理由を _説明 に書く",
     "auditLevel": "high",
     "deadcodeIgnore": [],
     "unusedExportIgnore": []
@@ -355,7 +355,7 @@
     "expect": "10.0.0.1"
   },
   "night": {
-    "_説明": "夜間モード（--mode night）の安全線。工場はマージしないが、run.json の merge.ready が false のものは朝までマージしない。値は案",
+    "_説明": "夜間モード（--mode night）の安全線。ファクトリーはマージしないが、run.json の merge.ready が false のものは朝までマージしない。値は案",
     "humanOnly": [
       "**/auth/**",
       "**/login/**",
@@ -386,7 +386,7 @@
   "webDir": "",
   "agentWritable": [],
   "gate": {
-    "_skip": "アプリがないので外す手",
+    "_skip": "アプリがないので外すチェック",
     "skip": [
       "go-test-*",
       "web-*",

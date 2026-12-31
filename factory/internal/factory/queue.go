@@ -18,8 +18,8 @@ import (
 type QueueConfig struct {
 	Target   string   `json:"target"`   // 取り込み先のブランチ
 	Batch    int      `json:"batch"`    // 1回にまとめる本数の上限
-	Stage    string   `json:"stage"`    // まとめを検証する段
-	Solo     []string `json:"solo"`     // これを触るブランチは1本だけで検証する（工場・設定・CI）
+	Stage    string   `json:"stage"`    // まとめを検証するステージ
+	Solo     []string `json:"solo"`     // これを触るブランチは1本だけで検証する（ファクトリー・設定・CI）
 	Dir      string   `json:"dir"`      // キューの記録の置き場所
 	Approval bool     `json:"approval"` // true なら、人の承認（--approved-by）がないものは入れない
 }
@@ -49,7 +49,7 @@ type QueueCheck struct {
 type Queue struct {
 	Root   string
 	Config *Config
-	Gate   func(dir, evidence string) (bool, string) // 差し替え用（既定は設定の段の gate）
+	Gate   func(dir, evidence string) (bool, string) // 差し替え用（既定は設定したステージの gate）
 	Checks []QueueCheck
 }
 
@@ -80,7 +80,7 @@ func (q *Queue) save(es []*QueueEntry) error {
 	return writeJSON(filepath.Join(q.dir(), "queue.json"), es)
 }
 
-// Add はブランチをキューに入れる。人の承認と、工場の「マージしてよい」を確かめる。
+// Add はブランチをキューに入れる。人の承認と、ファクトリーの「マージしてよい」を確かめる。
 func (q *Queue) Add(branch, approvedBy, ticket string) error {
 	if os.Getenv("FACTORY_ROLE") != "" {
 		return errors.New("キューに入れるのは人です（AIは入れられません）")
@@ -98,10 +98,10 @@ func (q *Queue) Add(branch, approvedBy, ticket string) error {
 			}
 		}
 	}
-	// 工場が「まだマージしない」と書いたもの（録画なし・不安定など）は入れない
+	// ファクトリーが「まだマージしない」と書いたもの（録画なし・不安定など）は入れない
 	if ticket != "" {
 		if ready, why := q.mergeReady(ticket, branch); !ready {
-			return fmt.Errorf("工場の記録が「まだマージしない」です：%s", why)
+			return fmt.Errorf("ファクトリーの記録が「まだマージしない」です：%s", why)
 		}
 	}
 	es, err := q.load()
@@ -143,14 +143,14 @@ func (q *Queue) mergeReady(ticket, branch string) (bool, string) {
 			continue
 		}
 		if rec.Result != "passed" {
-			return false, "工場で合格していない（" + rec.Result + "）"
+			return false, "ファクトリーで合格していない（" + rec.Result + "）"
 		}
 		if rec.Merge != nil && !rec.Merge.Ready {
 			return false, strings.Join(rec.Merge.Reasons, "／")
 		}
 		return true, ""
 	}
-	return true, "" // 工場の記録がない（人のブランチ）ときは、検証の段に任せる
+	return true, "" // ファクトリーの記録がない（人のブランチ）ときは、検証ステージに任せる
 }
 
 // Run は待っているブランチを、まとめて検証して取り込む。戻り値は取り込んだ本数と差し戻した本数。
@@ -177,7 +177,7 @@ func (q *Queue) Run() (landed, bounced int, err error) {
 		}
 	}
 	for len(waiting) > 0 {
-		// まとめを作る：工場・設定・CI を触るものは1本だけ
+		// まとめを作る：ファクトリー・設定・CI を触るものは1本だけ
 		n := 0
 		var group []*QueueEntry
 		for n < len(waiting) && len(group) < batch {
@@ -251,7 +251,7 @@ func (q *Queue) try(group []*QueueEntry, base string) (string, error) {
 	return q.try(group[mid:], base)
 }
 
-// stack は base から使い捨ての作業場所を作り、各ブランチのコミットを順に積む（マージコミットは作らない）。
+// stack は base から使い捨ての worktree を作り、各ブランチのコミットを順に積む（マージコミットは作らない）。
 func (q *Queue) stack(group []*QueueEntry, base string) (sha string, conflict *QueueEntry, err error) {
 	wt := filepath.Join(q.dir(), "work")
 	_, _ = Git(q.Root, "worktree", "remove", "--force", wt)
@@ -276,7 +276,7 @@ func (q *Queue) stack(group []*QueueEntry, base string) (sha string, conflict *Q
 	return sha, nil, err
 }
 
-// check はまとめた正確なコミット（sha）で検証の段を回す。
+// check はまとめた正確なコミット（sha）で検証ステージを回す。
 func (q *Queue) check(group []*QueueEntry, sha string) (bool, string) {
 	wt := filepath.Join(q.dir(), "check")
 	_, _ = Git(q.Root, "worktree", "remove", "--force", wt)

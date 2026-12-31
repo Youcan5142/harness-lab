@@ -110,7 +110,7 @@ func TestQueueConflictAndSoloAndApproval(t *testing.T) {
 	}
 	for _, c := range q.Checks {
 		if len(c.Branches) > 1 && strings.Contains(strings.Join(c.Branches, ","), "core") {
-			t.Fatal("工場を触るブランチは1本だけで検証する")
+			t.Fatal("ファクトリーを触るブランチは1本だけで検証する")
 		}
 	}
 	cfg.Queue.Approval = true

@@ -14,10 +14,10 @@ import (
 )
 
 // agent-browser（vercel-labs/agent-browser）は、AI が短いコマンドで画面を触るための道具。
-// 作業役の AI が「動かして確かめたい」ときに使う（決まった確認は Playwright の E2E、
-// 手順を決めない確認は探索テスト、Playwright で測れない値は CDP。使い分けは .claude/skills/browser-tools）。
-// 必須の道具ではないので package.json には入れず、版を決めて npx で呼ぶ。この手は「この版がこのリポジトリで
-// 動くか」を確かめる（browse の段。CI の夜間と Windows のジョブで回す）。
+// ワーカーの AI が「動かして確かめたい」ときに使う（決まった確認は Playwright の E2E、
+// 手順を決めない確認はプロパティベーステスト、Playwright で測れない値は CDP。使い分けは .claude/skills/browser-tools）。
+// 必須の道具ではないので package.json には入れず、版を決めて npx で呼ぶ。このチェックは「この版がこのリポジトリで
+// 動くか」を確かめる（browse ステージ。CI の夜間と Windows のジョブで回す）。
 
 // BrowseConfig は harness/factory.json の browse。
 type BrowseConfig struct {

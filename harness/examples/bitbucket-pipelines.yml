@@ -1,12 +1,12 @@
-# Bitbucket Pipelines で、GitHub Actions（.github/workflows/factory.yml）と同じ検証の段を回す見本。
-# 入れる先のリポジトリの一番上に bitbucket-pipelines.yml として置く。
+# Bitbucket Pipelines で、GitHub Actions（.github/workflows/factory.yml）と同じ検証ステージを回す見本。
+# インストール先のリポジトリの一番上に bitbucket-pipelines.yml として置く。
 # 未確認：本物の Bitbucket では回していない（手元に環境がない）。書き方は Bitbucket の公式ドキュメントに合わせた。
 #
 # 読み替えるところ
 #   - HARNESS_LAB：harness-lab を置いた場所。会社では社内に写した harness-lab の URL にする
 #   - Node.js の入れ方：社内のイメージに Node.js が入っていれば、その行は消す
 #   - 人の承認の数：Bitbucket のブランチの制限（Merge checks）で「承認 1 人以上」「ビルドが通っていること」を必須にする
-#     （工場はマージしない。マージは PR の上で人が承認してから）
+#     （ファクトリーはマージしない。マージは PR の上で人が承認してから）
 image: golang:1.27
 
 definitions:
@@ -29,11 +29,11 @@ pipelines:
     "**":
       - step: *setup
       - step:
-          name: gate pr と guard（ズルの見張り）
+          name: gate pr と guard（不正のチェック）
           caches: [gomod]
           script:
             - git fetch origin "$BITBUCKET_PR_DESTINATION_BRANCH"
-            - AUTHOR=human; case "$BITBUCKET_BRANCH" in ai/*) AUTHOR=ai ;; esac # 工場のブランチは ai/ で始まる
+            - AUTHOR=human; case "$BITBUCKET_BRANCH" in ai/*) AUTHOR=ai ;; esac # ファクトリーのブランチは ai/ で始まる
             - ./factory.sh guard --base "origin/$BITBUCKET_PR_DESTINATION_BRANCH" --author "$AUTHOR" --json guard.json
             - ./factory.sh gate --stage pr --evidence evidence
           artifacts:
@@ -43,7 +43,7 @@ pipelines:
     nightly: # Repository settings → Pipelines → Schedules で毎晩に設定する
       - step: *setup
       - step:
-          name: 夜間の段と常時センサー
+          name: 夜間ステージと定期スキャン
           caches: [gomod]
           script:
             - ./factory.sh gate --stage nightly --evidence evidence

@@ -1,4 +1,4 @@
-# Go の静的解析（golangci-lint v2）。gate の go-lint の手が回す。工場の版は go.mod の tool の行で決まる。
+# Go の静的解析（golangci-lint v2）。gate の go-lint のチェックが回す。ファクトリーの版は go.mod の tool の行で決まる。
 version: "2"
 linters:
   default: standard # errcheck・govet・ineffassign・staticcheck・unused
@@ -12,7 +12,7 @@ linters:
   settings:
     errcheck:
       exclude-functions:
-        - fmt.Fprint # 画面やファイルへの書き出し。失敗しても工場の判定は変わらない
+        - fmt.Fprint # 画面やファイルへの書き出し。失敗してもファクトリーの判定は変わらない
         - fmt.Fprintf
         - fmt.Fprintln
         - (*os.File).Close

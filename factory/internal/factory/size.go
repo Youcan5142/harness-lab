@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// 大きさの見張り（go-size）：関数の長さ・分岐の数（循環的複雑度）・引数の数に上限を置く。
+// 大きさのチェック（go-size）：関数の長さ・分岐の数（循環的複雑度）・引数の数に上限を置く。
 // AI は動くまで足し続けるので、関数が長く・分岐が多くなりやすい。上限を超えたら、どう直すかを添えて返す
 // （Martin Fowler のサイトの「Maintainability sensors for coding agents」が ESLint の max-lines-per-function・
 // complexity・max-params で同じことをしている。Go は追加の道具なしで、標準ライブラリの go/ast で数える）。

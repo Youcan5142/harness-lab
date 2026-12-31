@@ -80,7 +80,7 @@ func TestApplyAndRunnable(t *testing.T) {
 		t.Fatal("人-仕様待ち → 人-レビュー待ち は遷移表にないので止まるはず")
 	}
 	if _, ok, _ := team.Apply(s, "nothing"); ok {
-		t.Fatal("flow にない段は何もしない")
+		t.Fatal("flow にないステージは何もしない")
 	}
 }
 

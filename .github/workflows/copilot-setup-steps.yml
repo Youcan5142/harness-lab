@@ -20,5 +20,5 @@ jobs:
         with:
           go-version: "1.27.x"
           check-latest: true
-      - name: 工場ツールを先にビルドする（フックが時間切れで素通りしないように）
+      - name: ファクトリーツールを先にビルドする（フックが時間切れで素通りしないように）
         run: ./factory.sh 2>&1 | head -1

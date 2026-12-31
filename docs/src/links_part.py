@@ -1,10 +1,10 @@
 # ---------------- links (exec'd from gen.py)
 import json as _json
 LINKS = _json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "links.json"), encoding="utf-8"))
-SECS = [("overview","全体像・考え方","工場という考え方と、ハーネスの言葉"),
+SECS = [("overview","全体像・考え方","ファクトリーという考え方と、ハーネスの言葉"),
         ("L12","①入口・②判断","チケットの書き方、AGENTS.md・スキル・原則"),
-        ("L3","③実行","作業AIの動かし方と隔離"),
-        ("L45","④検証・⑤関門","テスト・見張り・AIレビュー・人の承認"),
+        ("L3","③実行","コーディングエージェントの動かし方と隔離"),
+        ("L45","④検証・⑤品質ゲート","テスト・チェック・AIレビュー・人の承認"),
         ("L67","⑥記録・⑦改善","記録を残し、失敗からルールを育てる"),
         ("tools","このサンプルで使った道具","")]
 KIND = {"article":"記事","doc":"公式","repo":"リポジトリ"}
@@ -27,11 +27,11 @@ def link_li(x):
             f'<br>{e(x["desc"])}{extra}</li>')
 firsts = sorted([x for x in LINKS if x.get("first")], key=lambda x: x["first"])
 body = ['<h1>参考リンク</h1>',
- '<p class="lead">このサンプルを作るときに読んだ記事・公式ドキュメント・リポジトリです。まず読む20本、取り入れたもの（層ごと）、載せただけのもの、の順に並べ、取り入れたものには入れた先のファイルや仕組みを添えました。</p>',
+ '<p class="lead">このサンプルを作るときに読んだ記事・公式ドキュメント・リポジトリです。まず読む20本、取り入れたもの（層ごと）、載せただけのもの、の順に並べ、取り入れたものにはインストール先のファイルや仕組みを添えました。</p>',
  '<div class="note">2026年12月30日に確認しました。GitHub のリポジトリは API で存在と★数を確かめ、記事とドキュメントは1本ずつ開きました。移転していたものは新しい場所にしてあります。確かめられなかったものには <span class="tag skip">要確認</span> をつけています。★数は確認した日の値です。</div>',
  '<p>同じ一覧は、GitHub でも読める <a href="https://github.com/Youcan5142/harness-lab/blob/main/REFERENCES.md">REFERENCES.md</a> にあります。</p>',
  '<nav class="toc" aria-label="この中の目次"><a href="#first">まず読む</a>' + "".join(f' ・ <a href="#{k}">{t}</a>' for k,t,_ in SECS) + ' ・ <a href="#listed">載せただけ</a></nav>',
- '<h2 id="first">まず読む（20本）</h2><p>上から順に読むと、全体の考え方 → 見張りの作り方 → 長く走らせる工夫 → テストの考え方 → 道具の公式、と進みます。</p><ol class="links">' + "".join(link_li(x) for x in firsts) + '</ol>']
+ '<h2 id="first">まず読む（20本）</h2><p>上から順に読むと、全体の考え方 → チェックの作り方 → 長く走らせる工夫 → テストの考え方 → 道具の公式、と進みます。</p><ol class="links">' + "".join(link_li(x) for x in firsts) + '</ol>']
 order = {"article":0,"doc":1,"repo":2}
 for k,t,sub in SECS:
     items = sorted([x for x in LINKS if x["layer"]==k and x.get("adopted") and not x.get("first")], key=lambda x: order[x["kind"]])

@@ -9,7 +9,7 @@ import (
 )
 
 // 引用符で囲んだ実行ファイルのパス（空白を含むことがある）を、OSのシェルでそのまま動かせること。
-// Windows では Go の既定の引用符を cmd.exe が読めず、管理役の台本AIが動かなかった（Windows の CI で見つかった）。
+// Windows では Go の既定の引用符を cmd.exe が読めず、マネージャーのモックエージェントが動かなかった（Windows の CI で見つかった）。
 func TestShellRunsQuotedPath(t *testing.T) {
 	goexe, err := exec.LookPath("go")
 	if err != nil {

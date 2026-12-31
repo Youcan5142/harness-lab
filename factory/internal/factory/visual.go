@@ -8,10 +8,10 @@ import (
 	"strings"
 )
 
-// 見た目の確かめ。テストは「ボタンがある」「文字が出る」までしか見ないので、
+// ビジュアルリグレッションテスト。テストは「ボタンがある」「文字が出る」までしか見ないので、
 // 画面を変えたPRは、人がスマホの幅の画面写真を見本と見比べて OK（ラベル）を出すまでマージしない。
 
-// VisualConfig は見た目の確かめの設定。
+// VisualConfig はビジュアルリグレッションテストの設定。
 type VisualConfig struct {
 	// Label は人が見た目を見て OK を出すラベル（GitHub のラベル、Jira なら承認の印）
 	Label string `json:"label"`
@@ -62,7 +62,7 @@ func PhoneShots(recs []string, project string) []string {
 	return out
 }
 
-// VisualCheck は CI の見た目の段：base から画面のファイルが変わっていて、人の OK がなければ落とす。
+// VisualCheck は CI の見た目ステージ：base から画面のファイルが変わっていて、人の OK がなければ落とす。
 func VisualCheck(root, base string, cfg *Config, approved bool) (bool, string) {
 	g := &Gate{Root: root, Config: cfg, Base: base}
 	ui, _, err := g.uiChanges()
@@ -75,6 +75,6 @@ func VisualCheck(root, base string, cfg *Config, approved bool) (bool, string) {
 	if approved {
 		return true, fmt.Sprintf("画面の変更 %d ファイル。人が見た目を見て OK（%s）を出している", len(ui), cfg.Visual.label())
 	}
-	return false, fmt.Sprintf("画面を %d ファイル変えた。record の段のスマホの幅の画面写真を見本と見比べて、よければラベル %s を付けてください（%s）",
+	return false, fmt.Sprintf("画面を %d ファイル変えた。record ステージのスマホの幅の画面写真を見本と見比べて、よければラベル %s を付けてください（%s）",
 		len(ui), cfg.Visual.label(), strings.Join(ui, ", "))
 }

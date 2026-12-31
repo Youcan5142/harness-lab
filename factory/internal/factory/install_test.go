@@ -41,22 +41,22 @@ func TestInstallAndUninstall(t *testing.T) {
 	}
 	m := readManifest(t, target)
 	if strings.Join(m.Parts, ",") != "base,watch" || m.HarnessLab.Commit == "" {
-		t.Errorf("部品と版が記録されていない: %+v", m)
+		t.Errorf("コンポーネントと版が記録されていない: %+v", m)
 	}
 	for _, f := range m.Files {
 		if f.Path == "CLAUDE.md" {
 			t.Errorf("前からあったファイルを、入れたものとして記録した")
 		}
 		if strings.HasPrefix(f.Path, "factory/") || strings.HasPrefix(f.Path, "app/") {
-			t.Errorf("工場の本体やアプリを入れた: %s", f.Path)
+			t.Errorf("ファクトリーの本体やアプリを入れた: %s", f.Path)
 		}
 	}
 	agents := string(mustRead(t, filepath.Join(target, "AGENTS.md")))
-	if !strings.Contains(agents, "（`watch`）") || !strings.Contains(agents, "常時センサー") {
-		t.Errorf("AGENTS.md に入れた部品の一覧がない:\n%s", agents)
+	if !strings.Contains(agents, "（`watch`）") || !strings.Contains(agents, "定期スキャン") {
+		t.Errorf("AGENTS.md に入れたコンポーネントの一覧がない:\n%s", agents)
 	}
 	if cfg := string(mustRead(t, filepath.Join(target, "harness", "factory.json"))); !strings.Contains(cfg, `"e2e"`) || strings.Contains(cfg, "app/") {
-		t.Errorf("選ばなかった部品の手を外していない、またはアプリの場所が残っている:\n%s", cfg)
+		t.Errorf("選ばなかったコンポーネントのチェックを外していない、またはアプリの場所が残っている:\n%s", cfg)
 	}
 	if err := Install(root, InstallOptions{Target: target, Out: &out}); err == nil {
 		t.Errorf("二重に入れられた")
@@ -99,7 +99,7 @@ func TestInstallStopsOnClashWithoutWriting(t *testing.T) {
 		t.Errorf("止まったのに、ほかのファイルを書いた")
 	}
 	if err := Install(root, InstallOptions{Target: target, With: []string{"nope"}, Out: &out}); err == nil {
-		t.Errorf("知らない部品を通した")
+		t.Errorf("知らないコンポーネントを通した")
 	}
 }
 
@@ -123,7 +123,7 @@ func TestAskParts(t *testing.T) {
 	var out bytes.Buffer
 	got := AskParts(strings.NewReader("y\n\nyes\nn\n\nY\n"), &out) // e2e・explore・browse・watch・atlassian・night の順に聞く
 	if strings.Join(got, ",") != "e2e,browse,night" {
-		t.Errorf("y と答えた部品だけのはず: %v", got)
+		t.Errorf("y と答えたコンポーネントだけのはず: %v", got)
 	}
 }
 
@@ -145,8 +145,8 @@ func readManifest(t *testing.T, target string) Manifest {
 	return m
 }
 
-// 基本セットだけを入れても、入れた先の文書のリンクが切れていない（Windows の CI で見つかった：
-// 使い分けのスキルを選べる部品に入れていて、基本セットの AGENTS.md から読めなかった）。
+// 基本セットだけを入れても、インストール先の文書のリンクが切れていない（Windows の CI で見つかった：
+// 使い分けのスキルを選べるコンポーネントに入れていて、基本セットの AGENTS.md から読めなかった）。
 func TestInstallBaseOnlyKeepsDocsLinked(t *testing.T) {
 	root := installRoot(t)
 	target := emptyGitRepo(t)
@@ -159,7 +159,7 @@ func TestInstallBaseOnlyKeepsDocsLinked(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(cfg.Size.Allow) > 0 || len(cfg.Size.Files) > 0 {
-		t.Fatalf("harness-lab の関数の大きさの設定（工場のコード用）を写してはいけない: %+v", cfg.Size)
+		t.Fatalf("harness-lab の関数の大きさの設定（ファクトリーのコード用）を写してはいけない: %+v", cfg.Size)
 	}
 	if s := (&Gate{Root: target, Config: cfg}).docs(); !s.OK {
 		t.Fatalf("基本セットだけで文書の確かめが落ちた: %s %v", s.Summary, s.Details)

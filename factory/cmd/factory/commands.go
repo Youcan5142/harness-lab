@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// commands.go は工場のサブコマンドの中身（main.go の commands から呼ばれる）。
+// commands.go はファクトリーのサブコマンドの中身（main.go の commands から呼ばれる）。
 
 func cmdGate(root string, cfg *factory.Config, rest []string) int {
 	stage := opt(rest, "--stage", "pr")
@@ -122,7 +122,7 @@ func cmdImportTicket(root string, cfg *factory.Config, rest []string) int {
 	}
 	if t, err := factory.LoadTicket(root, filepath.Base(filepath.Dir(path))); err == nil {
 		for _, p := range cfg.Team.CheckLabels(t.State) {
-			fmt.Printf("⚠ %s（検証の段の tickets の手で落ちます）\n", p)
+			fmt.Printf("⚠ %s（検証ステージの tickets の手で落ちます）\n", p)
 		}
 	}
 	fmt.Printf("✔ %s を作りました。受け入れテストを acceptance/ に人が書いてから run してください\n", path)
@@ -249,14 +249,14 @@ func cmdLessons(root string, cfg *factory.Config, rest []string) int {
 func cmdInstall(root string, cfg *factory.Config, rest []string) int {
 	target := opt(rest, "--target", "")
 	if target == "" {
-		fmt.Fprintln(os.Stderr, "--target に入れる先のリポジトリを書いてください")
+		fmt.Fprintln(os.Stderr, "--target にインストール先のリポジトリを書いてください")
 		return 1
 	}
 	var with []string
 	if w := opt(rest, "--with", ""); w != "" {
 		with = strings.Split(w, ",")
 	} else if !flag(rest, "--base-only") && isTerminal(os.Stdin) {
-		fmt.Println("入れる部品を選んでください（基本セットは必ず入ります）")
+		fmt.Println("入れるコンポーネントを選んでください（基本セットは必ず入ります）")
 		with = factory.AskParts(os.Stdin, os.Stdout)
 	}
 	if err := factory.Install(root, factory.InstallOptions{Target: target, With: with, DryRun: flag(rest, "--dry-run")}); err != nil {
@@ -276,7 +276,7 @@ func cmdUninstall(root string, cfg *factory.Config, rest []string) int {
 }
 
 func cmdServe(root string, cfg *factory.Config, rest []string) int {
-	// アプリを立てて、止めるまで待つ（作業役が agent-browser で触るとき・人が手で見るとき）
+	// アプリを立てて、止めるまで待つ（ワーカーが agent-browser で触るとき・人が手で見るとき）
 	addr := opt(rest, "--addr", "127.0.0.1:8080")
 	stop, err := factory.Serve(root, cfg, addr)
 	if err != nil {
@@ -304,7 +304,7 @@ func cmdInstallHooks(root string, cfg *factory.Config, rest []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	fmt.Println("✔ git のフックを harness/hooks に向けました（コミット前に smoke 段が回ります）")
+	fmt.Println("✔ git のフックを harness/hooks に向けました（コミット前に smoke ステージが回ります）")
 	return 0
 }
 
@@ -324,7 +324,7 @@ func cmdHookStop(root string, cfg *factory.Config, rest []string) int {
 	return factory.HookStop(in, func() (*factory.GateResult, error) { return g.Run("smoke") })
 }
 
-// listen は http の受け口を立てて、Ctrl+C まで待つ。
+// listen は http の受信エンドポイントを立てて、Ctrl+C まで待つ。
 func listen(addr, what string, h http.Handler) int {
 	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	ln, err := net.Listen("tcp", addr)
@@ -342,7 +342,7 @@ func listen(addr, what string, h http.Handler) int {
 }
 
 func cmdJiraWebhook(root string, cfg *factory.Config, rest []string) int {
-	// Jira の Webhook を受けてチケットを取り込む（作業AIは動かさない。受け入れテストは人が書く）
+	// Jira の Webhook を受けてチケットを取り込む（コーディングエージェントは動かさない。受け入れテストは人が書く）
 	mux := http.NewServeMux()
 	mux.Handle("/jira/webhook", &factory.JiraWebhook{Root: root, Config: cfg, Out: os.Stdout})
 	return listen(opt(rest, "--addr", "127.0.0.1:8765"), "Jira の Webhook（POST /jira/webhook）", mux)
@@ -359,6 +359,6 @@ func cmdPublish(root string, cfg *factory.Config, rest []string) int {
 }
 
 func cmdFakeAtlassian(root string, cfg *factory.Config, rest []string) int {
-	// 偽の Jira と Bitbucket。本物がない場所で、Webhook → 工場 → PR → 書き戻し を試す
+	// 偽の Jira と Bitbucket。本物がない場所で、Webhook → ファクトリー → PR → 書き戻し を試す
 	return listen(opt(rest, "--addr", "127.0.0.1:8790"), "偽の Jira・Bitbucket（受けた呼び出しは GET /_fake/calls）", &factory.FakeAtlassian{})
 }

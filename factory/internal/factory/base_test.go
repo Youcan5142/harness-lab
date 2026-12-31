@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// --base を付けると、合格したけれどまだマージされていないブランチの上に作業場所を作る（積み上げ）。
+// --base を付けると、合格したけれどまだマージされていないブランチの上に worktree を作る（積み上げ）。
 func TestPrepareWorktreeOnBase(t *testing.T) {
 	repo := gitRepo(t)
 	branchWith(t, repo, "ai/alice/T-001", "t1.txt", "t1\n")
@@ -30,6 +30,6 @@ func TestPrepareWorktreeOnBase(t *testing.T) {
 	}
 	r3 := &Runner{Root: repo, Config: &Config{}, Base: "no-such-branch"}
 	if err := r3.prepareWorktree(filepath.Join(t.TempDir(), "wt3"), "ai/alice/T-004"); err == nil {
-		t.Fatal("ない起点でも作業場所ができてしまった")
+		t.Fatal("ない起点でも worktree ができてしまった")
 	}
 }

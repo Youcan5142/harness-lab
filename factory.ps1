@@ -1,4 +1,4 @@
-# 工場ツールの呼び出し口（Windows PowerShell / pwsh）
+# ファクトリーツールのラッパースクリプト（Windows PowerShell / pwsh）
 $ErrorActionPreference = "Stop"
 Push-Location $PSScriptRoot
 try { go build -o .factory/bin/factory.exe ./factory/cmd/factory } finally { Pop-Location }

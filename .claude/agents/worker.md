@@ -1,10 +1,10 @@
 ---
 name: worker
-description: チケット1枚を実装する作業役。tickets/<ID>/ticket.md の完了条件を、固定済みの受け入れテストが通る形で満たす。テスト・チケット・工場の設定は触らない。
+description: チケット1枚を実装するワーカー。tickets/<ID>/ticket.md の完了条件を、固定済みの受け入れテストが通る形で満たす。テスト・チケット・ファクトリーの設定は触らない。
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
-あなたはこのリポジトリの作業役です。渡されたチケット1枚だけを実装します。中身は Copilot 用の `.github/agents/worker.agent.md` と同じです。
+あなたはこのリポジトリのワーカーです。渡されたチケット1枚だけを実装します。中身は Copilot 用の `.github/agents/worker.agent.md` と同じです。
 
 ## 始める前に
 - [AGENTS.md](../../AGENTS.md) と、チケット（`tickets/<ID>/ticket.md`）の「完了条件」「やらないこと」を読む
@@ -25,4 +25,4 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 - 通ったか・落ちたか、と smoke の出力
 - 直せなかった点と、その理由（テストの食い違いなど）
 - 気づいたが直さなかったこと
-- 注意書きのコメントで済ませたくなった箇所（禁止パターンかテストにする案として書く）
+- 注意書きのコメントで済ませたくなった箇所（カスタム Lint ルールかテストにする案として書く）

@@ -10,11 +10,11 @@ import (
 	"time"
 )
 
-// Stages は検証の段。smoke=数十秒の最低限、pr=普段の全部、nightly=重いもの（ファズ・ミューテーション・E2E・探索テスト）、
-// record=画面の操作の録画と短い探索テスト（PRごと）、explore=探索テストだけ（手元で性質を書いたとき）。
+// Stages は検証ステージ。smoke=数十秒の最低限、pr=普段の全部、nightly=重いもの（ファズ・ミューテーション・E2E・プロパティベーステスト）、
+// record=画面の操作の録画と短いプロパティベーステスト（PRごと）、explore=プロパティベーステストだけ（手元でプロパティを書いたとき）。
 var Stages = []string{"smoke", "pr", "nightly", "record", "explore", "watch", "browse"}
 
-// Step は検証の1手の結果。
+// Step は検証の1ステップの結果。
 type Step struct {
 	ID      string  `json:"id"`
 	Title   string  `json:"title"`
@@ -27,14 +27,14 @@ type Step struct {
 	Details []string `json:"details,omitempty"`
 }
 
-// GateResult は1つの段の結果。
+// GateResult は1つのステージの結果。
 type GateResult struct {
 	Stage string  `json:"stage"`
 	OK    bool    `json:"ok"`
 	Steps []*Step `json:"steps"`
 }
 
-// FirstFailure は最初に落ちた手。
+// FirstFailure は最初に落ちたチェック。
 func (g *GateResult) FirstFailure() *Step {
 	for _, s := range g.Steps {
 		if !s.OK {
@@ -44,28 +44,28 @@ func (g *GateResult) FirstFailure() *Step {
 	return nil
 }
 
-// Gate は root（リポジトリか作業場所）で検証を回す。証拠は evidence に書く。
+// Gate は root（リポジトリか worktree）で検証を回す。エビデンスは evidence に書く。
 type Gate struct {
 	Root     string
 	Config   *Config
 	Evidence string
 	// Quiet が true なら途中経過を出さない（フックから呼ぶとき。出力がAIの文脈に入るため）。
 	Quiet bool
-	// Base は record の段で「画面を変えたか」を比べる元（空なら origin/main との分かれ目）
+	// Base は record ステージで「画面を変えたか」を比べる元（空なら origin/main との分かれ目）
 	Base string
-	// recordings は E2E で撮った録画（証拠フォルダからの相対パス）
+	// recordings は E2E で撮った録画（エビデンスフォルダからの相対パス）
 	recordings []string
 }
 
 type stepFunc func() *Step
 
-// named は段の手1つ（ID と中身）。
+// named はステージのチェック1つ（ID と中身）。
 type named struct {
 	id string
 	fn stepFunc
 }
 
-// stageSteps は段の手の一覧（gate.skip・gate.extra を当てる前）。
+// stageSteps はステージのチェックの一覧（gate.skip・gate.extra を当てる前）。
 func (g *Gate) stageSteps(stage string) ([]named, error) {
 	smoke := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"banned", g.banned}, {"arch", g.arch}, {"secrets", g.secrets},
 		{"go-test-smoke", func() *Step { return g.goTest("smoke", "^TestSmoke", false) }},
@@ -84,23 +84,23 @@ func (g *Gate) stageSteps(stage string) ([]named, error) {
 		list = append(append([]named{}, pr...), named{"go-fuzz", g.goFuzz}, named{"go-mutation", g.goMutation},
 			named{"web-build", g.webBuild}, named{"e2e", g.e2e}, named{"explore", func() *Step { return g.explore("nightly") }})
 	case "record":
-		// 画面の変更を録画で確かめる段（PRごと。ブラウザが要る）。最後に短く探索テスト
+		// 画面の変更を録画で確かめるステージ（PRごと。ブラウザが要る）。最後に短くプロパティベーステスト
 		list = []named{{"web-build", g.webBuild}, {"e2e", g.e2e}, {"recording", g.recording},
 			{"explore", func() *Step { return g.explore("record") }}}
 	case "explore":
-		// 性質を書いたり直したりしたとき、探索テストだけを回す
+		// プロパティを書いたり直したりしたとき、プロパティベーステストだけを回す
 		list = []named{{"web-build", g.webBuild}, {"explore", func() *Step { return g.explore("explore") }}}
 	case "watch":
-		// 常時センサー：コードを変えなくても変わるもの（依存の脆弱性）と、たまっていくもの（使われていないコード）を毎晩見る
+		// 定期スキャン：コードを変えなくても変わるもの（依存の脆弱性）と、たまっていくもの（使われていないコード）を毎晩見る
 		list = []named{{"go-vuln", g.goVuln}, {"web-audit", g.webAudit}, {"go-deadcode", g.goDeadcode}, {"web-unused", g.webUnusedExports}, {"dup", g.dupCode}, {"rules-age", g.staleRules}}
 	case "browse":
 		// AI が画面を触る道具（agent-browser）が、このリポジトリで動くか（夜間と Windows で回す。PR では止めない）
 		list = []named{{"web-build", g.webBuild}, {"agent-browser", g.agentBrowser}}
 	default:
-		return nil, fmt.Errorf("段は %s のどれかです: %q", strings.Join(Stages, " / "), stage)
+		return nil, fmt.Errorf("ステージは %s のどれかです: %q", strings.Join(Stages, " / "), stage)
 	}
 	if !exists(filepath.Join(g.Root, "factory", "cmd", "factory")) {
-		// 工場の本体がないリポジトリ（factory install の先）では、工場自身のテストは回さない
+		// ファクトリーの本体がないリポジトリ（factory install の先）では、ファクトリー自身のテストは回さない
 		var kept []named
 		for _, n := range list {
 			if n.id != "factory-test" {
@@ -112,7 +112,7 @@ func (g *Gate) stageSteps(stage string) ([]named, error) {
 	return list, nil
 }
 
-// StepIDs は段で実際に回る手の ID（gate.skip を外し、gate.extra を足したもの）。
+// StepIDs はステージで実際に回るチェックの ID（gate.skip を外し、gate.extra を足したもの）。
 func (g *Gate) StepIDs(stage string) []string {
 	list, err := g.stageSteps(stage)
 	if err != nil {
@@ -132,13 +132,13 @@ func (g *Gate) StepIDs(stage string) []string {
 	return ids
 }
 
-// Run は段の手を順に回す。1つ落ちたら後ろは回さない（早く落とす）。
+// Run はステージのチェックを順に回す。1つ落ちたら後ろは回さない（早く落とす）。
 func (g *Gate) Run(stage string) (*GateResult, error) {
 	list, err := g.stageSteps(stage)
 	if err != nil {
 		return nil, err
 	}
-	// 組み込みの手を外し（gate.skip）、自分のリポジトリの手を足す（gate.extra）。工場のコードは変えずに、
+	// 組み込みのチェックを外し（gate.skip）、自分のリポジトリのチェックを足す（gate.extra）。ファクトリーのコードは変えずに、
 	// 自分のリポジトリにしかないチェックに入れ替えられる
 	var steps []stepFunc
 	for _, n := range list {
@@ -205,7 +205,7 @@ func (g *Gate) cmd(id, title string, timeout time.Duration, dir string, name str
 	return s, r
 }
 
-// extraStep は harness/factory.json の gate.extra に書いた手。終了コード 0 なら合格。
+// extraStep は harness/factory.json の gate.extra に書いたチェック。終了コード 0 なら合格。
 // detailPattern に合う行が、AIへ返す「落ちた理由」になる。
 func (g *Gate) extraStep(x ExtraStep) stepFunc {
 	return func() *Step {
@@ -261,13 +261,13 @@ func (g *Gate) gofmt() *Step {
 }
 
 func (g *Gate) factoryTest() *Step {
-	s, _ := g.cmd("factory-test", "工場ツール自身のテスト", 5*time.Minute, g.Root, "go", "test", "./factory/...")
+	s, _ := g.cmd("factory-test", "ファクトリーツール自身のテスト", 5*time.Minute, g.Root, "go", "test", "./factory/...")
 	s.Details = grep(s.Log, `_test\.go:\d+|FAIL`, 20)
 	s.Summary = summary(s, "OK", "失敗あり")
 	return s
 }
 
-// BannedRule は harness/banned-patterns.json の1行。独自Lint。メッセージに「直し方」まで書くのがコツ。
+// BannedRule は harness/banned-patterns.json の1行。独自Lint。メッセージに「修正方法」まで書くのがコツ。
 type BannedRule struct {
 	ID      string   `json:"id"`
 	Pattern string   `json:"pattern"`
@@ -275,11 +275,11 @@ type BannedRule struct {
 	Except  []string `json:"except"`
 	Message string   `json:"message"`
 	Origin  string   `json:"origin"`
-	// Reviewed は最後に「まだ要るか」を見直した日（YYYY-MM-DD）。watch の段が古くなったものを知らせる
+	// Reviewed は最後に「まだ要るか」を見直した日（YYYY-MM-DD）。watch ステージが古くなったものを知らせる
 	Reviewed string `json:"reviewed,omitempty"`
 }
 
-// LoadBannedRules は禁止パターンを読む。
+// LoadBannedRules はカスタム Lint ルールを読む。
 func LoadBannedRules(root string) ([]BannedRule, error) {
 	var rules []BannedRule
 	b, err := os.ReadFile(filepath.Join(root, "harness", "banned-patterns.json"))
@@ -291,7 +291,7 @@ func LoadBannedRules(root string) ([]BannedRule, error) {
 
 func (g *Gate) banned() *Step {
 	start := time.Now()
-	s := &Step{ID: "banned", Title: "禁止パターン（独自Lint）"}
+	s := &Step{ID: "banned", Title: "カスタム Lint ルール"}
 	rules, err := LoadBannedRules(g.Root)
 	if err != nil {
 		s.Summary = err.Error()

@@ -6,9 +6,9 @@ import (
 	"time"
 )
 
-// DecisionLog は工場が下した判断の記録（decisions.tsv）。1行1判断で、追記だけ。
-// 列：ts・phase・decision・why・evidence・result。evidence は説明文ではなく、証拠ファイルへの指し示し。
-// 考え方は pstack の show-me-your-work（Lauren Tan、MIT）から。人は表を上から読めば、何をなぜしたかと、その証拠にたどり着ける。
+// DecisionLog はファクトリーが下した判断の記録（decisions.tsv）。1行1判断で、追記だけ。
+// 列：ts・phase・decision・why・evidence・result。evidence は説明文ではなく、エビデンスファイルへの指し示し。
+// 考え方は pstack の show-me-your-work（Lauren Tan、MIT）から。人は表を上から読めば、何をなぜしたかと、そのエビデンスにたどり着ける。
 type DecisionLog struct {
 	Path string
 	Now  func() time.Time

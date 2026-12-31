@@ -11,7 +11,7 @@ import (
 
 // HookProtect は Claude Code の PreToolUse フック。保護ファイルへの書き込みを「書く前に」止める。
 // guard（書いた後に見つける）より早い。終了コード 2 で止め、標準エラーの文がAIに返る。
-// 入力が読めないときは止める側に倒す（Claude Code 公式ガイドの例と同じ。見張りが壊れたら通さない）。
+// 入力が読めないときは止める側に倒す（Claude Code 公式ガイドの例と同じ。チェックが壊れたら通さない）。
 func HookProtect(stdin []byte, root string, cfg *Config) int {
 	var in struct {
 		ToolInput struct {
@@ -32,7 +32,7 @@ func HookProtect(stdin []byte, root string, cfg *Config) int {
 	return 0
 }
 
-// HookStop は Claude Code の Stop フック。AIが「終わりました」と止まる前に smoke 段を回し、落ちたら作業を続けさせる。
+// HookStop は Claude Code の Stop フック。AIが「終わりました」と止まる前に smoke ステージを回し、落ちたら作業を続けさせる。
 // stop_hook_active が true（すでにフックで続けさせた後）なら何もしない。無限ループを防ぐため。
 func HookStop(stdin []byte, runSmoke func() (*GateResult, error)) int {
 	var in struct {
@@ -57,7 +57,7 @@ func HookStop(stdin []byte, runSmoke func() (*GateResult, error)) int {
 // 入力は {"toolName": "...", "toolArgs": ...}。toolArgs は JSON の文字列のことも、オブジェクトのこともある。
 // 止めるときは {"permissionDecision":"deny","permissionDecisionReason":"…"} を1行で標準出力に書く（理由がAIに返る）。
 // 入力が読めないときは終了コード 2 で止める（Copilot は 0 以外の終了で道具の実行を止める）。
-// 注意：フックが時間切れになると Copilot は通してしまう。そのぶんは工場の guard が書いた後に見つける。
+// 注意：フックが時間切れになると Copilot は通してしまう。そのぶんはファクトリーの guard が書いた後に見つける。
 func HookCopilot(stdin []byte, root string, cfg *Config, stdout *os.File) int {
 	var in struct {
 		ToolName string          `json:"toolName"`
@@ -138,7 +138,7 @@ func checkWritePath(p, root string, cfg *Config) string {
 	}
 	rel, err := filepath.Rel(root, filepath.Clean(abs))
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return fmt.Sprintf("%s はリポジトリの外です。作業場所の中だけを変更してください。", p)
+		return fmt.Sprintf("%s はリポジトリの外です。worktree の中だけを変更してください。", p)
 	}
 	rel = filepath.ToSlash(rel)
 	if MatchAny(cfg.Protected, rel) || (runtime.GOOS == "windows" && matchAnyFold(cfg.Protected, rel)) {
@@ -148,7 +148,7 @@ func checkWritePath(p, root string, cfg *Config) string {
 	return ""
 }
 
-// checkManagerCall は管理役の道具の呼び出し。読むのは自由、書いてよいのは提案の置き場所だけ、
+// checkManagerCall はマネージャーの道具の呼び出し。読むのは自由、書いてよいのは提案の置き場所だけ、
 // コマンドは manager.allowCommands の頭で始まる読むだけのものだけ。
 func checkManagerCall(tool string, args map[string]any, paths []string, root string, cfg *Config) string {
 	if !isReadOnlyTool(tool) {
@@ -169,21 +169,21 @@ func checkManagerCall(tool string, args map[string]any, paths []string, root str
 				}
 			}
 			if !inside {
-				return fmt.Sprintf("管理役は %s を書き換えられません。書けるのは提案の置き場所（%s）だけです。担当者・ステータス・タグを変えたいときは、案として出してください。", p, cfg.Manager.Dir)
+				return fmt.Sprintf("マネージャーは %s を書き換えられません。書けるのは提案の置き場所（%s）だけです。担当者・ステータス・タグを変えたいときは、案として出してください。", p, cfg.Manager.Dir)
 			}
 		}
 	}
 	if cmd, ok := args["command"].(string); ok {
 		c := strings.TrimSpace(cmd)
 		if strings.ContainsAny(c, ";&|><`$") {
-			return "管理役のコマンドは1つずつ、つながずに使ってください（; & | > < ` $ は使えません）"
+			return "マネージャーのコマンドは1つずつ、つながずに使ってください（; & | > < ` $ は使えません）"
 		}
 		for _, a := range cfg.Manager.AllowCommands {
 			if c == a || strings.HasPrefix(c, a+" ") {
 				return ""
 			}
 		}
-		return fmt.Sprintf("管理役はコマンド %q を使えません。使えるのは読むだけのもの（%s）です。", c, strings.Join(cfg.Manager.AllowCommands, "、"))
+		return fmt.Sprintf("マネージャーはコマンド %q を使えません。使えるのは読むだけのもの（%s）です。", c, strings.Join(cfg.Manager.AllowCommands, "、"))
 	}
 	return ""
 }

@@ -1,4 +1,4 @@
-// 工場ツールの入口。使い方は README.md と docs/walkthrough.html を参照。
+// ファクトリーツールの入口。使い方は README.md と docs/walkthrough.html を参照。
 package main
 
 import (
@@ -16,14 +16,14 @@ const usage = `使い方:
   factory visual [--base origin/main] [--approved]
                                                  画面を変えたPRは、人が見た目を見て OK（ラベル）を出すまで落とす
   factory run --ticket T-001 [--agent copilot] [--member alice] [--mode night] [--base ai/alice/T-001] [--max-cost 1.5] [--max-tokens 800000]
-                                                 1チケットを工場に流す（隔離→Red確認→AI→見張り→検証→記録）。予算に届いたら止める
+                                                 1チケットをファクトリーに流す（隔離→Red確認→AI→チェック→検証→記録）。予算に届いたら止める
                                                  --agent は harness/factory.json の agents の名前（mock・copilot・claude）か、空白を含むシェルのコマンド
   factory tickets [check|reset --ticket T-001]     チケットの担当・ステータス・タグを見る／規約どおりか確かめる／最初の状態に戻す
   factory import-ticket --json t.json [--force]  外から受け取ったチケット（JSON）を tickets/<ID>/ticket.md にする（- なら標準入力）
   factory gate --stage smoke|pr|nightly|record|explore|watch|browse [--base origin/main]
-                                                 決定論のチェックを段ごとに回す。record は画面の変更を録画で確かめる
-                                                 explore は探索テスト：画面を手順を決めずに操作し、性質（app/web/explore/properties.ts）が破れないか探す
-                                                 watch は常時センサー（脆弱性・使われていないコード）、browse は agent-browser の動作確認
+                                                 決定論のチェックをステージごとに回す。record は画面の変更を録画で確かめる
+                                                 explore はプロパティベーステスト：画面を手順を決めずに操作し、プロパティ（app/web/explore/properties.ts）が破れないか探す
+                                                 watch は定期スキャン（脆弱性・使われていないコード）、browse は agent-browser の動作確認
   factory guard [--base origin/main] [--author ai|human] [--risk low|medium|high] [--approved]
                                                   保護ファイル・テストの弱体化・リスクを調べる（CI用）
   factory skill-eval [--base HEAD] [--tickets T-001,T-002,T-004] [--ablate <スキル名>]
@@ -31,20 +31,20 @@ const usage = `使い方:
   factory queue [add --branch B --approved-by M [--ticket ID] | run]
                                                  マージキュー：人が承認したブランチを最大3本まとめて検証し、落ちたら半分ずつ調べて原因だけ差し戻す
   factory precedent --pattern RE [--add-rule ID --message …]
-                                                 悪い前例を探す。残っていなければ禁止パターンに足す（バグを直したら、同じ書き方も消す）
-  factory manager report|decide|apply             管理役：案と日報を出す／人が承認する（--id P01 --by alice [--reject]）／承認した案だけ反映する
+                                                 悪い前例を探す。残っていなければカスタム Lint ルールに足す（バグを直したら、同じ書き方も消す）
+  factory manager report|decide|apply             マネージャー：案と日報を出す／人が承認する（--id P01 --by alice [--reject]）／承認した案だけ反映する
   factory lessons [--threshold 3]                 記録から、くり返している失敗とルール化の候補を出す
-  factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に鳴るか確かめる（最後にハーネスのカバー率）
-  factory serve [--addr 127.0.0.1:8080]           アプリを立てる（harness/factory.json の browse.server）。作業役が agent-browser で触るときに使う
+  factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に発火するか確かめる（最後にハーネスのカバレッジ）
+  factory serve [--addr 127.0.0.1:8080]           アプリを立てる（harness/factory.json の browse.server）。ワーカーが agent-browser で触るときに使う
   factory jira-webhook [--addr 127.0.0.1:8765]   Jira の Webhook を受けてチケットを取り込む（JIRA_WEBHOOK_SECRET で署名を確かめる）
   factory publish --ticket T-001 [--member alice] [--remote origin] [--dry-run]
                                                  合格したブランチを push し、Bitbucket に PR を作り、Jira に書き戻す（人が差分を見てから）
   factory fake-atlassian [--addr 127.0.0.1:8790] 偽の Jira・Bitbucket を立てる（本物がない場所で通しで試す）
   factory install --target DIR [--with e2e,explore,browse,watch,night,atlassian] [--base-only] [--dry-run]
-                                                 ハーネスをほかのリポジトリに入れる（工場の本体は入れない）。--with を省くと1つずつ聞く
+                                                 ハーネスをほかのリポジトリに入れる（ファクトリーの本体は入れない）。--with を省くと1つずつ聞く
                                                  もうあって中身が違うファイルがあれば、何も書かずに違いを見せて止まる
   factory uninstall [--target DIR] [--dry-run]    install で入れたものだけを外す（書き換えたファイルは残して知らせる）
-  factory install-hooks                           git のコミット前フック（smoke段）を有効にする
+  factory install-hooks                           git のコミット前フック（smokeステージ）を有効にする
   factory hook-protect / hook-stop                Claude Code のフック用（.claude/settings.json から呼ぶ）
   factory hook-copilot                            GitHub Copilot の preToolUse フック用（.github/hooks/factory.json から呼ぶ）
 `
@@ -82,7 +82,7 @@ func flag(args []string, name string) bool {
 	return false
 }
 
-// commands は工場のサブコマンドの一覧。中身は commands.go（1コマンド1関数）。
+// commands はファクトリーのサブコマンドの一覧。中身は commands.go（1コマンド1関数）。
 var commands map[string]func(root string, cfg *factory.Config, rest []string) int
 
 func init() {
@@ -131,7 +131,7 @@ func run(args []string) int {
 		fmt.Fprintln(os.Stderr, "git のリポジトリの中で実行してください")
 		return 1
 	}
-	// 工場が作るもの（証拠・作業場所・ビルドした道具）は .factory/ に置き、git には入れない。ハーネスを入れた先の
+	// ファクトリーが作るもの（エビデンス・ worktree ・ビルドした道具）は .factory/ に置き、git には入れない。ハーネスをインストール先の
 	// .gitignore を書き換えずに済むよう、.factory/ の中に「全部無視」の印を置く
 	if err := os.MkdirAll(filepath.Join(root, ".factory"), 0o755); err == nil {
 		ig := filepath.Join(root, ".factory", ".gitignore")
@@ -152,7 +152,7 @@ func run(args []string) int {
 	return 1
 }
 
-// manager は管理役：案を出す（report）・人が承認する（decide）・承認した案だけ反映する（apply）。
+// manager はマネージャー：案を出す（report）・人が承認する（decide）・承認した案だけ反映する（apply）。
 func manager(root string, cfg *factory.Config, rest []string) int {
 	sub := first(rest)
 	tr := factory.TrackerFor(root, cfg)
@@ -211,11 +211,11 @@ func hasFlag(args []string, name string) bool {
 	return false
 }
 
-// precedent は悪い前例を探す。--add-rule を付けると、同じ書き方がもう残っていないときだけ禁止パターンに足す。
+// precedent は悪い前例を探す。--add-rule を付けると、同じ書き方がもう残っていないときだけカスタム Lint ルールに足す。
 func precedent(root string, rest []string) int {
 	pattern := opt(rest, "--pattern", "")
 	if pattern == "" {
-		fmt.Println("使い方: precedent --pattern '正規表現' [--files 'app/**/*.go'] [--except '**/*_test.go'] [--add-rule ID --message '直し方まで書く']")
+		fmt.Println("使い方: precedent --pattern '正規表現' [--files 'app/**/*.go'] [--except '**/*_test.go'] [--add-rule ID --message '修正方法まで書く']")
 		return 1
 	}
 	split := func(v string) []string {
@@ -232,7 +232,7 @@ func precedent(root string, rest []string) int {
 			fmt.Fprintln(os.Stderr, "✖", err)
 			return 3
 		}
-		fmt.Printf("✔ 禁止パターン %s を harness/banned-patterns.json に足しました。人がレビューしてコミットしてください\n", id)
+		fmt.Printf("✔ カスタム Lint ルール %s を harness/banned-patterns.json に足しました。人がレビューしてコミットしてください\n", id)
 		return 0
 	}
 	hits, err := factory.PrecedentHits(root, pattern, files, except)
@@ -241,10 +241,10 @@ func precedent(root string, rest []string) int {
 		return 1
 	}
 	if len(hits) == 0 {
-		fmt.Println("✔ 同じ書き方はもう残っていません。--add-rule で禁止パターンにできます")
+		fmt.Println("✔ 同じ書き方はもう残っていません。--add-rule でカスタム Lint ルールにできます")
 		return 0
 	}
-	fmt.Printf("同じ書き方が %d か所あります。直してから --add-rule で禁止パターンにします:\n", len(hits))
+	fmt.Printf("同じ書き方が %d か所あります。直してから --add-rule でカスタム Lint ルールにします:\n", len(hits))
 	for _, h := range hits {
 		fmt.Println("  " + h)
 	}

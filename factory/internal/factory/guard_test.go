@@ -46,7 +46,7 @@ func TestDecideRisk(t *testing.T) {
 		t.Errorf("小さい変更は low・承認1: %+v", r)
 	}
 	if r := decideRisk("low", nil, 500, cfg); r.Level != "medium" {
-		t.Errorf("大きい変更は1段上がる: %+v", r)
+		t.Errorf("大きい変更は1段階上がる: %+v", r)
 	}
 	if r := decideRisk("medium", []Finding{{Kind: "protected"}}, 1, cfg); r.Level != "high" || r.RequiredApprovals != 2 {
 		t.Errorf("保護ファイルを触ると high・承認2: %+v", r)

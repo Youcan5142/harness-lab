@@ -16,24 +16,24 @@ import (
 	"time"
 )
 
-// factory install / uninstall：ハーネス（ガイドとセンサーの設定）を、ほかのリポジトリに入れる・外す。
-// 工場の本体（factory/）は harness-lab に置いたまま、入れる先には設定とルールと呼び出し口だけを置く。
+// factory install / uninstall：ハーネス（ガイドとセンサーの設定）を、ほかのリポジトリにインストール・アンインストール。
+// ファクトリーの本体（factory/）は harness-lab に置いたまま、インストール先には設定とルールとラッパースクリプトだけを置く。
 // 入れたファイルは harness/installed.json に指紋（SHA-256）つきで残し、uninstall はその中で
 // 「入れたときのまま」のファイルだけを消す。人が書き換えたファイルは消さずに知らせる。
 
-// Part は入れる部品。base は必ず入る。
+// Part は入れるコンポーネント。base は必ず入る。
 type Part struct {
 	ID    string
 	Title string
-	// Steps はこの部品を入れないときに gate.skip に足す手
+	// Steps はこのコンポーネントを入れないときに gate.skip に足すチェック
 	Steps []string
 	// Files は harness-lab からそのまま写すファイル・フォルダ
 	Files []string
 }
 
-// Parts は選べる部品の一覧（base は必須）。
+// Parts は選べるコンポーネントの一覧（base は必須）。
 var Parts = []Part{
-	{ID: "base", Title: "基本セット（AGENTS.md・原則・見張りのルール・検証の段の設定）", Files: []string{
+	{ID: "base", Title: "基本セット（AGENTS.md・原則・チェックのルール・検証ステージの設定）", Files: []string{
 		"CLAUDE.md", ".golangci.yml", ".claude/settings.json", ".claude/agents",
 		".claude/skills/design-principles", ".claude/skills/empirical-research", ".claude/skills/project-goals", ".claude/skills/debugging",
 		".claude/skills/browser-tools", // 道具の使い分けの案内。AGENTS.md と debugging から読まれるので基本セットに入れる
@@ -41,10 +41,10 @@ var Parts = []Part{
 		"harness/principles.md", "harness/review-prompt.md", "harness/hooks/pre-commit", "tickets/TEMPLATE.md",
 	}},
 	{ID: "e2e", Title: "ブラウザの E2E と録画（Playwright。テストは自分のリポジトリで書く）", Steps: []string{"e2e", "recording"}},
-	{ID: "explore", Title: "探索テスト（画面を手順を決めずに歩き回り、性質が破れないか探す）", Steps: []string{"explore"}},
+	{ID: "explore", Title: "プロパティベーステスト（画面を手順を決めずに歩き回り、プロパティが破れないか探す）", Steps: []string{"explore"}},
 	{ID: "browse", Title: "AIが画面を触る道具（agent-browser）", Steps: []string{"agent-browser"}},
-	{ID: "watch", Title: "常時センサー（脆弱性・使われていないコード・重複・ルールの見直し時期を毎晩）"},
-	{ID: "atlassian", Title: "Jira・Bitbucket（Webhook の受け口・PR の出口の設定と見本、Bitbucket Pipelines）", Files: []string{
+	{ID: "watch", Title: "定期スキャン（脆弱性・使われていないコード・重複・ルールの見直し時期を毎晩）"},
+	{ID: "atlassian", Title: "Jira・Bitbucket（Webhook の受信エンドポイント・PR の出口の設定と見本、Bitbucket Pipelines）", Files: []string{
 		"harness/examples/integrations.json", "harness/examples/jira-webhook.json", "harness/examples/bitbucket-pipelines.yml"}},
 	{ID: "night", Title: "夜間モードの安全線（予算・1チケット1PR・人の承認が要る場所）"},
 }
@@ -52,12 +52,12 @@ var Parts = []Part{
 // InstallOptions は install の指定。
 type InstallOptions struct {
 	Target string
-	With   []string // base 以外に入れる部品
+	With   []string // base 以外に入れるコンポーネント
 	DryRun bool
 	Out    io.Writer
 }
 
-// Manifest は入れた先の harness/installed.json。
+// Manifest はインストール先の harness/installed.json。
 type Manifest struct {
 	HarnessLab struct {
 		Repo   string `json:"repo"`
@@ -88,7 +88,7 @@ func partByID(id string) (Part, bool) {
 	return Part{}, false
 }
 
-// AskParts は、端末から動かしているときに部品を1つずつ聞く（y で入れる）。
+// AskParts は、端末から動かしているときにコンポーネントを1つずつ聞く（y で入れる）。
 func AskParts(in io.Reader, out io.Writer) []string {
 	var with []string
 	r := bufio.NewReader(in)
@@ -113,10 +113,10 @@ func Install(root string, opt InstallOptions) error {
 		return err
 	}
 	if !exists(filepath.Join(target, ".git")) {
-		return fmt.Errorf("%s は git のリポジトリではありません（入れる先で git init してから）", target)
+		return fmt.Errorf("%s は git のリポジトリではありません（インストール先で git init してから）", target)
 	}
 	if same, _ := filepath.Abs(root); same == target {
-		return fmt.Errorf("工場の本体（harness-lab）そのものには入れられません")
+		return fmt.Errorf("ファクトリーの本体（harness-lab）そのものには入れられません")
 	}
 	if exists(filepath.Join(target, manifestPath)) {
 		return fmt.Errorf("もう入っています（%s）。入れ直すなら先に factory uninstall", manifestPath)
@@ -128,7 +128,7 @@ func Install(root string, opt InstallOptions) error {
 			continue
 		}
 		if _, ok := partByID(w); !ok {
-			return fmt.Errorf("知らない部品です: %s（選べるのは %s）", w, partIDs())
+			return fmt.Errorf("知らないコンポーネントです: %s（選べるのは %s）", w, partIDs())
 		}
 		parts = append(parts, w)
 	}
@@ -149,7 +149,7 @@ func Install(root string, opt InstallOptions) error {
 			clash = append(clash, rel)
 		}
 	}
-	fmt.Fprintf(out, "部品：%s\n", strings.Join(parts, "、"))
+	fmt.Fprintf(out, "コンポーネント：%s\n", strings.Join(parts, "、"))
 	for _, rel := range add {
 		fmt.Fprintf(out, "  足す       %s\n", rel)
 	}
@@ -316,7 +316,7 @@ func plannedFiles(root, target string, parts []string) (map[string]plannedFile, 
 	return files, nil
 }
 
-// adaptForTarget は、サンプルのアプリの場所を書いた行を、入れる先でも通じる書き方に直す。
+// adaptForTarget は、サンプルのアプリの場所を書いた行を、インストール先でも通じる書き方に直す。
 func adaptForTarget(rel string, b []byte) []byte {
 	s := string(b)
 	switch {
@@ -362,7 +362,7 @@ func partIDs() string {
 	return strings.Join(ids, "・")
 }
 
-// detectWebDir は、入れる先で画面（package.json）がありそうなフォルダを探す（なければ空）。
+// detectWebDir は、インストール先で画面（package.json）がありそうなフォルダを探す（なければ空）。
 func detectWebDir(target string) string {
 	for _, c := range []string{".", "web", "app/web", "frontend", "client", "ui"} {
 		if exists(filepath.Join(target, c, "package.json")) {
@@ -375,7 +375,7 @@ func detectWebDir(target string) string {
 	return ""
 }
 
-// installConfig は入れる先の harness/factory.json を作る。アプリに固有の設定は持っていかず、選ばなかった部品の手は外す。
+// installConfig はインストール先の harness/factory.json を作る。アプリに固有の設定は持っていかず、選ばなかったコンポーネントのチェックは外す。
 func installConfig(root string, parts []string, web string, hasGo bool) ([]byte, error) {
 	b, err := os.ReadFile(filepath.Join(root, "harness", "factory.json"))
 	if err != nil {
@@ -399,20 +399,20 @@ func installConfig(root string, parts []string, web string, hasGo bool) ([]byte,
 		skip = append(skip, "web-*", "e2e", "recording", "explore", "agent-browser")
 	}
 	if !hasGo {
-		skip = append(skip, "go-*") // go.mod がない（Go のコードがない）なら Go の手は外す
+		skip = append(skip, "go-*") // go.mod がない（Go のコードがない）なら Go のチェックは外す
 	}
 	out := map[string]any{
-		"_説明": "factory install で作った設定。agentWritable（AIが触ってよい場所）と protected を自分のリポジトリに合わせる。どの部品が入っているかは harness/installed.json（HARNESS.md）",
+		"_説明": "factory install で作った設定。agentWritable（AIが触ってよい場所）と protected を自分のリポジトリに合わせる。どのコンポーネントが入っているかは harness/installed.json（HARNESS.md）",
 		"protected": []string{"**/*_test.go", "tickets/**", "harness/**", ".github/**", ".claude/**",
 			"AGENTS.md", "CLAUDE.md", "HARNESS.md", "factory.sh", "factory.ps1", "go.mod", "go.sum", ".gitignore", ".gitattributes"},
 		"agentWritable": []string{},
 		"agentNewTests": []string{"**/*_test.go"},
 		"webDir":        web,
 		"coverage":      map[string]any{"goMinPercent": 0, "goPackages": "./..."},
-		"gate":          map[string]any{"_skip": "使わない手。ファズとミューテーションは対象のパッケージ（mutation.goPackages）を決めてから外す", "skip": dedupe(skip)},
+		"gate":          map[string]any{"_skip": "使わないチェック。ファズとミューテーションは対象のパッケージ（mutation.goPackages）を決めてから外す", "skip": dedupe(skip)},
 	}
 	keep := []string{"maxAttempts", "budget", "agentTimeoutMinutes", "agentCommand", "agents", "agentEnvAllow", "agentDenyCommands",
-		"evidenceRoot", "workRoot", "largeChangeLines", "agentsMdMaxLines", "manager", "team", "secrets"} // size は写さない（harness-lab の見逃しの一覧は工場のコードのもの）
+		"evidenceRoot", "workRoot", "largeChangeLines", "agentsMdMaxLines", "manager", "team", "secrets"} // size は写さない（harness-lab の見逃しの一覧はファクトリーのコードのもの）
 	if has["watch"] {
 		keep = append(keep, "watch")
 	}
@@ -466,14 +466,14 @@ func harnessLabSource(root string) (string, string) {
 	return repo, strings.TrimSpace(commit)
 }
 
-// installWorkflow は入れる先の CI。harness-lab を決まった版で .harness-lab に取り出してから、同じ段を回す。
+// installWorkflow はインストール先の CI。harness-lab を決まった版で .harness-lab に取り出してから、同じステージを回す。
 func installWorkflow(repo, commit, web string, parts []string) string {
 	has := map[string]bool{}
 	for _, p := range parts {
 		has[p] = true
 	}
 	setup := fmt.Sprintf(`      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4 # 工場の本体（版は harness/installed.json と同じ）
+      - uses: actions/checkout@v4 # ファクトリーの本体（版は harness/installed.json と同じ）
         with: { repository: %s, ref: %s, path: .harness-lab }
       - uses: actions/setup-go@v5
         with: { go-version: "1.27.x", check-latest: true }
@@ -486,7 +486,7 @@ func installWorkflow(repo, commit, web string, parts []string) string {
 `, web)
 	}
 	var b strings.Builder
-	b.WriteString(`# 工場の CI（factory install で入れたもの）。手元の ./factory.sh と同じ段を回す。
+	b.WriteString(`# ファクトリーの CI（factory install で入れたもの）。手元の ./factory.sh と同じステージを回す。
 name: factory
 
 on:

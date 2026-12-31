@@ -129,7 +129,7 @@ func suggest(tag string) string {
 	case "breaker":
 		return "AIが詰まっている。チケットを小さく分けるか、人が先に方針を決める"
 	case "gate":
-		return "その段の直し方（FixHint）がAIに伝わっていないかも。エラー文を具体的にする"
+		return "そのステージの修正方法（FixHint）がAIに伝わっていないかも。エラー文を具体的にする"
 	}
 	return "lessons.md に書いて様子を見る"
 }

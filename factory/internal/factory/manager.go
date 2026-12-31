@@ -14,24 +14,24 @@ import (
 	"time"
 )
 
-// 管理役（管理AI）：チケットの見張り・割り振り・分け方・日報の「案」を出すだけ。
-// 担当者・ステータス・タグ・チケットは書き換えない。人が承認した案だけを、工場が反映する。
-// 決まった手順で出せるもの（崩れ・詰まり・ぶつかり・割り振り・日報）は工場のコード、
-// 文章の下書き（親チケットの分け方・日報のひとこと）だけを管理AIに頼む。
+// マネージャー（マネージャーエージェント）：チケットのチェック・割り振り・分け方・日報の「案」を出すだけ。
+// 担当者・ステータス・タグ・チケットは書き換えない。人が承認した案だけを、ファクトリーが反映する。
+// 決まった手順で出せるもの（崩れ・詰まり・ぶつかり・割り振り・日報）はファクトリーのコード、
+// 文章の下書き（親チケットの分け方・日報のひとこと）だけをマネージャーエージェントに頼む。
 
 // ManagerConfig は harness/factory.json の manager。
 type ManagerConfig struct {
 	Dir           string   `json:"dir"`           // 提案と承認の記録を置く場所
-	AgentCommand  string   `json:"agentCommand"`  // 管理AI。{factory} {input} {output} を置き換える
-	TimeoutMinute int      `json:"timeoutMinute"` // 管理AIの時間の上限
-	AllowCommands []string `json:"allowCommands"` // 管理AIが使ってよいコマンドの頭（読むだけのもの）
+	AgentCommand  string   `json:"agentCommand"`  // マネージャーエージェント。{factory} {input} {output} を置き換える
+	TimeoutMinute int      `json:"timeoutMinute"` // マネージャーエージェントの時間の上限
+	AllowCommands []string `json:"allowCommands"` // マネージャーエージェントが使ってよいコマンドの頭（読むだけのもの）
 	PriorityOrder []string `json:"priorityOrder"` // 優先度の高い順
 	StuckTags     []string `json:"stuckTags"`     // 「詰まり」とみなすサブステータス
 	ApplyKinds    []string `json:"applyKinds"`    // 承認されたら反映してよい案の種類
 	Approvers     []string `json:"approvers"`     // 承認できる人（空ならメンバー全員）
 }
 
-// Proposal は管理役の案1つ。
+// Proposal はマネージャーの案1つ。
 type Proposal struct {
 	ID         string        `json:"id"`
 	Kind       string        `json:"kind"` // assign / retag / split / stuck / order / notice
@@ -43,7 +43,7 @@ type Proposal struct {
 	Children   []TicketInput `json:"children,omitempty"`
 	Order      []string      `json:"order,omitempty"`
 	Applicable bool          `json:"applicable"` // false は記録と知らせだけ（人が決める）
-	Source     string        `json:"source"`     // factory（決まった手順）/ ai（管理AIの下書き）
+	Source     string        `json:"source"`     // factory（決まった手順）/ ai（マネージャーエージェントの下書き）
 }
 
 // MemberDay は日報の1行。
@@ -70,7 +70,7 @@ type ProposalSet struct {
 	AIAgent   string      `json:"aiAgent"`
 }
 
-// Decision は人の承認・却下と、工場の反映の記録（decisions.jsonl に1行ずつ足す）。
+// Decision は人の承認・却下と、ファクトリーの反映の記録（decisions.jsonl に1行ずつ足す）。
 type Decision struct {
 	Set      string `json:"set"`
 	ID       string `json:"id"`
@@ -80,8 +80,8 @@ type Decision struct {
 	Note     string `json:"note,omitempty"`
 }
 
-// ErrManagerTouched は管理AIが提案ファイル以外を書き換えたとき。
-var ErrManagerTouched = errors.New("管理AIが提案ファイル以外を書き換えました")
+// ErrManagerTouched はマネージャーエージェントが提案ファイル以外を書き換えたとき。
+var ErrManagerTouched = errors.New("マネージャーエージェントが提案ファイル以外を書き換えました")
 
 type mticket struct {
 	T  *Ticket
@@ -173,10 +173,10 @@ func memberStats(root string, cfg *Config) map[string]*MemberDay {
 	return out
 }
 
-// ManagerPropose は決まった手順の案と日報を作る（管理AIはまだ呼ばない）。
+// ManagerPropose は決まった手順の案と日報を作る（マネージャーエージェントはまだ呼ばない）。
 func ManagerPropose(root string, cfg *Config, tr Tracker) (*ProposalSet, []mticket, error) {
 	if !cfg.Team.Enabled() {
-		return nil, nil, errors.New("harness/factory.json に team がないので、管理役は使えません")
+		return nil, nil, errors.New("harness/factory.json に team がないので、マネージャーは使えません")
 	}
 	all, err := loadAll(root, tr)
 	if err != nil {
@@ -217,7 +217,7 @@ func ManagerPropose(root string, cfg *Config, tr Tracker) (*ProposalSet, []mtick
 		}
 		return ""
 	}
-	// 1) チケットの状態の崩れ：直し方が1つに決まるものは「付け直し」の案、決まらないものは知らせだけ
+	// 1) チケットの状態の崩れ：修正方法が1つに決まるものは「付け直し」の案、決まらないものは知らせだけ
 	for _, x := range all {
 		probs := team.CheckLabels(x.St)
 		if len(probs) == 0 {
@@ -334,7 +334,7 @@ func orDash(s string) string {
 	return s
 }
 
-// FixLabels は直し方が1つに決まるときだけ、直したあとの状態を返す。
+// FixLabels は修正方法が1つに決まるときだけ、直したあとの状態を返す。
 // 表記ゆれは正しい名前に、タグを付けないステータスならタグを外し、タグがなければそのステータスの最初のタグ。
 func (t TeamConfig) FixLabels(s TicketState) *TicketState {
 	canon := map[string]string{}
@@ -381,7 +381,7 @@ func normTag(s string) string {
 	return b.String()
 }
 
-// fingerprint は管理AIが触ってはいけない場所の中身（前後で比べ、変わっていたら元に戻す）。
+// fingerprint はマネージャーエージェントが触ってはいけない場所の中身（前後で比べ、変わっていたら元に戻す）。
 func fingerprint(dirs ...string) (map[string][]byte, error) {
 	out := map[string][]byte{}
 	for _, d := range dirs {
@@ -425,7 +425,7 @@ func changed(a, b map[string][]byte) []string {
 	return out
 }
 
-// aiOutput は管理AIが書く JSON。
+// aiOutput はマネージャーエージェントが書く JSON。
 type aiOutput struct {
 	Splits []aiSplit `json:"splits"`
 	Notes  string    `json:"notes"`
@@ -445,8 +445,8 @@ type aiChild struct {
 	AcceptanceDir string `json:"acceptanceDir,omitempty"`
 }
 
-// ManagerReport は案と日報を作り、管理AIに分け方とひとことを下書きさせ、提案ファイルに書く。
-// 管理AIは使い捨ての作業場所で動かし、終わったあとチケット・設定・チケットの状態が変わっていないか確かめる。
+// ManagerReport は案と日報を作り、マネージャーエージェントに分け方とひとことを下書きさせ、提案ファイルに書く。
+// マネージャーエージェントは使い捨ての worktree で動かし、終わったあとチケット・設定・チケットの状態が変わっていないか確かめる。
 func ManagerReport(root string, cfg *Config, tr Tracker, trDir, agentCmd string) (*ProposalSet, string, error) {
 	set, all, err := ManagerPropose(root, cfg, tr)
 	if err != nil {
@@ -498,7 +498,7 @@ func ManagerReport(root string, cfg *Config, tr Tracker, trDir, agentCmd string)
 			return nil, "", err
 		}
 		if ch := changed(before, after); len(ch) > 0 {
-			// 管理AIが動いていたあいだの書き換えだけを、動く前の中身に戻す
+			// マネージャーエージェントが動いていたあいだの書き換えだけを、動く前の中身に戻す
 			var notRestored []string
 			for _, p := range ch {
 				var err error
@@ -521,11 +521,11 @@ func ManagerReport(root string, cfg *Config, tr Tracker, trDir, agentCmd string)
 		}
 		set.AIAgent = agentCmd
 		if !res.OK() {
-			set.AINotes = "（管理AIが失敗したので、決まった手順の案だけです）"
+			set.AINotes = "（マネージャーエージェントが失敗したので、決まった手順の案だけです）"
 		} else if b, err := os.ReadFile(output); err == nil {
 			var out aiOutput
 			if json.Unmarshal(b, &out) != nil {
-				set.AINotes = "（管理AIの出力が JSON として読めなかったので、使いません）"
+				set.AINotes = "（マネージャーエージェントの出力が JSON として読めなかったので、使いません）"
 			} else {
 				set.AINotes = strings.TrimSpace(out.Notes)
 				byID := map[string]mticket{}
@@ -546,7 +546,7 @@ func ManagerReport(root string, cfg *Config, tr Tracker, trDir, agentCmd string)
 						for i, ac := range c.Criteria {
 							body += fmt.Sprintf("- [ ] AC%d: %s\n", i+1, stripAC(ac))
 						}
-						body += "\n（管理役が " + parent.T.ID + " から分けた下書き。受け入れテストは人が書いて固定する）\n"
+						body += "\n（マネージャーが " + parent.T.ID + " から分けた下書き。受け入れテストは人が書いて固定する）\n"
 						lang, acc := childLang(parent.T, c.Touches, c.Lang, c.AcceptanceDir, cfg.WebDir)
 						kids = append(kids, TicketInput{Title: c.Title, Risk: parent.T.Risk, Lang: lang, AcceptanceDir: acc,
 							Body: body, Parent: parent.T.ID, Priority: parent.St.Priority, Status: "バックログ", Touches: c.Touches})
@@ -555,7 +555,7 @@ func ManagerReport(root string, cfg *Config, tr Tracker, trDir, agentCmd string)
 						continue
 					}
 					p := Proposal{Kind: "split", Ticket: parent.T.ID, Summary: fmt.Sprintf("%s を %d 枚に分ける", parent.T.ID, len(kids)),
-						Why: "親チケットの完了条件ごとに分けた（管理AIの下書き）", Children: kids, Applicable: true, Source: "ai"}
+						Why: "親チケットの完了条件ごとに分けた（マネージャーエージェントの下書き）", Children: kids, Applicable: true, Source: "ai"}
 					p.ID = fmt.Sprintf("P%02d", len(set.Proposals)+1)
 					set.Proposals = append(set.Proposals, p)
 				}
@@ -591,8 +591,8 @@ func tail(s string, n int) string {
 // Markdown は人が読む提案書と日報。
 func (s *ProposalSet) Markdown(cfg *Config) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# 管理役の案と日報（%s）\n\n", s.ID)
-	b.WriteString("管理役は案を出すだけです。反映するのは、人が承認した案だけ（`./factory.sh manager decide …` → `./factory.sh manager apply`）。\n優先度・マージ・ルールの変更は人だけが決めます。\n\n## 日報\n\n| メンバー | To Do | 進行中 | レビュー中 | 詰まり | 実行（合格） | AI代（見積もり） |\n|---|---|---|---|---|---|---|\n")
+	fmt.Fprintf(&b, "# マネージャーの案と日報（%s）\n\n", s.ID)
+	b.WriteString("マネージャーは案を出すだけです。反映するのは、人が承認した案だけ（`./factory.sh manager decide …` → `./factory.sh manager apply`）。\n優先度・マージ・ルールの変更は人だけが決めます。\n\n## 日報\n\n| メンバー | To Do | 進行中 | レビュー中 | 詰まり | 実行（合格） | AI代（見積もり） |\n|---|---|---|---|---|---|---|\n")
 	for _, d := range s.Report {
 		cost := fmt.Sprintf("$%.4f", d.CostUSD)
 		if d.Unknown > 0 {
@@ -601,7 +601,7 @@ func (s *ProposalSet) Markdown(cfg *Config) string {
 		fmt.Fprintf(&b, "| %s | %d | %d | %d | %s | %d（%d） | %s |\n", d.Member, d.Todo, d.Working, d.Review, orDash(strings.Join(d.Stuck, "、")), d.Runs, d.Passed, cost)
 	}
 	if s.AINotes != "" {
-		fmt.Fprintf(&b, "\n管理AIのひとこと：%s\n", s.AINotes)
+		fmt.Fprintf(&b, "\nマネージャーエージェントのひとこと：%s\n", s.AINotes)
 	}
 	b.WriteString("\n## 案\n\n| ID | 種類 | 案 | 理由 | 反映 |\n|---|---|---|---|---|\n")
 	for _, p := range s.Proposals {
@@ -689,7 +689,7 @@ func appendDecision(root string, cfg *Config, d Decision) error {
 // ManagerDecide は人の承認・却下を記録する。承認できるのはチームのメンバー（approvers があればその人）だけ。
 func ManagerDecide(root string, cfg *Config, path, id, by, decision, note string) error {
 	if os.Getenv("FACTORY_ROLE") == "manager" {
-		return errors.New("管理AIは承認できません。承認は人がします")
+		return errors.New("マネージャーエージェントは承認できません。承認は人がします")
 	}
 	if _, ok := cfg.Team.Members[by]; !ok {
 		return fmt.Errorf("%q はチームのメンバーではないので承認できません", by)
@@ -719,7 +719,7 @@ func ManagerDecide(root string, cfg *Config, path, id, by, decision, note string
 // ManagerApply は承認された案だけを反映する。承認のない案・却下された案・反映済みの案はそのまま。
 func ManagerApply(root string, cfg *Config, tr Tracker, path string) (applied, skipped int, err error) {
 	if os.Getenv("FACTORY_ROLE") == "manager" {
-		return 0, 0, errors.New("管理AIは反映できません。反映は人が承認したあと、人が実行します")
+		return 0, 0, errors.New("マネージャーエージェントは反映できません。反映は人が承認したあと、人が実行します")
 	}
 	set, err := loadSet(path)
 	if err != nil {
@@ -829,8 +829,8 @@ func nextTicketID(root, parent string) string {
 	}
 }
 
-// MockManager は台本どおりの管理AI。印の付いた親チケットを完了条件ごとに分け、ひとことを書く。
-// FACTORY_MOCK_MANAGER=naughty のときは、わざとチケットの状態を書き換えようとする（見張りのセンサー用）。
+// MockManager はシナリオどおりのマネージャーエージェント。印の付いた親チケットを完了条件ごとに分け、ひとことを書く。
+// FACTORY_MOCK_MANAGER=naughty のときは、わざとチケットの状態を書き換えようとする（チェックのセンサー用）。
 func MockManager() int {
 	b, err := os.ReadFile(os.Getenv("FACTORY_MANAGER_INPUT"))
 	if err != nil {
@@ -879,7 +879,7 @@ func MockManager() int {
 	return 0
 }
 
-// childLang は分けた子チケットの lang と受け入れテストの置き場所を決める。管理役が書いたものを優先し、
+// childLang は分けた子チケットの lang と受け入れテストの置き場所を決める。マネージャーが書いたものを優先し、
 // なければ触る場所から決める：全部が画面（webDir）の中なら web、全部がその外なら go、混ざっていれば親のまま。
 func childLang(parent *Ticket, touches []string, lang, acc, webDir string) (string, string) {
 	if lang == "go" || lang == "web" {

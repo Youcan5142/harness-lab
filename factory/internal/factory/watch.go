@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// 常時センサー（watch の段）：コードを変えなくても状況が変わるものを、決まった時刻に見張る。
+// 定期スキャン（watch ステージ）：コードを変えなくても状況が変わるものを、決まった時刻に見張る。
 // 依存ライブラリの脆弱性は、だれも何もしていない日にも新しく見つかる。使われていないコードは、
 // AI が「念のため」に足したまま残りやすい。どちらも PR ごとに見るより、毎晩まとめて見るほうが向いている。
 
@@ -26,7 +26,7 @@ type WatchConfig struct {
 	UnusedExportIgnore []string `json:"unusedExportIgnore"`
 	// DupLines は「同じ」とみなす行数（空行・コメント・かっこだけの行を除いて）。既定 8
 	DupLines int `json:"dupLines"`
-	// RuleReviewDays は禁止パターンを見直す間隔（日）。既定 90
+	// RuleReviewDays はカスタム Lint ルールを見直す間隔（日）。既定 90
 	RuleReviewDays int `json:"ruleReviewDays"`
 }
 
@@ -231,7 +231,7 @@ func (g *Gate) dupCode() *Step {
 
 var dateInText = regexp.MustCompile(`\b(20\d\d-\d\d-\d\d)\b`)
 
-// staleRules は、見直してから長くたった禁止パターンを知らせる。ルールは増えるほど AI の文脈を食い、
+// staleRules は、見直してから長くたったカスタム Lint ルールを知らせる。ルールは増えるほど AI の文脈を食い、
 // もう起きない失敗のルールは重荷になる（harness/lessons.md の「90日ごとに見直す」を機械で思い出させる）。
 func (g *Gate) staleRules() *Step {
 	start := time.Now()

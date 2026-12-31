@@ -19,11 +19,11 @@ import (
 	"time"
 )
 
-// Jira と Bitbucket につなぐ部品。工場の流れは変えず、外側に3つの口を足す。
-//   - 受け口：Jira の Webhook を受けて、チケットを取り込む（factory jira-webhook）
+// Jira と Bitbucket につなぐコンポーネント。ファクトリーの流れは変えず、外側に3つの口を足す。
+//   - 受信エンドポイント：Jira の Webhook を受けて、チケットを取り込む（factory jira-webhook）
 //   - 書き戻し：Jira にコメントを書き、ステータスを進める
 //   - 出口：人が差分を見たあと、ブランチを push して Bitbucket に PR を作る（factory publish）。マージは人
-// 接続先とトークンは環境変数で差し替える。トークンはログ・証拠・エラー文に出さない（redact）。
+// 接続先とトークンは環境変数で差し替える。トークンはログ・エビデンス・エラー文に出さない（redact）。
 
 // AtlassianConfig は harness/factory.json の integrations。
 type AtlassianConfig struct {
@@ -36,7 +36,7 @@ type JiraConfig struct {
 	BaseURL string `json:"baseUrl"`
 	// Auth は basic（Cloud：メールと API トークン）か bearer（Data Center：個人用アクセストークン）。JIRA_AUTH が優先
 	Auth string `json:"auth"`
-	// Transitions は工場の出来事ごとに進めるステータスの名前（遷移の名前か、行き先のステータス名）。
+	// Transitions はファクトリーの出来事ごとに進めるステータスの名前（遷移の名前か、行き先のステータス名）。
 	// 出来事は imported・published・gave-up。空なら進めない
 	Transitions map[string]string `json:"transitions"`
 	// Comment が false ならコメントを書かない
@@ -200,7 +200,7 @@ func (c *JiraClient) Transition(key, name string) error {
 	return fmt.Errorf("%s から「%s」へは進められません（今できる遷移：%s）", key, name, strings.Join(names, "、"))
 }
 
-// event は工場の出来事を Jira に書き戻す（コメントとステータス）。失敗しても工場の流れは止めず、知らせるだけ。
+// event はファクトリーの出来事を Jira に書き戻す（コメントとステータス）。失敗してもファクトリーの流れは止めず、知らせるだけ。
 func (jc *JiraClient) event(out io.Writer, cfg JiraConfig, key, event, comment string) {
 	if jc == nil {
 		return
@@ -221,10 +221,10 @@ func (jc *JiraClient) event(out io.Writer, cfg JiraConfig, key, event, comment s
 	}
 }
 
-// ---- 受け口（Webhook）
+// ---- 受信エンドポイント（Webhook）
 
 // JiraWebhook は Jira の Webhook を受けてチケットを取り込む http.Handler。
-// 取り込むだけで、作業AIは動かさない（受け入れテストは人が書いてから流す）。
+// 取り込むだけで、コーディングエージェントは動かさない（受け入れテストは人が書いてから流す）。
 type JiraWebhook struct {
 	Root   string
 	Config *Config
@@ -288,7 +288,7 @@ func (h *JiraWebhook) handle(body []byte) (int, string) {
 		fmt.Fprintln(h.Out, "  ⚠", jerr)
 	}
 	jc.event(h.Out, h.Config.Integrations.Jira, id, "imported",
-		"工場に取り込みました（tickets/"+id+"）。受け入れテストを人が書いてから、作業AIに流します。")
+		"ファクトリーに取り込みました（tickets/"+id+"）。受け入れテストを人が書いてから、コーディングエージェントに流します。")
 	return http.StatusCreated, "✔ " + id + " を取り込みました：" + relPath(h.Root, path)
 }
 
@@ -371,7 +371,7 @@ type PublishOptions struct {
 }
 
 // Publish は合格したチケットのブランチを push し、Bitbucket に PR を作り、Jira に書き戻す。
-// 人が差分を見たあとに人が叩く（工場が勝手に外へ出さない）。マージは PR の上で人が承認してから。
+// 人が差分を見たあとに人が叩く（ファクトリーが勝手に外へ出さない）。マージは PR の上で人が承認してから。
 func Publish(root string, cfg *Config, opt PublishOptions) error {
 	rec, evidence, err := latestRun(root, cfg, opt.Ticket, opt.Member)
 	if err != nil {
@@ -409,13 +409,13 @@ func Publish(root string, cfg *Config, opt PublishOptions) error {
 	}
 	fmt.Fprintf(opt.Out, "  PR を作りました：%s\n", firstNonEmpty(prURL, "（URL は返ってこなかった）"))
 	jc.event(opt.Out, cfg.Integrations.Jira, rec.Ticket, "published",
-		fmt.Sprintf("工場の検証に合格し、PR を作りました：%s\nマージは人のレビューと承認のあとです。", firstNonEmpty(prURL, rec.Branch)))
+		fmt.Sprintf("ファクトリーの検証に合格し、PR を作りました：%s\nマージは人のレビューと承認のあとです。", firstNonEmpty(prURL, rec.Branch)))
 	_ = writeJSON(filepath.Join(evidence, "publish.json"), map[string]string{"pr": prURL, "branch": rec.Branch, "remote": redactURL(remote), "at": time.Now().UTC().Format(time.RFC3339)})
 	fmt.Fprintln(opt.Out, "✔ 次は人の番：PR をレビューして、承認してからマージする")
 	return nil
 }
 
-// latestRun はチケットの一番新しい実行の記録（run.json）と、その証拠フォルダ。
+// latestRun はチケットの一番新しい実行の記録（run.json）と、そのエビデンスフォルダ。
 func latestRun(root string, cfg *Config, ticket, member string) (*RunRecord, string, error) {
 	if !ticketID.MatchString(ticket) {
 		return nil, "", fmt.Errorf("--ticket T-001 のように指定してください")

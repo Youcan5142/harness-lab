@@ -13,7 +13,7 @@ func TestGateSkipAndExtra(t *testing.T) {
 	cfg := &Config{Gate: GateConfig{
 		Skip: []string{"go-*", "banned", "arch", "secrets", "web-*"},
 		Extra: []ExtraStep{
-			{ID: "ok-step", Title: "通る手", Stages: []string{"smoke"}, Args: []string{"node", "-e", "console.log('fine')"}},
+			{ID: "ok-step", Title: "通るチェック", Stages: []string{"smoke"}, Args: []string{"node", "-e", "console.log('fine')"}},
 			{ID: "pr-only", Title: "prだけ", Args: []string{"node", "-e", "process.exit(1)"}},
 		},
 	}}
@@ -23,10 +23,10 @@ func TestGateSkipAndExtra(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !res.OK || len(res.Steps) != 1 || res.Steps[0].ID != "ok-step" {
-		t.Fatalf("smoke は足した手1つだけのはず: %+v", res.Steps)
+		t.Fatalf("smoke は足したチェック1つだけのはず: %+v", res.Steps)
 	}
 
-	cfg.Gate.Extra = []ExtraStep{{ID: "fails", Title: "落ちる手", Stages: []string{"smoke"},
+	cfg.Gate.Extra = []ExtraStep{{ID: "fails", Title: "落ちるチェック", Stages: []string{"smoke"},
 		Args: []string{"node", "-e", "console.log('lint.txt:3: error L001: 書き方が違う');process.exit(1)"}, DetailPattern: `error L\d+`}}
 	res, err = g.Run("smoke")
 	if err != nil {
@@ -34,7 +34,7 @@ func TestGateSkipAndExtra(t *testing.T) {
 	}
 	f := res.FirstFailure()
 	if res.OK || f == nil || f.ID != "fails" || len(f.Details) != 1 {
-		t.Fatalf("落ちた手と、その理由の行が返るはず: %+v", f)
+		t.Fatalf("落ちたチェックと、その理由の行が返るはず: %+v", f)
 	}
 }
 

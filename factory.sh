@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 工場ツールの呼び出し口（macOS / Linux / Windows の Git Bash）。Windows の PowerShell は factory.ps1。
+# ファクトリーツールのラッパースクリプト（macOS / Linux / Windows の Git Bash）。Windows の PowerShell は factory.ps1。
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 bin="$here/.factory/bin/factory"

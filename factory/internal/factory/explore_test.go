@@ -74,7 +74,7 @@ func TestExploreSignatureIgnoresElapsedTime(t *testing.T) {
 	}
 	c := &Step{ID: "explore", Details: []string{"countMatchesRange：x", "at 00:00.508", "count: 254 台"}}
 	if Signature(a) == Signature(c) {
-		t.Fatal("破れた性質が違えば、違う指紋のはず")
+		t.Fatal("破れたプロパティが違えば、違う指紋のはず")
 	}
 }
 
@@ -87,7 +87,7 @@ func TestGuardCountsRemovedExploreProperties(t *testing.T) {
 	}, "\n")
 	got := ScanWeakening(diff)
 	if len(got) != 1 || got[0].Kind != "test-weakening" || got[0].Path != "app/web/explore/properties.ts" {
-		t.Fatalf("性質を消したら弱体化として見つけるはず: %+v", got)
+		t.Fatalf("プロパティを消したら弱体化として見つけるはず: %+v", got)
 	}
 	diff = strings.Join([]string{
 		"+++ b/app/web/explore/properties.ts",

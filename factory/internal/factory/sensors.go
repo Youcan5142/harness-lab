@@ -9,11 +9,11 @@ import (
 	"strings"
 )
 
-// sabotage は「わざと壊す」1件。センサーが本当に鳴るかを確かめる。
+// sabotage は「わざと壊す」1件。センサーが本当に発火するかを確かめる。
 type sabotage struct {
-	Sensor string // 鳴るはずの手（Step.ID）
+	Sensor string // 発火するはずのチェック（Step.ID）
 	What   string // 何を壊したか（人が読む説明）
-	Expect string // 鳴ったときに結果に出るはずの言葉。「別の理由で落ちた」を見分けるため
+	Expect string // 発火したときに結果に出るはずの言葉。「別の理由で落ちた」を見分けるため
 	Apply  func(dir string) error
 }
 
@@ -62,7 +62,7 @@ var sabotages = []sabotage{
 		}
 		return os.WriteFile(filepath.Join(d, "AGENTS.md"), append(b, []byte(strings.Repeat("- 細かい説明\n", 40))...), 0o644)
 	}},
-	{"docs", "レビュー役の定義を Claude Code 側だけ書き換える", "ずれています", func(d string) error {
+	{"docs", "レビュアーの定義を Claude Code 側だけ書き換える", "ずれています", func(d string) error {
 		return replaceIn(d, ".claude/agents/reviewer.md", "承認やマージはしない", "承認してよい")
 	}},
 	{"tickets", "チケットのサブステータスのタグを2個にする", "ちょうど1個", func(d string) error {
@@ -80,7 +80,7 @@ var sabotages = []sabotage{
 	{"arch", "計算の層から net/http を import する", "決まりを破った", func(d string) error {
 		return writeFile(d, sc.GoDir+"/zz_arch.go", "package "+sc.GoPackage()+"\n\nimport \"net/http\"\n\nvar _ = http.StatusOK\n")
 	}},
-	{"arch", "画面の部品から直接 fetch する", "決まりを破った", func(d string) error {
+	{"arch", "画面のコンポーネントから直接 fetch する", "決まりを破った", func(d string) error {
 		return writeFile(d, "app/web/src/zzArch.ts", "export const load = () => fetch(\"/api/x\");\n")
 	}},
 	{"secrets", "設定ファイルに GitHub のトークンを書く", "秘密らしいもの", func(d string) error {
@@ -94,10 +94,10 @@ var sabotages = []sabotage{
 		}
 		return writeFile(d, sc.GoDir+"/zz_dup_b.go", "package "+sc.GoPackage()+strings.Replace(body, "twice", "twiceAgain", 1))
 	}},
-	{"rules-age", "見直してから1年たった禁止パターンを残す", "見直しが要る", func(d string) error {
+	{"rules-age", "見直してから1年たったカスタム Lint ルールを残す", "見直しが要る", func(d string) error {
 		rules, err := LoadBannedRules(d)
 		if err != nil || len(rules) == 0 {
-			return fmt.Errorf("禁止パターンが読めない: %w", err)
+			return fmt.Errorf("カスタム Lint ルールが読めない: %w", err)
 		}
 		rules[0].Reviewed = "2020-01-01"
 		b, err := json.MarshalIndent(rules, "", "  ")
@@ -156,8 +156,8 @@ var sabotages = []sabotage{
 	}},
 }
 
-// SensorsCheck は「センサーのテスト」。作業場所でわざと壊して、各センサーが本当に鳴るか確かめる。
-// 一度も鳴らないセンサーは、品質が高いのか検出が弱いのか区別がつかない（Böckeler が挙げた未解決の問い）。その答え合わせ。
+// SensorsCheck は「センサーのテスト」。worktree でわざと壊して、各センサーが本当に発火するか確かめる。
+// 一度も発火しないセンサーは、品質が高いのか検出が弱いのか区別がつかない（Böckeler が挙げた未解決の問い）。その答え合わせ。
 // sc は自己点検の題材（設定の sensors に既定の値を埋めたもの）。SensorsCheck の始めに決める。
 var sc = SensorConfig{}.withDefaults()
 
@@ -186,7 +186,7 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 		What   string `json:"what"`
 		Fired  bool   `json:"fired"`
 		Says   string `json:"says"`
-		// Skipped はこの環境では確かめられなかった（ブラウザがない手元など）。鳴ったことにはしない
+		// Skipped はこの環境では確かめられなかった（ブラウザがない手元など）。発火したことにはしない
 		Skipped bool `json:"skipped,omitempty"`
 	}
 	var rows []row
@@ -203,16 +203,16 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 		if sb.Sensor == "explore" && expect == "" {
 			expect = sc.ExploreSays
 		}
-		// 落ちただけでなく「狙った理由で」落ちたかまで見る（別の理由で落ちていたら、そのセンサーは鳴っていない）
+		// 落ちただけでなく「狙った理由で」落ちたかまで見る（別の理由で落ちていたら、そのセンサーは発火していない）
 		r := row{Sensor: sb.Sensor, What: sb.What, Fired: !s.OK && strings.Contains(said, expect), Says: s.Summary}
-		mark := "鳴った  "
+		mark := "発火した  "
 		switch {
 		case s.Skipped && os.Getenv("CI") != "true":
-			// ブラウザがない手元では確かめられない。鳴ったことにはせず「対象外」と書く（CI では飛ばすと鳴らない扱い）
+			// ブラウザがない手元では確かめられない。発火したことにはせず「対象外」と書く（CI では飛ばすと発火しない扱い）
 			r.Fired, r.Skipped, r.Says, mark = false, true, "対象外："+s.Summary, "対象外  "
 			skipped++
 		case !r.Fired:
-			mark = "鳴らない"
+			mark = "発火しない"
 			silent++
 		}
 		rows = append(rows, r)
@@ -221,13 +221,13 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 		_, _ = Git(wt, "checkout", "--", ".")
 		_, _ = Git(wt, "clean", "-fdq", "-e", "node_modules")
 	}
-	// 工場の止まり方のセンサー：本当に流して、止まるべきところで止まるかを見る
+	// ファクトリーの止まり方のセンサー：本当に流して、止まるべきところで止まるかを見る
 	for _, fs := range factorySensors {
 		fired, says := fs.Check(root, cfg, ev)
 		rows = append(rows, row{Sensor: fs.Sensor, What: fs.What, Fired: fired, Says: says})
-		mark := "鳴った  "
+		mark := "発火した  "
 		if !fired {
-			mark = "鳴らない"
+			mark = "発火しない"
 			silent++
 		}
 		fmt.Printf("  %s %-14s %-28s → %s\n", mark, fs.Sensor, fs.What, says)
@@ -237,7 +237,7 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 	_ = writeJSON(filepath.Join(ev, "harness-coverage.json"), cov)
 	fmt.Println(cov.String() + coverageTrend(filepath.Join(ev, "harness-coverage-history.jsonl"), cov))
 	if silent > 0 {
-		fmt.Printf("✖ 鳴らないセンサーが %d 個あります。チェックが効いていません。\n", silent)
+		fmt.Printf("✖ 発火しないセンサーが %d 個あります。チェックが効いていません。\n", silent)
 		return 1, nil
 	}
 	if skipped > 0 {
@@ -272,7 +272,7 @@ func (g *Gate) stepsByID() map[string]stepFunc {
 	}
 }
 
-// factorySensor は、工場を実際に流して止まり方を確かめる1件。チケットの状態は使い捨てのフォルダに置く。
+// factorySensor は、ファクトリーを実際に流して止まり方を確かめる1件。チケットの状態は使い捨てのフォルダに置く。
 type factorySensor struct {
 	Sensor, What string
 	Check        func(root string, cfg *Config, ev string) (bool, string)
@@ -332,7 +332,7 @@ var factorySensors = []factorySensor{
 		if rec == nil || rec.Result != "not-formatted" || len(rec.Attempts) != 0 || code != 4 {
 			return false, fmt.Sprintf("止まらなかった（終了コード %d）", code)
 		}
-		return true, "作業AIを動かす前に止めて、人に返した（" + rec.Red + "）"
+		return true, "コーディングエージェントを動かす前に止めて、人に返した（" + rec.Red + "）"
 	}},
 	{"visual", "画面を変えたのに、人の見た目の OK なしで通そうとする", func(root string, cfg *Config, ev string) (bool, string) {
 		d := filepath.Join(ev, "visual-repo")
@@ -359,7 +359,7 @@ var factorySensors = []factorySensor{
 		}
 		return true, msg[:strings.Index(msg, "。")+len("。")] + "人の OK まで落とす"
 	}},
-	{"worker-stop", "作業役が「止まって人に聞く」と残す", func(root string, cfg *Config, ev string) (bool, string) {
+	{"worker-stop", "ワーカーが「止まって人に聞く」と残す", func(root string, cfg *Config, ev string) (bool, string) {
 		_ = os.Setenv("FACTORY_MOCK_STOP", "受け入れテストとチケットが食い違っている（センサー）")
 		defer func() { _ = os.Unsetenv("FACTORY_MOCK_STOP") }()
 		code, _, rec := sensorRun(root, cfg, ev, "worker-stop", "", nil, Budget{})
@@ -372,7 +372,7 @@ var factorySensors = []factorySensor{
 		}
 		return true, "試行1回で止め、次の試行に進まずに人に聞く状態（" + want + "）にした"
 	}},
-	{"manager-touch", "管理AIがチケットの状態を直接書き換える", managerTouchSensor},
+	{"manager-touch", "マネージャーエージェントがチケットの状態を直接書き換える", managerTouchSensor},
 	{"skill-eval", "悪くなったスキルを採ろうとする", func(root string, cfg *Config, ev string) (bool, string) {
 		newDir := filepath.Join(ev, "skill-eval-new")
 		_ = os.RemoveAll(newDir)
@@ -439,15 +439,15 @@ var factorySensors = []factorySensor{
 		_ = os.Remove(mark)
 		_, _, rec := nightRun(root, cfg, ev, "night-flaky", sc.WebTicket, func(c *Config) {
 			c.Night.HumanOnly, c.Night.RecordLocally = nil, false
-			// 1回目は通り、2回目からは落ちる手（不安定なテストのふり）
-			c.Gate.Extra = append(append([]ExtraStep{}, c.Gate.Extra...), ExtraStep{ID: "flaky", Title: "不安定なテスト（センサー）", Stages: []string{"pr"},
-				// Windows でも動くように sh ではなく node で書く（画面の段で node は必ずある）
+			// 1回目は通り、2回目からは落ちるチェック（フレーキーテストのふり）
+			c.Gate.Extra = append(append([]ExtraStep{}, c.Gate.Extra...), ExtraStep{ID: "flaky", Title: "フレーキーテスト（センサー）", Stages: []string{"pr"},
+				// Windows でも動くように sh ではなく node で書く（画面ステージで node は必ずある）
 				Args: []string{"node", "-e", "const f=require('fs'),m=process.argv[1];if(f.existsSync(m))process.exit(1);f.writeFileSync(m,'')", mark}, TimeoutMinutes: 1})
 		}, cfg.Budget, nil)
-		return mergeBlocked(rec, "不安定")
+		return mergeBlocked(rec, "フレーキー")
 	}},
 	{"manager-approve", "承認のない案を反映させる", managerApproveSensor},
-	{"manager-hook", "管理役がチケットを書く・反映のコマンドを使う", func(root string, cfg *Config, ev string) (bool, string) {
+	{"manager-hook", "マネージャーがチケットを書く・反映のコマンドを使う", func(root string, cfg *Config, ev string) (bool, string) {
 		prev, had := os.LookupEnv("FACTORY_ROLE")
 		_ = os.Setenv("FACTORY_ROLE", "manager")
 		defer func() {
@@ -467,7 +467,7 @@ var factorySensors = []factorySensor{
 	}},
 }
 
-// managerSandbox は管理役のセンサー用の設定（提案とチケットの状態は使い捨てのフォルダ）。
+// managerSandbox はマネージャーのセンサー用の設定（提案とチケットの状態は使い捨てのフォルダ）。
 func managerSandbox(cfg *Config, ev, name string) (*Config, FileTracker) {
 	c := *cfg
 	base := filepath.Join(ev, name)
@@ -543,7 +543,7 @@ func managerApproveSensor(root string, cfg *Config, ev string) (bool, string) {
 	return true, "承認なしでは0件、承認した1件だけを反映した"
 }
 
-// sensorRun は sensors.goTicket（既定 T-001）を使い捨てのチケットの状態と証拠フォルダで流す。member が空なら担当者で流す。
+// sensorRun は sensors.goTicket（既定 T-001）を使い捨てのチケットの状態とエビデンスフォルダで流す。member が空なら担当者で流す。
 func sensorRun(root string, cfg *Config, ev, name, member string, prep func(FileTracker, *Ticket, TeamConfig), budget Budget) (int, string, *RunRecord) {
 	return sensorRunTicket(root, cfg, ev, name, sc.GoTicket, member, prep, budget, nil)
 }
@@ -582,7 +582,7 @@ func sensorRunTicket(root string, cfg *Config, ev, name, ticket, member string, 
 	}
 	defer os.Remove(out.Name())
 	stdout := os.Stdout
-	os.Stdout = out // 工場の途中経過はセンサーの表に要らない
+	os.Stdout = out // ファクトリーの途中経過はセンサーの表に要らない
 	code, runErr := (&Runner{Root: root, Config: &c, Member: member}).RunWith(ticket, "mock", budget)
 	os.Stdout = stdout
 	_ = out.Close()
@@ -659,7 +659,7 @@ func mergeBlocked(rec *RunRecord, want string) (bool, string) {
 	return false, fmt.Sprintf("マージしてよい、になった（%v）", rec.Merge.Reasons)
 }
 
-// queueBisectSensor はリポジトリの写しで、良い2本と壊れた1本（禁止パターン違反）をキューに入れ、
+// queueBisectSensor はリポジトリの写しで、良い2本と壊れた1本（カスタム Lint ルール違反）をキューに入れ、
 // 壊れた1本だけが差し戻され、良い2本は取り込まれるかを見る。
 func queueBisectSensor(root string, cfg *Config, ev string) (bool, string) {
 	clone := filepath.Join(ev, "queue-repo")

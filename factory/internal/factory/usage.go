@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Usage は作業AIが1回の試行で使った量。取れないAIでは Known が false（「不明」）。
+// Usage はコーディングエージェントが1回の試行で使った量。取れないAIでは Known が false（「不明」）。
 // 数字はAIの道具が出す見積もりで、請求額とずれることがある。
 type Usage struct {
 	Known        bool     `json:"known"`
@@ -45,7 +45,7 @@ func (u *Usage) Add(x Usage) {
 // String は人が読む形。
 func (u Usage) String() string {
 	if !u.Known {
-		return "不明（この作業AIは使用量を出さない）"
+		return "不明（このコーディングエージェントは使用量を出さない）"
 	}
 	s := fmt.Sprintf("入力 %d・出力 %d トークン", u.InputTokens, u.OutputTokens)
 	if u.CostUSD != nil {
@@ -54,7 +54,7 @@ func (u Usage) String() string {
 		s += "、費用は不明"
 	}
 	if u.Source == "mock" {
-		s += "（台本AIの擬似値）"
+		s += "（モックエージェントの擬似値）"
 	}
 	if u.Note != "" {
 		s += "（" + u.Note + "）"
@@ -62,9 +62,9 @@ func (u Usage) String() string {
 	return s
 }
 
-// ReadUsage は作業AIの使用量を読む。how は agents の usage（claude-json / file / 空）。
+// ReadUsage はコーディングエージェントの使用量を読む。how は agents の usage（claude-json / file / 空）。
 //   - claude-json：Claude Code の -p --output-format json の出力（total_cost_usd と usage）
-//   - file：作業AI（か、それを包むスクリプト）が FACTORY_USAGE_FILE に書いた JSON
+//   - file：コーディングエージェント（か、それを包むスクリプト）が FACTORY_USAGE_FILE に書いた JSON
 func ReadUsage(how, output, usageFile string) Usage {
 	switch how {
 	case "claude-json":
@@ -140,7 +140,7 @@ type Budget struct {
 	MaxTokens       int64   `json:"maxTokensPerTicket"`
 	StopWhenUnknown bool    `json:"stopWhenUnknown"`
 	// MaxAICredits は Copilot CLI に渡す AIクレジットの上限（--max-ai-credits、30以上。0なら渡さない）。
-	// 工場の予算（費用・トークン）は試行のあいだで止め、こちらは1回の試行の中で Copilot 自身が止める
+	// ファクトリーの予算（費用・トークン）は試行のあいだで止め、こちらは1回の試行の中で Copilot 自身が止める
 	MaxAICredits int `json:"maxAICreditsPerAttempt"`
 }
 

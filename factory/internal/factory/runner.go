@@ -38,7 +38,7 @@ type RunRecord struct {
 	RunID      string    `json:"runId"`
 	Result     string    `json:"result"` // passed / gave-up / not-red / not-formatted
 	StopReason string    `json:"stopReason,omitempty"`
-	WorkerStop string    `json:"workerStop,omitempty"` // 作業役が止まったときに残した理由（人に聞きたいこと）
+	WorkerStop string    `json:"workerStop,omitempty"` // ワーカーが止まったときに残した理由（人に聞きたいこと）
 	Red        string    `json:"red"`
 	Branch     string    `json:"branch"`
 	BaseCommit string    `json:"baseCommit"`
@@ -57,7 +57,7 @@ type RunRecord struct {
 	// Usage は全試行の合計。UsageByAttempt は試行ごと（取れないAIは known=false）
 	Usage          Usage   `json:"usage"`
 	UsageByAttempt []Usage `json:"usageByAttempt,omitempty"`
-	// Mode は night（無人）か空。Merge は「マージしてよいか」の確かめ（工場はマージしない。人と自動化の目安）
+	// Mode は night（無人）か空。Merge は「マージしてよいか」の確かめ（ファクトリーはマージしない。人と自動化の目安）
 	Mode  string      `json:"mode,omitempty"`
 	Merge *MergeCheck `json:"merge,omitempty"`
 }
@@ -71,7 +71,7 @@ type MergeCheck struct {
 	Notices    []string `json:"notices,omitempty"`
 }
 
-// Runner は1チケットを「隔離 → 受け入れテスト固定 → Red確認 → AI作業 → 見張り → 検証 → 記録」と流す。
+// Runner は1チケットを「隔離 → 受け入れテスト固定 → Red確認 → AI作業 → チェック → 検証 → 記録」と流す。
 type Runner struct {
 	Root   string
 	Config *Config
@@ -81,7 +81,7 @@ type Runner struct {
 	Mode string
 	// BranchPrefix はブランチ名の頭（空なら "ai/"）。スキルの比べのように、ほかの実行とぶつけたくないときに変える
 	BranchPrefix string
-	// Base は作業場所を作る起点（--base）。空なら HEAD。合格したけれどまだマージされていない
+	// Base は worktree を作る起点（--base）。空なら HEAD。合格したけれどまだマージされていない
 	// チケットの上に次を積むときに、そのブランチ（や積み上げ用のブランチ）を指す
 	Base string
 	// claim はチケットの状態の付け替え（チームで使うときだけ）
@@ -97,7 +97,7 @@ type claim struct {
 	done    bool
 }
 
-// move は flow の1段を当てはめる。ほかの人が先に変えていたら止める。
+// move は flow の1ステップを当てはめる。ほかの人が先に変えていたら止める。
 func (c *claim) move(step string) error {
 	if c == nil {
 		return nil
@@ -144,7 +144,7 @@ func (r *Runner) RunWith(id, agentOverride string, budget Budget) (int, error) {
 	if code, done := r.preflight(run); done {
 		return code, nil
 	}
-	fmt.Printf("  作業AI: %s\n", run.agent.Label)
+	fmt.Printf("  コーディングエージェント: %s\n", run.agent.Label)
 	run.rec.Agent = run.agent.Label
 	loop := &attemptLoop{}
 	for n := 1; n <= r.Config.MaxAttempts; n++ {
@@ -186,7 +186,7 @@ type ticketRun struct {
 	claimed  bool
 }
 
-// attemptLoop は、試行をまたいで見比べる値（回路ブレーカー用）と、最後の結果。
+// attemptLoop は、試行をまたいで見比べる値（サーキットブレーカー用）と、最後の結果。
 type attemptLoop struct {
 	feedback, lastDiff, lastFailure string
 	guard                           *GuardResult
@@ -194,7 +194,7 @@ type attemptLoop struct {
 	success                         bool
 }
 
-// prepareRun はチケットを読み、取って、作業場所と証拠フォルダを用意し、受け入れテストを固定する。
+// prepareRun はチケットを読み、取って、worktree とエビデンスフォルダを用意し、受け入れテストを固定する。
 // run が nil のときは、code で返す（夜間の安全線などで始める前に止めた）。
 func (r *Runner) prepareRun(id, agentOverride string, budget Budget) (*ticketRun, int, error) {
 	t, err := LoadTicket(r.Root, id)
@@ -221,7 +221,7 @@ func (r *Runner) prepareRun(id, agentOverride string, budget Budget) (*ticketRun
 		}
 		return nil, code, err
 	}
-	// 作業AIの名前の打ち間違いは、作業場所を作る前に止める
+	// コーディングエージェントの名前の打ち間違いは、worktree を作る前に止める
 	if run.agent, err = r.Config.ResolveAgent(agentOverride); err != nil {
 		return fail(1, err)
 	}
@@ -236,14 +236,14 @@ func (r *Runner) prepareRun(id, agentOverride string, budget Budget) (*ticketRun
 		return fail(1, err)
 	}
 	run.rel = relPath(r.Root, run.evidence)
-	fmt.Printf("▶ %s「%s」 証拠フォルダ: %s\n", id, t.Title, run.rel)
+	fmt.Printf("▶ %s「%s」 エビデンスフォルダ: %s\n", id, t.Title, run.rel)
 
-	// ③実行：チケットごとに git worktree で作業場所とブランチを分ける
+	// ③実行：チケットごとに git worktree で worktree とブランチを分ける
 	run.wt = filepath.Join(workRoot, id)
 	if err := r.prepareWorktree(run.wt, run.branch); err != nil {
 		return fail(1, err)
 	}
-	// ①入口：チケットに付いた受け入れテストを工場が入れて、コミットで固定する
+	// ①入口：チケットに付いた受け入れテストをファクトリーが入れて、コミットで固定する
 	if run.base, err = r.pinAcceptance(t, run.wt); err != nil {
 		return fail(1, err)
 	}
@@ -256,7 +256,7 @@ func (r *Runner) prepareRun(id, agentOverride string, budget Budget) (*ticketRun
 	return run, 0, nil
 }
 
-// runRoots は証拠と作業場所の置き場所とブランチ名を決める。チームで使うときはメンバーごとに分ける。
+// runRoots はエビデンスと worktree の置き場所とブランチ名を決める。チームで使うときはメンバーごとに分ける。
 func (r *Runner) runRoots(run *ticketRun, id string) (evRoot, workRoot string) {
 	prefix := firstNonEmpty(r.BranchPrefix, "ai/")
 	evRoot, workRoot, run.branch = Abs(r.Root, r.Config.EvidenceRoot), Abs(r.Root, r.Config.WorkRoot), prefix+id
@@ -289,17 +289,17 @@ func (r *Runner) nightGuard(run *ticketRun, id string, budget Budget) (int, erro
 	return 0, nil
 }
 
-// preflight は作業AIを動かす前の確認（受け入れテストの書式と Red）。done なら code で返す。
+// preflight はコーディングエージェントを動かす前の確認（受け入れテストの書式と Red）。done なら code で返す。
 func (r *Runner) preflight(run *ticketRun) (code int, done bool) {
 	t, rec := run.t, run.rec
-	// 書式の確認：人が書いた受け入れテストの書式が、検証の段の書式チェックと合っているか。
-	// ずれていると作業AIは（テストを直せないので）何度やっても通せない。AIを動かす前に人へ返す
+	// 書式の確認：人が書いた受け入れテストの書式が、検証ステージの書式チェックと合っているか。
+	// ずれているとコーディングエージェントは（テストを直せないので）何度やっても通せない。AIを動かす前に人へ返す
 	if bad := r.acceptanceFormat(t, run.wt); len(bad) > 0 {
 		rec.Result = "not-formatted"
 		rec.Red = "受け入れテストの書式がずれている：" + strings.Join(bad, ", ")
 		fmt.Printf("  書式の確認: %s\n", rec.Red)
 		r.stopEarly(run, "notRed")
-		fmt.Println("✖ 受け入れテストの書式が検証の段とずれています。人が書式を直してから流してください（gofmt / app/web で prettier --write）。")
+		fmt.Println("✖ 受け入れテストの書式が検証ステージとずれています。人が書式を直してから流してください（gofmt / app/web で prettier --write）。")
 		return 4, true
 	}
 	// Red確認：作業前に受け入れテストが落ちることを確かめる。最初から通るテストは何も証明しない
@@ -316,14 +316,14 @@ func (r *Runner) preflight(run *ticketRun) (code int, done bool) {
 	return 0, false
 }
 
-// stopEarly は作業AIを動かす前に止めたときの後始末（状態を返して、記録を書く）。
+// stopEarly はコーディングエージェントを動かす前に止めたときの後始末（状態を返して、記録を書く）。
 func (r *Runner) stopEarly(run *ticketRun, state string) {
 	r.claim.release(state)
 	r.recordState(run.rec)
 	r.finish(run.rec, run.evidence, run.started)
 }
 
-// attempt は1回の試行（作業AI → 見張り → 検証の段）。stop が true なら、それ以上試行しない。
+// attempt は1回の試行（コーディングエージェント → チェック → 検証ステージ）。stop が true なら、それ以上試行しない。
 func (r *Runner) attempt(run *ticketRun, loop *attemptLoop, n int, budget Budget) (stop bool, err error) {
 	fmt.Printf("── 試行 %d/%d\n", n, r.Config.MaxAttempts)
 	rec, step := run.rec, fmt.Sprintf("attempt-%d", n)
@@ -338,14 +338,14 @@ func (r *Runner) attempt(run *ticketRun, loop *attemptLoop, n int, budget Budget
 	}
 	r.runAndMeasure(run, dir, prompt, n, budget)
 
-	// 作業役が「止まって人に聞きたい」と言った（テストやチケットの食い違いなど）。次の試行には進まず、人に返す
+	// ワーカーが「止まって人に聞きたい」と言った（テストやチケットの食い違いなど）。次の試行には進まず、人に返す
 	if b, err := os.ReadFile(filepath.Join(dir, "stop.md")); err == nil && strings.TrimSpace(string(b)) != "" {
 		why := strings.TrimSpace(string(b))
 		rec.StopReason, rec.WorkerStop = "worker-stop", why
 		rec.Tags = append(rec.Tags, "breaker:worker-stop")
 		rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "worker-stop", Summary: why})
-		fmt.Printf("  ■ 作業役が止まりました: %s\n", firstLineOf(why))
-		run.dlog.Add(step, "打ち切った（作業役が止まった）", "作業役がテストかチケットの食い違いなどを報告し、人の判断が要るから", step+"/stop.md", "人に聞く")
+		fmt.Printf("  ■ ワーカーが止まりました: %s\n", firstLineOf(why))
+		run.dlog.Add(step, "打ち切った（ワーカーが止まった）", "ワーカーがテストかチケットの食い違いなどを報告し、人の判断が要るから", step+"/stop.md", "人に聞く")
 		return true, nil
 	}
 	guard, err := CheckGuard(run.wt, run.base, r.Config, "ai", run.t.Risk)
@@ -355,7 +355,7 @@ func (r *Runner) attempt(run *ticketRun, loop *attemptLoop, n int, budget Budget
 	loop.guard = guard
 	_ = writeJSON(filepath.Join(dir, "guard.json"), guard)
 
-	// 回路ブレーカー①：前回と差分がまったく同じ＝進んでいない。回しても同じ結果なので止める
+	// サーキットブレーカー①：前回と差分がまったく同じ＝進んでいない。回しても同じ結果なので止める
 	if r.noProgress(run, loop, dir, step, n) {
 		return true, nil
 	}
@@ -367,22 +367,22 @@ func (r *Runner) attempt(run *ticketRun, loop *attemptLoop, n int, budget Budget
 	return r.breakers(run, loop, failure, step, budget), nil
 }
 
-// runAndMeasure は作業AIを1回動かして、ログと使用量を残す。
+// runAndMeasure はコーディングエージェントを1回動かして、ログと使用量を残す。
 func (r *Runner) runAndMeasure(run *ticketRun, dir, prompt string, n int, budget Budget) {
 	usageFile := filepath.Join(dir, "usage.json")
 	res := r.runAgent(run.agent, run.wt, prompt, run.t, n, budget.Left(run.rec.Usage), usageFile)
 	_ = os.WriteFile(filepath.Join(dir, "agent.log"), []byte(res.Output), 0o644)
-	fmt.Printf("  作業AI 終了コード %d（%.1fs）\n", res.Code, res.Duration.Seconds())
+	fmt.Printf("  コーディングエージェント 終了コード %d（%.1fs）\n", res.Code, res.Duration.Seconds())
 	u := ReadUsage(run.agent.Usage, res.Output, usageFile)
 	run.rec.UsageByAttempt = append(run.rec.UsageByAttempt, u)
 	run.rec.Usage.Add(u)
 	fmt.Printf("  使用量: %s\n", u.String())
 }
 
-// noProgress は、差分が前回とまったく同じなら打ち切る（回路ブレーカー①）。差分はレビュー役のために残す。
+// noProgress は、差分が前回とまったく同じなら打ち切る（サーキットブレーカー①）。差分はレビュアーのために残す。
 func (r *Runner) noProgress(run *ticketRun, loop *attemptLoop, dir, step string, n int) bool {
 	diff, _ := Git(run.wt, "diff", "--cached", run.base)
-	_ = os.WriteFile(filepath.Join(dir, "diff.patch"), []byte(diff+"\n"), 0o644) // レビュー役が読むだけで差分を見られるように
+	_ = os.WriteFile(filepath.Join(dir, "diff.patch"), []byte(diff+"\n"), 0o644) // レビュアーが読むだけで差分を見られるように
 	sum := sha256.Sum256([]byte(diff))
 	diffHash := hex.EncodeToString(sum[:])
 	if diffHash != loop.lastDiff {
@@ -393,17 +393,17 @@ func (r *Runner) noProgress(run *ticketRun, loop *attemptLoop, dir, step string,
 	rec.StopReason = "no-progress"
 	rec.Tags = append(rec.Tags, "breaker:no-progress")
 	rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "circuit-breaker", Summary: "前回と同じ差分（進捗なし）"})
-	fmt.Println("  ■ 回路ブレーカー: 前回から何も変わっていません。打ち切って人に返します。")
-	run.dlog.Add(step, "打ち切った（回路ブレーカー）", "前回と差分がまったく同じで、回しても進まないから", step+"/diff.patch", "人に差し戻し")
+	fmt.Println("  ■ サーキットブレーカー: 前回から何も変わっていません。打ち切って人に返します。")
+	run.dlog.Add(step, "打ち切った（サーキットブレーカー）", "前回と差分がまったく同じで、回しても進まないから", step+"/diff.patch", "人に差し戻し")
 	return true
 }
 
-// checkAttempt は見張りと検証の段で試行を判定する。合格ならコミットして passed を返す。
-// 落ちたら次の回に渡す直し方（loop.feedback）と、失敗の指紋（同じ失敗の見分け用）を返す。
+// checkAttempt はチェックと検証ステージで試行を判定する。合格ならコミットして passed を返す。
+// 落ちたら次の回に渡す修正方法（loop.feedback）と、失敗の指紋（同じ失敗の見分け用）を返す。
 func (r *Runner) checkAttempt(run *ticketRun, loop *attemptLoop, guard *GuardResult, dir, step string, n int) (failure string, passed bool, err error) {
 	rec := run.rec
 	if !guard.OK {
-		fmt.Printf("  NG  見張り（guard）: 違反 %d 件\n", len(guard.Findings))
+		fmt.Printf("  NG  ガード（guard）: 違反 %d 件\n", len(guard.Findings))
 		var lines []string
 		kinds := map[string]bool{}
 		for _, f := range guard.Findings {
@@ -414,9 +414,9 @@ func (r *Runner) checkAttempt(run *ticketRun, loop *attemptLoop, guard *GuardRes
 		for k := range kinds {
 			rec.Tags = append(rec.Tags, "guard:"+k)
 		}
-		loop.feedback = "見張り（guard）で止まりました:\n" + strings.Join(lines, "\n")
+		loop.feedback = "ガード（guard）で止まりました:\n" + strings.Join(lines, "\n")
 		rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: "guard", Findings: guard.Findings})
-		run.dlog.Add(step, "見張りで止めた", "保護ファイルの変更かテストの弱体化があったから", step+"/guard.json", fmt.Sprintf("違反 %d 件", len(guard.Findings)))
+		run.dlog.Add(step, "ガードで止めた", "保護ファイルの変更かテストの弱体化があったから", step+"/guard.json", fmt.Sprintf("違反 %d 件", len(guard.Findings)))
 		return failure, false, nil
 	}
 	if err := r.claim.move("verify"); err != nil {
@@ -434,7 +434,7 @@ func (r *Runner) checkAttempt(run *ticketRun, loop *attemptLoop, guard *GuardRes
 			return "", false, err
 		}
 		rec.Attempts = append(rec.Attempts, Attempt{N: n, OK: true})
-		run.dlog.Add(step, "コミットした", "見張りと検証の段（pr）がすべて通ったから", step+"/gate-pr.json", "合格")
+		run.dlog.Add(step, "コミットした", "チェックと検証ステージ（pr）がすべて通ったから", step+"/gate-pr.json", "合格")
 		loop.success = true
 		return "", true, nil
 	}
@@ -442,11 +442,11 @@ func (r *Runner) checkAttempt(run *ticketRun, loop *attemptLoop, guard *GuardRes
 	loop.feedback = Feedback(f)
 	rec.Tags = append(rec.Tags, tagsOf(f)...)
 	rec.Attempts = append(rec.Attempts, Attempt{N: n, FailedAt: f.ID, Summary: f.Summary})
-	run.dlog.Add(step, "落ちた理由と直し方だけを次の回に渡した", "生のログを渡すと文脈を食うから", step+"/feedback.md", f.ID+"："+f.Summary)
+	run.dlog.Add(step, "落ちた理由と修正方法だけを次の回に渡した", "生のログを渡すと文脈を食うから", step+"/feedback.md", f.ID+"："+f.Summary)
 	return Signature(f), false, nil
 }
 
-// breakers は予算と回路ブレーカー②（同じ失敗が2回続いた）を見る。止めるなら true。
+// breakers は予算とサーキットブレーカー②（同じ失敗が2回続いた）を見る。止めるなら true。
 func (r *Runner) breakers(run *ticketRun, loop *attemptLoop, failure, step string, budget Budget) bool {
 	rec := run.rec
 	// 予算：使った量が1チケットの予算に届いたら、次の試行はしない（暴走して払い続けないため）
@@ -457,12 +457,12 @@ func (r *Runner) breakers(run *ticketRun, loop *attemptLoop, failure, step strin
 		run.dlog.Add(step, "打ち切った（予算）", why, "run.json の usage", "人に差し戻し")
 		return true
 	}
-	// 回路ブレーカー②：同じ失敗が2回続いた＝同じところで詰まっている
+	// サーキットブレーカー②：同じ失敗が2回続いた＝同じところで詰まっている
 	if failure == loop.lastFailure {
 		rec.StopReason = "same-failure"
 		rec.Tags = append(rec.Tags, "breaker:same-failure")
-		fmt.Println("  ■ 回路ブレーカー: 同じ失敗が2回続きました。打ち切って人に返します。")
-		run.dlog.Add(step, "打ち切った（回路ブレーカー）", "同じ失敗が2回続き、同じところで詰まっているから", step+"/feedback.md", "人に差し戻し")
+		fmt.Println("  ■ サーキットブレーカー: 同じ失敗が2回続きました。打ち切って人に返します。")
+		run.dlog.Add(step, "打ち切った（サーキットブレーカー）", "同じ失敗が2回続き、同じところで詰まっているから", step+"/feedback.md", "人に差し戻し")
 		return true
 	}
 	loop.lastFailure = failure
@@ -480,7 +480,7 @@ func (r *Runner) reportPassed(run *ticketRun, loop *attemptLoop) {
 	_ = os.WriteFile(filepath.Join(run.evidence, "pr-body.md"), []byte(body), 0o644)
 	r.finish(rec, run.evidence, run.started)
 	fmt.Printf("✔ %s 完了。ブランチ %s にコミットしました。\n", rec.Ticket, run.branch)
-	fmt.Printf("  PRの説明文（証拠つき）: %s/pr-body.md\n", run.rel)
+	fmt.Printf("  PRの説明文（エビデンスつき）: %s/pr-body.md\n", run.rel)
 	fmt.Printf("  リスク %s：人の承認 %d 人が必要\n", loop.guard.Risk.Level, loop.guard.Risk.RequiredApprovals)
 	if rec.Merge.Ready {
 		fmt.Println("  マージの目安：OK（" + strings.Join(rec.Merge.Checked, "・") + "）")
@@ -509,11 +509,11 @@ func (r *Runner) reportGaveUp(run *ticketRun) {
 	}
 	r.recordState(rec)
 	r.finish(rec, run.evidence, run.started)
-	why := map[string]string{"no-progress": "進捗がなくなった", "same-failure": "同じ失敗をくり返した", "budget": "予算に届いた", "worker-stop": "作業役が人に聞きたいことを残して止まった"}[rec.StopReason]
+	why := map[string]string{"no-progress": "進捗がなくなった", "same-failure": "同じ失敗をくり返した", "budget": "予算に届いた", "worker-stop": "ワーカーが人に聞きたいことを残して止まった"}[rec.StopReason]
 	if why == "" {
 		why = fmt.Sprintf("%d 回で通らなかった", r.Config.MaxAttempts)
 	}
-	fmt.Printf("✖ %s は%sので、人に差し戻します。証拠: %s\n", rec.Ticket, why, run.rel)
+	fmt.Printf("✖ %s は%sので、人に差し戻します。エビデンス: %s\n", rec.Ticket, why, run.rel)
 }
 
 // finish は run.json と history.jsonl（⑥記録）に書く。evidenceRoot を共有フォルダに向ければ、記録はリポジトリの外に残る。
@@ -533,7 +533,7 @@ func (r *Runner) finish(rec *RunRecord, evidence string, started time.Time) {
 }
 
 func (r *Runner) prepareWorktree(wt, branch string) error {
-	_, _ = Git(r.Root, "worktree", "prune") // 消えた作業場所の記録を掃除（残っているとブランチを消せない）
+	_, _ = Git(r.Root, "worktree", "prune") // 消えた worktree の記録を掃除（残っているとブランチを消せない）
 	if _, err := os.Stat(wt); err == nil {
 		_, _ = Git(r.Root, "worktree", "remove", "--force", wt)
 	}
@@ -547,7 +547,7 @@ func (r *Runner) prepareWorktree(wt, branch string) error {
 	if _, err := Git(r.Root, "worktree", "add", "-q", "-b", branch, wt, base); err != nil {
 		return err
 	}
-	// 画面の依存（node_modules）は大きいので、元のリポジトリのものを共有する（なければ検証の段で npm ci する）
+	// 画面の依存（node_modules）は大きいので、元のリポジトリのものを共有する（なければ検証ステージで npm ci する）
 	src := filepath.Join(r.Root, r.Config.WebDir, "node_modules")
 	if _, err := os.Stat(src); err == nil {
 		_ = linkDir(src, filepath.Join(wt, r.Config.WebDir, "node_modules"))
@@ -576,7 +576,7 @@ func (r *Runner) pinAcceptance(t *Ticket, wt string) (string, error) {
 		return "", err
 	}
 	if _, err := Git(wt, "-c", "user.name="+botName, "-c", "user.email="+botMail, "commit", "-q", "-m",
-		t.ID+": 受け入れテストを固定（工場が追加）"); err != nil {
+		t.ID+": 受け入れテストを固定（ファクトリーが追加）"); err != nil {
 		return "", err
 	}
 	return Git(wt, "rev-parse", "HEAD")
@@ -608,7 +608,7 @@ func (r *Runner) confirmRed(t *Ticket, wt string) (bool, string) {
 
 var secretName = regexp.MustCompile(`(?i)TOKEN|SECRET|PASSW|API_?KEY|CREDENTIAL|PRIVATE|SESSION|COOKIE`)
 
-// agentEnv は作業AIに渡す環境変数。秘密っぽいものは外す（許可リストにあるものだけ通す）。openai/symphony の SPEC と同じ考え方。
+// agentEnv はコーディングエージェントに渡す環境変数。秘密っぽいものは外す（許可リストにあるものだけ通す）。openai/symphony の SPEC と同じ考え方。
 func (r *Runner) agentEnv(t *Ticket, n int, prompt string) (env, stripped []string) {
 	allow := map[string]bool{}
 	// Windows の環境変数の名前は大文字と小文字を区別しない（Path と PATH は同じ）ので、そろえて比べる
@@ -639,7 +639,7 @@ func (r *Runner) runAgent(agent Agent, wt, prompt string, t *Ticket, n int, budg
 	env = append(env, "FACTORY_USAGE_FILE="+usageFile, "FACTORY_ROLE=worker", "FACTORY_MODEL_SELECTED="+agent.Model,
 		"FACTORY_STOP_FILE="+filepath.Join(filepath.Dir(prompt), "stop.md"))
 	if len(stripped) > 0 {
-		fmt.Printf("  秘密っぽい環境変数 %d 個を外して作業AIを起動（名前は agent-env.json）\n", len(stripped))
+		fmt.Printf("  秘密っぽい環境変数 %d 個を外してコーディングエージェントを起動（名前は agent-env.json）\n", len(stripped))
 		_ = writeJSON(filepath.Join(filepath.Dir(prompt), "agent-env.json"), map[string]any{"stripped": stripped})
 	}
 	timeout := time.Duration(r.Config.AgentTimeoutMinute) * time.Minute
@@ -666,14 +666,14 @@ func firstLineOf(s string) string {
 
 func buildPrompt(t *Ticket, feedback string, n int, newTests bool) string {
 	var b strings.Builder
-	b.WriteString("# 作業指示（工場が自動で作成）\n\n")
+	b.WriteString("# 作業指示（ファクトリーが自動で作成）\n\n")
 	b.WriteString("まず AGENTS.md を読んでください。以下のチケットを実装します。\n")
 	b.WriteString("受け入れテストは固定済みです。テスト・ハーネスの設定・依存関係は変更せず、実装で通してください。\n")
 	if newTests {
 		b.WriteString("自分の書いたコード（エラーの枝など）のテストを、新しいファイルで足すのはかまいません。前からあるテストは変えないでください。\n")
 	}
 	b.WriteString("終わったら `./factory.sh gate --stage smoke` で自分で確かめてから終了してください。\n")
-	b.WriteString("受け入れテストとチケットが食い違うなど、人に決めてもらわないと進めないときは、テストを直さずに、環境変数 FACTORY_STOP_FILE のファイルに理由を書いて終了してください（工場は次の試行に進まず、人に聞きます）。\n")
+	b.WriteString("受け入れテストとチケットが食い違うなど、人に決めてもらわないと進めないときは、テストを直さずに、環境変数 FACTORY_STOP_FILE のファイルに理由を書いて終了してください（ファクトリーは次の試行に進まず、人に聞きます）。\n")
 	b.WriteString("画面の機能を足したり変えたりしたら、harness/verify/README.md の機能の地図に足す1行を最後の報告に書いてください（harness/ は人が直します）。\n\n")
 	b.WriteString(t.Text)
 	if refs := t.References; len(refs) > 0 {
@@ -755,7 +755,7 @@ func (r *Runner) take(t *Ticket, member string) (int, error) {
 		return 6, nil
 	}
 	if why := team.RunnableProblem(st); why != "" {
-		fmt.Printf("✖ %s はまだ（もう）工場で動かせません：%s\n", t.ID, why)
+		fmt.Printf("✖ %s はまだ（もう）ファクトリーで動かせません：%s\n", t.ID, why)
 		return 6, nil
 	}
 	c := &claim{tracker: tr, team: team, id: t.ID, state: st}
@@ -800,7 +800,7 @@ func firstNonEmpty(xs ...string) string {
 
 // mergeCheck は合格したあとに「マージしてよいか」を確かめる。夜間モードでは安全線を全部かける。
 func (r *Runner) mergeCheck(wt, evidence string, rec *RunRecord, guard *GuardResult, mode string, dlog *DecisionLog) *MergeCheck {
-	m := &MergeCheck{Checked: []string{"検証の段（pr）に合格"}}
+	m := &MergeCheck{Checked: []string{"検証ステージ（pr）に合格"}}
 	if guard != nil {
 		for _, n := range guard.Notices {
 			m.Notices = append(m.Notices, n.Path+"："+n.Message)
@@ -837,10 +837,10 @@ func (r *Runner) mergeCheck(wt, evidence string, rec *RunRecord, guard *GuardRes
 				}
 				m.Checked = append(m.Checked, fmt.Sprintf("画面の操作の録画 %d 本", len(m.Recordings)))
 			} else {
-				m.Reasons = append(m.Reasons, "画面を変えたのに録画がない（ブラウザが動く環境の record の段で撮る）")
+				m.Reasons = append(m.Reasons, "画面を変えたのに録画がない（ブラウザが動く環境の record ステージで撮る）")
 			}
 		} else {
-			m.Reasons = append(m.Reasons, "画面を変えたので、CI の record の段で録画を撮るまでマージしない")
+			m.Reasons = append(m.Reasons, "画面を変えたので、CI の record ステージで録画を撮るまでマージしない")
 		}
 	}
 	if len(ui) > 0 {
@@ -873,7 +873,7 @@ func (r *Runner) mergeCheck(wt, evidence string, rec *RunRecord, guard *GuardRes
 			if res != nil && res.FirstFailure() != nil {
 				why += "（" + res.FirstFailure().Title + "）"
 			}
-			m.Reasons = append(m.Reasons, why+"。不安定なテストのままマージしない")
+			m.Reasons = append(m.Reasons, why+"。フレーキーテストのままマージしない")
 		} else {
 			m.Checked = append(m.Checked, "もう一度検証しても合格（不安定ではない）")
 		}
@@ -884,7 +884,7 @@ func (r *Runner) mergeCheck(wt, evidence string, rec *RunRecord, guard *GuardRes
 		if !m.Ready {
 			result = "まだマージしない：" + strings.Join(m.Reasons, "／")
 		}
-		dlog.Add("merge", "マージの目安を確かめた", "工場はマージしない。人と自動化が朝に見る目安", "run.json の merge", result)
+		dlog.Add("merge", "マージの目安を確かめた", "ファクトリーはマージしない。人と自動化が朝に見る目安", "run.json の merge", result)
 	}
 	return m
 }

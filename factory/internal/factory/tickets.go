@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// TicketProblems は全チケットの状態の崩れ（規約そのものの崩れも含む）。検証の段と tickets check で使う。
+// TicketProblems は全チケットの状態の崩れ（規約そのものの崩れも含む）。検証ステージと tickets check で使う。
 func TicketProblems(root string, cfg *Config, tr Tracker) ([]string, error) {
 	if !cfg.Team.Enabled() {
 		return nil, nil
@@ -38,7 +38,7 @@ func TicketProblems(root string, cfg *Config, tr Tracker) ([]string, error) {
 	return probs, nil
 }
 
-// tickets は検証の段の1手：チケットの担当者・ステータス・サブステータスのタグが規約どおりか。
+// tickets は検証ステージの1ステップ：チケットの担当者・ステータス・サブステータスのタグが規約どおりか。
 // リポジトリの中のチケット（tickets/*/ticket.md）の値を見る。チケット管理の今の値は tickets check で見る。
 func (g *Gate) tickets() *Step {
 	start := time.Now()

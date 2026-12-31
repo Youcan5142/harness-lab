@@ -6,14 +6,14 @@ TOPICS = [
  ("context.html", "文脈とトークンを守る", "AIが一度に読める量には限りがある。詰め込むほど判断が鈍り、お金もかかる"),
  ("injection.html", "指示の乗っ取りを防ぐ", "チケットやコメントに紛れた文字が、AIへの命令として読まれる"),
  ("cost.html", "AI代を管理する", "無人で回すAIは、止めなければ払い続ける"),
- ("adoption.html", "チームに入れる", "道具より先に、信じてよい証拠が出る環境を作る"),
+ ("adoption.html", "チームに入れる", "道具より先に、信じてよいエビデンスが出る環境を作る"),
 ]
 page("topics.html", "実践の4つの話題", '<h1>実践の4つの話題</h1><p class="lead">7つの層とは別に、チームに持ち込むときに必ず出る話題を4つ取り上げます。どのページも、このサンプルでやったことと、やっていない・確かめていないことを分けて書いています。</p><div class="grid two">' +
      "".join(f'<a class="card" href="{f}"><strong>{t}</strong><br>{d}</a>' for f, t, d in TOPICS) + "</div>")
 
 page("context.html", "文脈とトークンを守る", f"""
 <h1>文脈とトークンを守る</h1>
-<p class="lead">AIに読ませるのは、その回に要るものだけにします。指示書は短い目次にし、失敗は理由と直し方だけ返し、1チケットごとにまっさらな作業場所で始めます。</p>
+<p class="lead">AIに読ませるのは、その回に要るものだけにします。指示書は短い目次にし、失敗は理由と修正方法だけ返し、1チケットごとにまっさらな worktree で始めます。</p>
 <h2>なぜ</h2>
 <ul>
   <li>文脈（AIが一度に見ている文字の量）があふれると、判断の質が落ち、要約で大事なことが抜ける</li>
@@ -23,11 +23,11 @@ page("context.html", "文脈とトークンを守る", f"""
 <h2>このサンプルでやっていること</h2>
 <div class="table-wrap"><table>
 <tr><th>工夫</th><th>場所</th></tr>
-<tr><td>AGENTS.md は60行までの目次。超えたら検証で落ちる</td><td>gate の docs の手</td></tr>
+<tr><td>AGENTS.md は60行までの目次。超えたら検証で落ちる</td><td>gate の docs のチェック</td></tr>
 <tr><td>場所ごとの指示は、その場所を触るときだけ読ませる</td><td><code>.github/instructions/*.instructions.md</code>（applyTo）、スキル</td></tr>
-<tr><td>落ちたときは生のログでなく「落ちた理由＋直し方」だけ返す</td><td><code>feedback.md</code></td></tr>
-<tr><td>1チケット＝1つの振る舞い、毎回まっさらな作業場所</td><td>git worktree</td></tr>
-<tr><td>判断の記録は説明文でなく、証拠ファイルへの指し示し</td><td><code>decisions.tsv</code></td></tr>
+<tr><td>落ちたときは生のログでなく「落ちた理由＋修正方法」だけ返す</td><td><code>feedback.md</code></td></tr>
+<tr><td>1チケット＝1つの振る舞い、毎回まっさらな worktree</td><td>git worktree</td></tr>
+<tr><td>判断の記録は説明文でなく、エビデンスファイルへの指し示し</td><td><code>decisions.tsv</code></td></tr>
 <tr><td>成功は静かに（Stop フックは合格なら何も出さない）</td><td><code>factory hook-stop</code></td></tr>
 </table></div>
 <h2>持ち込むときに足したいこと</h2>
@@ -47,7 +47,7 @@ page("context.html", "文脈とトークンを守る", f"""
 
 page("injection.html", "指示の乗っ取りを防ぐ", f"""
 <h1>指示の乗っ取りを防ぐ</h1>
-<p class="lead">AIが読む文字はすべて命令として読まれうる、という前提に立ち、AIにできることを小さくします。文字の上で防ぎきるのは無理なので、権限・見張り・人の承認で受け止めます。</p>
+<p class="lead">AIが読む文字はすべて命令として読まれうる、という前提に立ち、AIにできることを小さくします。文字の上で防ぎきるのは無理なので、権限・チェック・人の承認で受け止めます。</p>
 <h2>どこから入ってくるか</h2>
 <ul>
   <li>チケットや Issue の本文、PR のコメント、依存パッケージの README、テストの出力、Web ページ</li>
@@ -57,8 +57,8 @@ page("injection.html", "指示の乗っ取りを防ぐ", f"""
 <h2>このサンプルでやっていること</h2>
 <div class="table-wrap"><table>
 <tr><th>守り</th><th>何を防ぐか</th></tr>
-<tr><td>作業AIには、名前に TOKEN・SECRET などを含む環境変数を渡さない</td><td>乗っ取られても、秘密を持ち出せない</td></tr>
-<tr><td>テスト・チケット・CI・指示書・工場の設定は保護。フックが書く前に止め、guard が書いた後に見つける</td><td>AIが自分の見張りや指示を書き換える</td></tr>
+<tr><td>コーディングエージェントには、名前に TOKEN・SECRET などを含む環境変数を渡さない</td><td>乗っ取られても、秘密を持ち出せない</td></tr>
+<tr><td>テスト・チケット・CI・指示書・ファクトリーの設定は保護。フックが書く前に止め、guard が書いた後に見つける</td><td>AIが自分のチェックや指示を書き換える</td></tr>
 <tr><td>push・依存の追加・フックの迂回は禁止（フック・deny・<code>--deny-tool</code>）</td><td>外に出す、外のコードを入れる</td></tr>
 <tr><td>AIレビューの指示はベースブランチから読み、レビューはコメントだけ</td><td>PR の中でレビューの基準を甘くする</td></tr>
 <tr><td><code>import-ticket</code> は設定を先頭の --- の中だけ読み、ID の形と題名の改行を確かめる</td><td>チケットの本文に紛れた「risk: low」のような行で設定を変える</td></tr>
@@ -67,7 +67,7 @@ page("injection.html", "指示の乗っ取りを防ぐ", f"""
 <h2>やっていない・確かめていないこと</h2>
 <ul>
   <li><span class="tag skip">未確認</span> チケット本文の中の命令そのものは止めていない。AIが従うかもしれない前提で、上の権限側で受け止めている</li>
-  <li><span class="tag skip">未確認</span> ネットワークの出口の制限（作業AIがどのサイトに行けるか）はしていない。Copilot cloud agent にはファイアウォールがあるが、中身は確かめていない。Copilot CLI は <code>--allow-tool='url(…)'</code> で行き先を絞れる</li>
+  <li><span class="tag skip">未確認</span> ネットワークの出口の制限（コーディングエージェントがどのサイトに行けるか）はしていない。Copilot cloud agent にはファイアウォールがあるが、中身は確かめていない。Copilot CLI は <code>--allow-tool='url(…)'</code> で行き先を絞れる</li>
   <li>禁止コマンドの判定は文字列を含むかだけ。書き方を変えればすり抜けられるので、本当の砦は guard と CI と人のレビュー</li>
   <li>Copilot のフックは時間切れだと通してしまう（公式の説明）</li>
 </ul>
@@ -95,10 +95,10 @@ page("cost.html", "AI代を管理する", f"""
 <tr><th>しくみ</th><th>場所</th><th>Claude Code</th><th>Copilot CLI</th></tr>
 <tr><td>役割ごとのモデル</td><td><code>agents.*.models</code></td><td><code>--model sonnet</code> など</td><td><code>--model</code>（空なら既定）</td></tr>
 <tr><td>使用量の記録</td><td><code>run.json</code> の <code>usage</code>、PRの説明文</td><td><code>--output-format json</code> の費用とトークン（見積もり）</td><td><code>-s</code> を付けなければ終わりに統計が出る（agent.log に残る）。<code>--output-format=json</code> の JSONL にトークンの項目があれば拾う。項目名は公式に書かれていないので、なければ「不明」</td></tr>
-<tr><td>1チケットの予算で止める</td><td><code>budget</code>、<code>run --max-cost</code></td><td>止める。残りを <code>--max-budget-usd</code> でも渡す</td><td><code>--max-ai-credits</code>（30以上）で1回の試行の中で Copilot 自身が止まる（<code>budget.maxAICreditsPerAttempt</code>）。工場の予算は使用量が読めたときだけ効く</td></tr>
-<tr><td>暴走を止める</td><td>試行回数・回路ブレーカー</td><td colspan="2">どちらでも効く</td></tr>
+<tr><td>1チケットの予算で止める</td><td><code>budget</code>、<code>run --max-cost</code></td><td>止める。残りを <code>--max-budget-usd</code> でも渡す</td><td><code>--max-ai-credits</code>（30以上）で1回の試行の中で Copilot 自身が止まる（<code>budget.maxAICreditsPerAttempt</code>）。ファクトリーの予算は使用量が読めたときだけ効く</td></tr>
+<tr><td>暴走を止める</td><td>試行回数・サーキットブレーカー</td><td colspan="2">どちらでも効く</td></tr>
 </table></div>
-<p>台本AIは擬似の使用量を出すので、予算で止まる流れを AI代ゼロで確かめられます（<code>./factory.sh run --ticket T-001 --member alice --max-cost 0.1</code>）。センサーのテストでも、予算をほぼゼロにすると1回目で止まることを毎回確かめています。</p>
+<p>モックエージェントは擬似の使用量を出すので、予算で止まる流れを AI代ゼロで確かめられます（<code>./factory.sh run --ticket T-001 --member alice --max-cost 0.1</code>）。センサーのテストでも、予算をほぼゼロにすると1回目で止まることを毎回確かめています。</p>
 <h2>Copilot CLI の使用量を見る3つの場所</h2>
 <ul>
   <li><strong>1回ごと：</strong> <code>-p</code> は既定で終わりに統計（stats）を出し、<code>-s</code>（<code>--silent</code>）がそれを消す。このサンプルも以前は <code>-s</code> を付けていて統計が消えていたので、今は外している。<span class="tag skip">未確認</span> 統計にどの項目が出るかは公式に書かれていない</li>
@@ -125,7 +125,7 @@ page("cost.html", "AI代を管理する", f"""
 
 page("adoption.html", "チームに入れる", f"""
 <h1>チームに入れる</h1>
-<p class="lead">いきなり自動化せず、まず1人・1リポジトリで「信じてよい証拠が出る環境」を作ります。手で回して雑なものが出るなら、自動化しても雑なものが増えるだけです。</p>
+<p class="lead">いきなり自動化せず、まず1人・1リポジトリで「信じてよいエビデンスが出る環境」を作ります。手で回して雑なものが出るなら、自動化しても雑なものが増えるだけです。</p>
 <h2>力を入れる順番</h2>
 <p>Lauren Tan は講演で、力を入れる場所を次の順に挙げています（上ほど先に、強く効かせる）。</p>
 <ol>
@@ -137,7 +137,7 @@ page("adoption.html", "チームに入れる", f"""
 <p>同じ講演では、AIを信頼できるまでに約6か月かけて環境を整えたと話しています。</p>
 <h2>このサンプルを使った入れ方（提案）</h2>
 <ol>
-  <li><strong>1人・1リポジトリ・1チケット：</strong> README の「最初の3手順」で、台本AI → 本物のAIの順に1周させる</li>
+  <li><strong>1人・1リポジトリ・1チケット：</strong> README の「最初の3手順」で、モックエージェント → 本物のAIの順に1周させる</li>
   <li><strong>読むだけから：</strong> 最初はAIのPRを全部人がレビュー。AIレビューはコメントだけで、承認の数に入れない</li>
   <li><strong>数字を取る：</strong> 差し戻し率、試行回数、1件あたりの費用、レビューにかかった時間。<code>history.jsonl</code> と <code>decisions.tsv</code> から出す</li>
   <li><strong>くり返す失敗をルールにする：</strong> <code>./factory.sh lessons</code> で数え、強い場所に入れる</li>

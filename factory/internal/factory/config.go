@@ -1,4 +1,4 @@
-// Package factory は「チケット → 隔離 → Red確認 → 作業AI → 見張り → 検証 → 記録」を流す工場ツールの本体。
+// Package factory は「チケット → 隔離 → Red確認 → コーディングエージェント → チェック → 検証 → 記録」を流すファクトリーツールの本体。
 // 流れはこのGoコードで決め打ちにして、AIには実装だけをやらせる（流れまでAI任せにすると毎回動きが変わるため）。
 package factory
 
@@ -11,11 +11,11 @@ import (
 	"strings"
 )
 
-// Config は harness/factory.json の中身。工場の設計図（Open Factory Spec の factory.yaml に近い役目）。
+// Config は harness/factory.json の中身。ファクトリーの設計図（Open Factory Spec の factory.yaml に近い役目）。
 type Config struct {
 	// Protected はAIが変えてはいけない場所（glob）。テスト・ルール・CI設定・依存関係など。
 	Protected []string `json:"protected"`
-	// AgentNewTests は、作業AIが「新しく足す」だけなら許すテストのファイル（glob）。作業範囲の中に限る。
+	// AgentNewTests は、コーディングエージェントが「新しく足す」だけなら許すテストのファイル（glob）。作業範囲の中に限る。
 	// 前からあるテストの書き換え・削除はいつも保護のまま。自分の書いたエラーの枝を自分でテストできるようにするため
 	AgentNewTests []string `json:"agentNewTests"`
 	// AgentWritable はAIが変えてよい場所（glob）。ここ以外は「作業範囲の外」として止める。
@@ -31,7 +31,7 @@ type Config struct {
 		// 基準を下回ったら落とさずに「まだマージしない」にする（夜間まで待たずに、テストの弱さに気づくため）
 		PerTicket bool `json:"perTicket"`
 	} `json:"mutation"`
-	// Visual は見た目の確かめ（見本・スマホの幅の画面写真・人の OK）
+	// Visual はビジュアルリグレッションテスト（見本・スマホの幅の画面写真・人の OK）
 	Visual VisualConfig `json:"visual"`
 	// Sensors は自己点検（わざと壊す）に使う題材。写した先では、ここだけ自分のコードに合わせればよい
 	Sensors SensorConfig `json:"sensors"`
@@ -41,10 +41,10 @@ type Config struct {
 	MaxAttempts        int      `json:"maxAttempts"`
 	AgentTimeoutMinute int      `json:"agentTimeoutMinutes"`
 	AgentCommand       string   `json:"agentCommand"`
-	// Agents は名前つきの作業AIの起動方法。シェルを通さずに引数の並びで起動するので、Windows でも引用符で困らない
+	// Agents は名前つきのコーディングエージェントの起動方法。シェルを通さずに引数の並びで起動するので、Windows でも引用符で困らない
 	Agents        map[string]AgentPreset `json:"agents"`
 	AgentEnvAllow []string               `json:"agentEnvAllow"`
-	// AgentDenyCommands は作業AIに使わせないコマンド（Copilot のフックと Claude Code の deny で同じものを止める）
+	// AgentDenyCommands はコーディングエージェントに使わせないコマンド（Copilot のフックと Claude Code の deny で同じものを止める）
 	AgentDenyCommands []string   `json:"agentDenyCommands"`
 	EvidenceRoot      string     `json:"evidenceRoot"`
 	WorkRoot          string     `json:"workRoot"`
@@ -61,17 +61,17 @@ type Config struct {
 	Night NightConfig `json:"night"`
 	// Queue はマージキュー（取り込み先に書くのはキューだけ）
 	Queue QueueConfig `json:"queue"`
-	// Manager は管理役（案を出すだけ。反映は人の承認のあと）
+	// Manager はマネージャー（案を出すだけ。反映は人の承認のあと）
 	Manager ManagerConfig `json:"manager"`
 	// Integrations は Jira・Bitbucket につなぐ設定（atlassian.go）。接続先とトークンは環境変数で差し替える
 	Integrations AtlassianConfig `json:"integrations"`
-	// Explore は探索テスト（画面を手順を決めずに操作して、性質が破れないか探す。Playwright）
+	// Explore はプロパティベーステスト（画面を手順を決めずに操作して、プロパティが破れないか探す。Playwright）
 	Explore ExploreConfig `json:"explore"`
 	Watch   WatchConfig   `json:"watch"`
 	Browse  BrowseConfig  `json:"browse"`
 	Size    SizeConfig    `json:"size"`
 	Secrets SecretsConfig `json:"secrets"`
-	// GoTestPackages は go test に渡すパッケージ。既定は ./...（工場の本体がある harness-lab では工場のテストを外す）
+	// GoTestPackages は go test に渡すパッケージ。既定は ./...（ファクトリーの本体がある harness-lab ではファクトリーのテストを外す）
 	GoTestPackages []string `json:"goTestPackages"`
 	WebDir         string   `json:"webDir"`
 }
@@ -110,7 +110,7 @@ func writeJSON(path string, v any) error {
 	return os.WriteFile(path, append(b, '\n'), 0o644)
 }
 
-// AgentPreset は作業AIを起動する引数の並び。{factory}・{prompt}・{prompt_text}・{evidence} を置き換える。
+// AgentPreset はコーディングエージェントを起動する引数の並び。{factory}・{prompt}・{prompt_text}・{evidence} を置き換える。
 type AgentPreset struct {
 	Args []string `json:"args"`
 	// Models は役割（worker・reviewer・summary）ごとのモデル。空ならツールの既定
@@ -126,13 +126,13 @@ type AgentPreset struct {
 	Note  string `json:"note"`
 }
 
-// GateConfig は検証の段の入れ替え口。skip で組み込みの手を外し、extra で自分の手を足す。
+// GateConfig は検証ステージの入れ替え口。skip で組み込みのチェックを外し、extra で自分のチェックを足す。
 type GateConfig struct {
 	Skip  []string    `json:"skip"`
 	Extra []ExtraStep `json:"extra"`
 }
 
-// ExtraStep は足す手。stages を省くと pr と nightly で回る。
+// ExtraStep は足すチェック。stages を省くと pr と nightly で回る。
 type ExtraStep struct {
 	ID             string   `json:"id"`
 	Title          string   `json:"title"`
@@ -170,13 +170,13 @@ type NightConfig struct {
 	RerunGate      bool     `json:"rerunGate"`      // 合格したらもう一度検証し、結果が変わったら「不安定」としてマージしない
 	OnePRPerTicket bool     `json:"onePRPerTicket"` // 1チケット1PR：前のブランチが残っていたら始めない
 	RequireBudget  bool     `json:"requireBudget"`  // 予算の上限なしでは回さない
-	RecordLocally  bool     `json:"recordLocally"`  // 画面を変えたら手元でも record の段を回す
+	RecordLocally  bool     `json:"recordLocally"`  // 画面を変えたら手元でも record ステージを回す
 }
 
 // SensorConfig は自己点検（sensors）がわざと壊す場所と、流す題材のチケット。空の項目はこのサンプルの値になる。
 type SensorConfig struct {
-	GoTicket    string      `json:"goTicket"`    // 台本のAIで流す Go のチケット（harness/agents/_mock/<id>/ に台本）
-	WebTicket   string      `json:"webTicket"`   // 台本のAIで流す画面のチケット
+	GoTicket    string      `json:"goTicket"`    // モックエージェントで流す Go のチケット（harness/agents/_mock/<id>/ にシナリオ）
+	WebTicket   string      `json:"webTicket"`   // モックエージェントで流す画面のチケット
 	LabelTicket string      `json:"labelTicket"` // タグを崩してみるチケット（ラベル「AI-着手可」・ステータス「To Do」のもの）
 	GoDir       string      `json:"goDir"`       // 壊すファイルを足す Go のパッケージのフォルダ（パッケージ名はフォルダ名）
 	GoCall      string      `json:"goCall"`      // そのパッケージの、値とエラーの2つを返す呼び出し（例：ParseSubnet("x")）
@@ -184,10 +184,10 @@ type SensorConfig struct {
 	WebBreak    SensorBreak `json:"webBreak"`    // 1文字ずらすと画面のテストが落ちる場所
 	WebFile     string      `json:"webFile"`     // 見た目を変えたことにする画面のファイル（中に export がある）
 	CopyFrom    string      `json:"copyFrom"`    // 写されたことにする Go のファイル（30行以上）
-	// ExploreBreak は「決まった手順のテストは通るが、探索テストでは性質が破れる」壊し方
+	// ExploreBreak は「決まった手順のテストは通るが、プロパティベーステストではプロパティが破れる」壊し方
 	ExploreBreak SensorBreak `json:"exploreBreak"`
-	ExploreSays  string      `json:"exploreSays"` // そのとき破れるはずの性質の名前
-	// LeakBreak は「画面の見た目は変わらないが、操作のたびにイベントリスナーが増える」壊し方（CDP で測る性質が鳴る）
+	ExploreSays  string      `json:"exploreSays"` // そのとき破れるはずのプロパティの名前
+	// LeakBreak は「画面の見た目は変わらないが、操作のたびにイベントリスナーが増える」壊し方（CDP で測るプロパティが発火する）
 	LeakBreak SensorBreak `json:"leakBreak"`
 }
 

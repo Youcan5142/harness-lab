@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Finding は見張りが見つけた問題。
+// Finding はガードが見つけた問題。
 type Finding struct {
 	Path    string `json:"path"`
 	Kind    string `json:"kind"` // protected / out-of-scope / test-weakening
@@ -21,7 +21,7 @@ type Risk struct {
 	Reasons           []string `json:"reasons"`
 }
 
-// GuardResult は見張りの結果。
+// GuardResult はチェックの結果。
 type GuardResult struct {
 	OK       bool      `json:"ok"`
 	Changed  []string  `json:"changed"`
@@ -46,7 +46,7 @@ func (g *GuardResult) OnlyNeedsHumanReview() bool {
 
 var levels = []string{"low", "medium", "high"}
 
-// CheckGuard は差分を調べる。author が "ai" なら工場の作業場所の「未コミット含む全部」を base と比べ、作業範囲の外も違反にする。
+// CheckGuard は差分を調べる。author が "ai" ならファクトリーの worktree の「未コミット含む全部」を base と比べ、作業範囲の外も違反にする。
 // "human"（CIでの人のPR）なら、コミット済みの base...HEAD だけを見る（手元の作業中の変更やインデックスには触らない）。
 func CheckGuard(dir, base string, cfg *Config, author, ticketRisk string) (*GuardResult, error) {
 	rng := []string{base + "...HEAD"}
@@ -71,8 +71,8 @@ func CheckGuard(dir, base string, cfg *Config, author, ticketRisk string) (*Guar
 		res.Changed = append(res.Changed, status+" "+path)
 		switch {
 		case author == "ai" && status == "A" && MatchAny(cfg.AgentNewTests, path) && MatchAny(cfg.AgentWritable, path):
-			// 作業AIが新しく足したテスト（前からあるテストには触れていない）。止めずに人が見るところに出す
-			res.Notices = append(res.Notices, Finding{path, "new-test", "作業AIが新しく足したテストです。中身が実装に合わせただけになっていないか、人が見てください。"})
+			// コーディングエージェントが新しく足したテスト（前からあるテストには触れていない）。止めずに人が見るところに出す
+			res.Notices = append(res.Notices, Finding{path, "new-test", "コーディングエージェントが新しく足したテストです。中身が実装に合わせただけになっていないか、人が見てください。"})
 		case MatchAny(cfg.Protected, path):
 			msg := "保護されたファイルの変更です。人のレビュー（承認ラベル）が必要です。"
 			if author == "ai" {
@@ -103,13 +103,13 @@ func CheckGuard(dir, base string, cfg *Config, author, ticketRisk string) (*Guar
 
 func isTestFile(path string) bool {
 	return strings.HasSuffix(path, "_test.go") || strings.Contains(path, ".test.") || strings.HasPrefix(path, "app/web/e2e/") ||
-		strings.HasPrefix(path, "app/web/explore/") // 探索テストと性質もテストとして扱う
+		strings.HasPrefix(path, "app/web/explore/") // プロパティベーステストとプロパティもテストとして扱う
 }
 
 var (
-	// property( は探索テストの性質（app/web/explore/properties.ts）。消えたら確認が減ったと数える
+	// property( はプロパティベーステストのプロパティ（app/web/explore/properties.ts）。消えたら確認が減ったと数える
 	assertLine = regexp.MustCompile(`\bt\.(Error|Errorf|Fatal|Fatalf)\(|\bexpect\(|\bproperty\(`)
-	// テストやチェックを「弱める」書き方。足されたら見張りが止める。
+	// テストやチェックを「弱める」書き方。足されたらガードが止める。
 	weakening = regexp.MustCompile(`\bt\.Skip(Now|f)?\(|//go:build ignore|\.(skip|only|todo)\(|\bx(it|describe|test)\(|` +
 		`istanbul ignore|v8 ignore|c8 ignore|//nolint|@ts-ignore|@ts-expect-error|eslint-disable`)
 )

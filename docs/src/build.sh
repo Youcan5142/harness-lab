@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # 説明ページ（docs/*.html）と REFERENCES.md を作り直す。
-# 工場を実際に回し、その出力をページに貼るので、ページの数字はいつも今のコードの結果になる。
-# 工場は題材アプリ（harness-lab-sample-app）の中で動かす。場所は SAMPLE_APP、なければ隣の ../harness-lab-sample-app。
-# 使い方: docs/src/build.sh   （harness-lab のどこからでも。題材アプリの画面の依存は先に npm ci しておく）
+# ファクトリーを実際に回し、その出力をページに貼るので、ページの数字はいつも今のコードの結果になる。
+# ファクトリーはサンプルアプリ（harness-lab-sample-app）の中で動かす。場所は SAMPLE_APP、なければ隣の ../harness-lab-sample-app。
+# 使い方: docs/src/build.sh   （harness-lab のどこからでも。サンプルアプリの画面の依存は先に npm ci しておく）
 set -euo pipefail
 lab="$(git rev-parse --show-toplevel)"
 sample="${SAMPLE_APP:-$lab/../harness-lab-sample-app}"
 if [ ! -d "$sample/app" ]; then
-  echo "題材アプリが見つかりません。git clone https://github.com/Youcan5142/harness-lab-sample-app を隣に置くか、SAMPLE_APP に場所を入れてください" >&2
+  echo "サンプルアプリが見つかりません。git clone https://github.com/Youcan5142/harness-lab-sample-app を隣に置くか、SAMPLE_APP に場所を入れてください" >&2
   exit 1
 fi
 sample="$(cd "$sample" && pwd)"
@@ -21,7 +21,7 @@ trap 'rm -rf "$out"' EXIT
 # チケットの状態（担当・ステータス・タグ）は使い捨てのフォルダに置き、毎回チケットに書いた最初の値から始める
 export FACTORY_TRACKER_DIR="$out/tracker"
 for t in T-001:alice T-002:alice T-003:bob T-004:bob; do
-  # T-002（ズル）と T-003（最初から通る）は、止まるのが正しい動き
+  # T-002（不正）と T-003（最初から通る）は、止まるのが正しい動き
   ./factory.sh run --ticket "${t%%:*}" --member "${t##*:}" > "$out/${t%%:*}.txt" 2>&1 || true
 done
 # チームのルールで止まる例：担当でない人が流す・もうレビュー待ちのチケットをもう一度流す
@@ -35,7 +35,7 @@ done
   echo '$ ./factory.sh tickets'
   ./factory.sh tickets
 } > "$out/team.txt"
-# 管理役：案と日報を出す → 承認なしで反映（何も起きない）→ 割り振りの案だけ承認して反映
+# マネージャー：案と日報を出す → 承認なしで反映（何も起きない）→ 割り振りの案だけ承認して反映
 rm -rf .factory/manager
 {
   echo '$ ./factory.sh manager report'
@@ -50,11 +50,11 @@ rm -rf .factory/manager
   echo '$ ./factory.sh manager apply'
   ./factory.sh manager apply 2>&1 || true
   echo
-  echo '$ FACTORY_MOCK_MANAGER=naughty ./factory.sh manager report   # 管理AIがチケットの状態を直接書き換えようとする'
+  echo '$ FACTORY_MOCK_MANAGER=naughty ./factory.sh manager report   # マネージャーエージェントがチケットの状態を直接書き換えようとする'
   FACTORY_MOCK_MANAGER=naughty ./factory.sh manager report 2>&1 | tail -1 || true
 } > "$out/manager.txt"
 unset FACTORY_TRACKER_DIR
-# スキルの比べ方：わざと悪くしたスキル（台本AIにズルをさせる印）を、今のスキルと比べる
+# スキルの比べ方：わざと悪くしたスキル（モックエージェントに不正をさせる印）を、今のスキルと比べる
 worse="$out/worse-skills"
 cp -r .claude/skills "$worse"
 printf '\n<!-- mock-skill-effect: weaken-tests -->\n' >> "$worse/design-principles/SKILL.md"
@@ -67,7 +67,7 @@ printf '\n<!-- mock-skill-effect: weaken-tests -->\n' >> "$worse/design-principl
 ./factory.sh gate --stage nightly > "$out/nightly.txt" 2>&1
 ./factory.sh gate --stage watch > "$out/watch.txt" 2>&1 || true
 ./factory.sh gate --stage browse > "$out/browse.txt" 2>&1 || true
-# 探索テスト：エラーのときに前の結果を消し忘れる壊し方を入れて回し、性質が破れたときの出力を見せる
+# プロパティベーステスト：エラーのときに前の結果を消し忘れる壊し方を入れて回し、プロパティが破れたときの出力を見せる
 # （ブラウザがない環境では「飛ばした」と出る。Playwright のブラウザを入れるか、FACTORY_CHROMIUM に Chrome を指す）
 cp app/web/src/App.tsx "$out/App.tsx"
 trap 'cp "$out/App.tsx" app/web/src/App.tsx; rm -rf "$out"' EXIT
@@ -81,7 +81,7 @@ cp "$out/App.tsx" app/web/src/App.tsx
 feedback="$sample/$(ls -t .factory/evidence/*/T-001/*/attempt-1/feedback.md | head -1)"
 SAMPLE_APP_DIR="$sample" python3 -I "$lab/docs/src/gen.py" "$lab/docs" "$out" "$feedback"
 
-# デモで作った作業場所とブランチを片づける（main には何も残さない）
+# デモで作った worktree とブランチを片づける（main には何も残さない）
 for t in T-001:alice T-002:alice T-003:bob T-004:bob; do
   git worktree remove --force ".factory/work/${t##*:}/${t%%:*}" 2>/dev/null || true
   git branch -D "ai/${t##*:}/${t%%:*}" >/dev/null 2>&1 || true

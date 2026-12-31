@@ -10,10 +10,10 @@ import (
 	"time"
 )
 
-// 録画で確かめる：画面の変更は、E2E（Playwright）で操作した動画とトレースを証拠に残す。
+// 録画で確かめる：画面の変更は、E2E（Playwright）で操作した動画とトレースをエビデンスに残す。
 // 人はコードを1行ずつ読む代わりに、録画を見て「本当に押せるか・表示されるか」を判断する。
 
-// collectRecordings は E2E の出力（test-results/）から、動画・トレース・画面写真を証拠フォルダに写す。
+// collectRecordings は E2E の出力（test-results/）から、動画・トレース・画面写真をエビデンスフォルダに写す。
 func (g *Gate) collectRecordings() []string {
 	src := filepath.Join(g.webDir(), "test-results")
 	dst := filepath.Join(g.Evidence, "recordings")
@@ -95,7 +95,7 @@ func (g *Gate) uiChanges() ([]string, string, error) {
 	return ui, base, nil
 }
 
-// recording は record の段の最後の手：画面を変えたのに録画がなければ落とす（録画のない画面の変更はマージしない）。
+// recording は record ステージの最後のチェック：画面を変えたのに録画がなければ落とす（録画のない画面の変更はマージしない）。
 func (g *Gate) recording() *Step {
 	start := time.Now()
 	s := &Step{ID: "recording", Title: "録画（画面の変更には操作の動画）", OK: true}

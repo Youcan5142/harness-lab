@@ -1,5 +1,5 @@
 {
-  "_説明": "層の決まり（フィットネス関数）。harness-lab 自身の決まり。アプリの決まりの例は harness-lab-sample-app の harness/architecture.json。書き方は harness/templates/architecture.json の _説明",
+  "_説明": "アーキテクチャルール（フィットネス関数）。harness-lab 自身の決まり。アプリの決まりの例は harness-lab-sample-app の harness/architecture.json。書き方は harness/templates/architecture.json の _説明",
   "go": [
     {
       "id": "cmd-is-thin",
@@ -9,7 +9,7 @@
       "deny": [
         "factory/cmd/**"
       ],
-      "why": "工場の中身（internal）はコマンドの入口（cmd）に頼らない。入口は引数を読んで中身を呼ぶだけにする"
+      "why": "ファクトリーの中身（internal）はコマンドの入口（cmd）に頼らない。入口は引数を読んで中身を呼ぶだけにする"
     }
   ],
   "web": []

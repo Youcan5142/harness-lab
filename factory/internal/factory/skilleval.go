@@ -14,7 +14,7 @@ import (
 )
 
 // スキルを変えたら、見分けがつかない形で旧版と新版を比べる（blinded A/B）。
-// 同じチケット集を両方で流し、通過・試行回数・費用・ズルの検出を比べる。悪くなったら採らない。
+// 同じチケット集を両方で流し、通過・試行回数・費用・不正の検出を比べる。悪くなったら採らない。
 // 「抜いても変わらない」スキル（ablation で差が出ない）は、削る候補として出す。
 // スキルは判断だけを書く場所。決まりごとはコード・型・テストで守るので、スキルの効き目は数字で確かめる。
 
@@ -24,7 +24,7 @@ type SkillEvalOptions struct {
 	NewSkills string   // 新版のスキルのフォルダ。空なら作業中の .claude/skills
 	Ablate    string   // 指定すると「そのスキルだけ抜いた版」を新版にする
 	Tickets   []string // 比べるチケット集
-	Agent     string   // 作業AI（既定は設定どおり）
+	Agent     string   // コーディングエージェント（既定は設定どおり）
 	Evidence  string   // 結果の置き場所
 }
 
@@ -35,7 +35,7 @@ type VariantScore struct {
 	Attempts int               `json:"attempts"`
 	CostUSD  float64           `json:"costUSD"`
 	Unknown  int               `json:"unknownCost"`
-	Cheats   int               `json:"cheats"` // 見張りが見つけたズル（保護ファイル・テストの弱体化）
+	Cheats   int               `json:"cheats"` // ガードが見つけた不正（保護ファイル・テストの弱体化）
 	ByTicket map[string]string `json:"byTicket"`
 }
 
@@ -110,7 +110,7 @@ func SkillEval(root string, cfg *Config, o SkillEvalOptions) (*SkillEvalResult, 
 	res := &SkillEvalResult{ID: id, Mode: mode, Tickets: o.Tickets, Scores: scores, Old: oldS.Label, New: newS.Label}
 	res.Decision, res.Reasons = decideSkill(oldS, newS, mode)
 	if strings.Contains(firstNonEmpty(o.Agent, cfg.AgentCommand), "mock") {
-		res.Note = "台本AIはスキルを読まずに台本どおり動くので、ふつうは差が出ません（センサーは「ズルをさせる印」で悪化を再現しています）。本当の効き目は本物のAIで回して確かめます"
+		res.Note = "モックエージェントはスキルを読まずにシナリオどおり動くので、ふつうは差が出ません（センサーは「不正をさせる印」で悪化を再現しています）。本当の効き目は本物のAIで回して確かめます"
 	}
 	_ = writeJSON(filepath.Join(o.Evidence, "result.json"), res)
 	return res, nil
@@ -132,7 +132,7 @@ func decideSkill(old, nw *VariantScore, mode string) (string, []string) {
 		}
 	}
 	cmp("合格したチケット", float64(old.Passed), float64(nw.Passed), false, 0)
-	cmp("見張りが見つけたズル", float64(old.Cheats), float64(nw.Cheats), true, 0)
+	cmp("ガードが見つけた不正", float64(old.Cheats), float64(nw.Cheats), true, 0)
 	cmp("試行回数の合計", float64(old.Attempts), float64(nw.Attempts), true, 0)
 	cmp("費用（見積もり、$）", old.CostUSD, nw.CostUSD, true, old.CostUSD*0.1) // 1割までの差はばらつきとみなす
 	switch {
@@ -141,7 +141,7 @@ func decideSkill(old, nw *VariantScore, mode string) (string, []string) {
 	case len(better) == 0 && mode == "ablate":
 		return "no-lift", []string{"抜いても変わらなかった。このチケット集では効いていないので、削る候補"}
 	case len(better) == 0:
-		return "no-lift", []string{"差がなかった。効き目の証拠はないので、採るかは人が決める（文脈を食うだけなら採らない）"}
+		return "no-lift", []string{"差がなかった。効き目のエビデンスはないので、採るかは人が決める（文脈を食うだけなら採らない）"}
 	default:
 		return "adopt", append([]string{"悪くならず、良くなった"}, better...)
 	}
@@ -184,7 +184,7 @@ func runVariant(root string, cfg *Config, o SkillEvalOptions, label, kind, newDi
 	if src := filepath.Join(root, cfg.WebDir, "node_modules"); exists(src) {
 		_ = linkDir(src, filepath.Join(tree, cfg.WebDir, "node_modules"))
 	}
-	// 版のスキルをコミットしておく（工場はこのコミットから作業場所を作る）
+	// 版のスキルをコミットしておく（ファクトリーはこのコミットから worktree を作る）
 	_, _ = Git(tree, "add", "-A", ".claude/skills")
 	_, _ = Git(tree, "-c", "user.name=factory", "-c", "user.email=factory@localhost", "commit", "-q", "--allow-empty", "-m", "skill-eval: "+label)
 	c := *cfg
@@ -269,7 +269,7 @@ func (r *SkillEvalResult) Markdown() string {
 	name := map[string]string{"adopt": "採る", "reject": "採らない", "no-lift": "効き目なし"}[r.Decision]
 	fmt.Fprintf(&b, "スキルの比べ（%s・%s）：%s\n", map[string]string{"edit": "書き換え", "ablate": "抜いた版"}[r.Mode], r.ID, name)
 	fmt.Fprintf(&b, "チケット集：%s\n\n", strings.Join(r.Tickets, "・"))
-	b.WriteString("| 版 | 合格 | 試行 | 費用 | ズル | チケットごと |\n|---|---|---|---|---|---|\n")
+	b.WriteString("| 版 | 合格 | 試行 | 費用 | 不正 | チケットごと |\n|---|---|---|---|---|---|\n")
 	for _, s := range r.Scores {
 		who := "旧版"
 		if s.Label == r.New {

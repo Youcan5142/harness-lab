@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Agent は1回の実行で使う作業AI。Args があればシェルを通さずに起動し、なければ Command をシェルで動かす。
+// Agent は1回の実行で使うコーディングエージェント。Args があればシェルを通さずに起動し、なければ Command をシェルで動かす。
 type Agent struct {
 	Label      string
 	Command    string
@@ -19,7 +19,7 @@ type Agent struct {
 	Usage      string
 }
 
-// ResolveAgent は --agent の値（なければ環境変数 FACTORY_AGENT、それもなければ agentCommand）から作業AIを決める。
+// ResolveAgent は --agent の値（なければ環境変数 FACTORY_AGENT、それもなければ agentCommand）からコーディングエージェントを決める。
 // 値が agents の名前ならその引数の並びを使い、そうでなければ1行のシェルコマンドとして扱う。
 func (c *Config) ResolveAgent(override string) (Agent, error) {
 	name := override
@@ -48,7 +48,7 @@ func (c *Config) ResolveAgent(override string) (Agent, error) {
 			names = append(names, k)
 		}
 		sort.Strings(names)
-		return Agent{}, fmt.Errorf("作業AI %q は harness/factory.json の agents にありません（あるもの：%s）。シェルのコマンドを渡すときは空白を含めて書いてください", name, strings.Join(names, "、"))
+		return Agent{}, fmt.Errorf("コーディングエージェント %q は harness/factory.json の agents にありません（あるもの：%s）。シェルのコマンドを渡すときは空白を含めて書いてください", name, strings.Join(names, "、"))
 	}
 	return Agent{Label: "コマンド（" + name + "）", Command: name, Usage: "file"}, nil
 }

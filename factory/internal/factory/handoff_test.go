@@ -60,7 +60,7 @@ func TestHandoffAgentGiveUp(t *testing.T) {
 func TestHandoffAgentNeedsFactory(t *testing.T) {
 	t.Setenv("FACTORY_REPO_ROOT", "")
 	if code := HandoffAgent(time.Millisecond); code != 1 {
-		t.Fatalf("工場の外から呼んだのに %d", code)
+		t.Fatalf("ファクトリーの外から呼んだのに %d", code)
 	}
 }
 
@@ -81,7 +81,7 @@ func TestHandoffAgentManager(t *testing.T) {
 		req, _ = LoadHandoff(repo)
 	}
 	if req == nil || req.Role != "manager" || req.Input != "/x/input.json" || req.Output != "/x/output.json" {
-		t.Fatalf("管理役の依頼になっていない: %+v", req)
+		t.Fatalf("マネージャーの依頼になっていない: %+v", req)
 	}
 	_ = os.WriteFile(req.Done, nil, 0o644)
 	if code := <-done; code != 0 {

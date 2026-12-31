@@ -59,7 +59,7 @@ func atlassianRepo(t *testing.T, kind string) (root, remote string, cfg *Config)
 	if err := writeJSON(filepath.Join(ev, "run.json"), RunRecord{Ticket: "DEMO-7", Title: "CSV で出す", Result: "passed", Branch: "ai/DEMO-7"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(ev, "pr-body.md"), []byte("## 何で確かめたか\n- 検証の段 pr に合格\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(ev, "pr-body.md"), []byte("## 何で確かめたか\n- 検証ステージ pr に合格\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	cfg = &Config{EvidenceRoot: ".factory/evidence"}
@@ -142,7 +142,7 @@ func TestJiraWebhookToBitbucketPR(t *testing.T) {
 			}
 			prs := fakeCalls(fake, "bitbucket-pr")
 			if len(prs) != 1 || prs[0].Fields["kind"] != kind || prs[0].Fields["source"] != "ai/DEMO-7" || prs[0].Fields["target"] != "main" ||
-				prs[0].Fields["title"] != "DEMO-7: CSV で出す" || !strings.Contains(prs[0].Fields["description"].(string), "検証の段 pr に合格") {
+				prs[0].Fields["title"] != "DEMO-7: CSV で出す" || !strings.Contains(prs[0].Fields["description"].(string), "検証ステージ pr に合格") {
 				t.Fatalf("PR の中身が違う: %+v", prs)
 			}
 			comments := fakeCalls(fake, "jira-comment")
@@ -157,7 +157,7 @@ func TestJiraWebhookToBitbucketPR(t *testing.T) {
 				t.Fatalf("PR を作ったら In Review に進めるはず: %v", fake.Status)
 			}
 			pub, _ := os.ReadFile(filepath.Join(root, ".factory", "evidence", "DEMO-7", "20261231-120000", "publish.json"))
-			for name, text := range map[string]string{"出力": out.String(), "証拠": string(pub)} {
+			for name, text := range map[string]string{"出力": out.String(), "エビデンス": string(pub)} {
 				if strings.Contains(text, fakeToken) || strings.Contains(text, "hook-secret-abc") {
 					t.Fatalf("%s にトークンが出ている:\n%s", name, text)
 				}

@@ -12,7 +12,7 @@ func TestFixLabels(t *testing.T) {
 	cases := []struct {
 		name string
 		in   TicketState
-		want string // 直したあとのサブステータス。"-" は直し方が決まらない
+		want string // 直したあとのサブステータス。"-" は修正方法が決まらない
 	}{
 		{"表記ゆれを正しい名前に", st("To Do", "ＡＩ－着手可"), "AI-着手可"},
 		{"完了ならタグを外す", st("完了", "人-レビュー待ち"), ""},
@@ -81,10 +81,10 @@ func TestDecideRules(t *testing.T) {
 	}
 	t.Setenv("FACTORY_ROLE", "manager")
 	if err := ManagerDecide("", &c, path, "P01", "alice", "approve", ""); err == nil {
-		t.Fatal("管理AIは承認できない")
+		t.Fatal("マネージャーエージェントは承認できない")
 	}
 	if _, _, err := ManagerApply("", &c, FileTracker{Dir: t.TempDir()}, path); err == nil {
-		t.Fatal("管理AIは反映できない")
+		t.Fatal("マネージャーエージェントは反映できない")
 	}
 	t.Setenv("FACTORY_ROLE", "")
 	c.Manager.Approvers = []string{"bob"}
@@ -140,7 +140,7 @@ func TestChildLang(t *testing.T) {
 		{"画面だけ触る子は web", goParent, []string{"app/web/src/App.tsx"}, "", "", "web", "app/web/src"},
 		{"混ざっていれば親のまま", goParent, []string{"app/web/src/App.tsx", "app/api/internal/voyage/route.go"}, "", "", "go", "app/api/internal/voyage"},
 		{"Go だけ触る子は go", webParent, []string{"app/api/internal/voyage/route.go"}, "", "", "go", "app/api/internal/voyage"},
-		{"管理役が書いた lang と場所を使う", goParent, nil, "web", "app/web/src/map", "web", "app/web/src/map"},
+		{"マネージャーが書いた lang と場所を使う", goParent, nil, "web", "app/web/src/map", "web", "app/web/src/map"},
 		{"おかしな場所は使わない", goParent, nil, "go", "../x", "go", "app/api/internal/voyage"},
 	}
 	for _, c := range cases {

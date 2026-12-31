@@ -26,7 +26,7 @@ type Ticket struct {
 	References    []string // 見た目の見本（tickets/<id>/reference/ のファイル、リポジトリからの相対パス）
 	// State は担当者・優先度・ステータス・タグ（チケット管理の写し。最初の値）
 	State TicketState
-	// Touches は触りそうな場所（管理役がぶつかりを見つけるのに使う。なければ acceptance_dir）
+	// Touches は触りそうな場所（マネージャーがぶつかりを見つけるのに使う。なければ acceptance_dir）
 	Touches []string
 	// Split は「分けてほしい親チケット」の印。Parent は分けてできた子チケットの親
 	Split  bool
@@ -139,7 +139,7 @@ func frontmatter(text string) []string {
 }
 
 // TicketInput は外のチケット管理（Jira・GitHub Issues など）から受け取る形。
-// 変換するのは外側の小さな部品の役目で、工場はこの形だけを知っている。
+// 変換するのは外側の小さなコンポーネントの役目で、ファクトリーはこの形だけを知っている。
 type TicketInput struct {
 	ID            string   `json:"id"`
 	Title         string   `json:"title"`
@@ -197,7 +197,7 @@ func ImportTicketWith(root string, data []byte, force bool, team TeamConfig) (st
 		return "", fmt.Errorf("%s: acceptanceDir はリポジトリの中の相対パスで書いてください（%q になっています）", in.ID, in.AcceptanceDir)
 	}
 	if !strings.Contains(in.Body, "- [ ] AC") {
-		return "", fmt.Errorf("%s: 本文に完了条件（- [ ] AC1: …）がありません。完了条件のないチケットは工場に入れません", in.ID)
+		return "", fmt.Errorf("%s: 本文に完了条件（- [ ] AC1: …）がありません。完了条件のないチケットはファクトリーに入れません", in.ID)
 	}
 	dir := filepath.Join(root, "tickets", in.ID)
 	path := filepath.Join(dir, "ticket.md")

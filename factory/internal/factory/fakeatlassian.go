@@ -11,7 +11,7 @@ import (
 )
 
 // FakeAtlassian は手元で立てる偽の Jira と Bitbucket（Cloud と Data Center）。本物がない場所で、
-// Webhook → 工場 → PR → 書き戻し を通しで試すためのもの。受けた呼び出しを覚え、/_fake/calls で見せる。
+// Webhook → ファクトリー → PR → 書き戻し を通しで試すためのもの。受けた呼び出しを覚え、/_fake/calls で見せる。
 // 認証は「Authorization が付いているか」だけを見る。トークンの値は覚えない。
 type FakeAtlassian struct {
 	mu    sync.Mutex
@@ -66,7 +66,7 @@ func (f *FakeAtlassian) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.route(w, r.Method, r.URL.Path, auth, body)
 }
 
-// route は道筋ごとに、偽の Jira か Bitbucket の受け口に振り分ける。
+// route は道筋ごとに、偽の Jira か Bitbucket の受信エンドポイントに振り分ける。
 func (f *FakeAtlassian) route(w http.ResponseWriter, method, path, auth string, body map[string]any) {
 	switch m := fakeJiraIssue.FindStringSubmatch(path); {
 	case m != nil && m[2] == "comment" && method == http.MethodPost:

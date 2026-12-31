@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// FromJira は Jira の課題の JSON（REST API の issue の形：key と fields）を、工場のチケットの形にする。
+// FromJira は Jira の課題の JSON（REST API の issue の形：key と fields）を、ファクトリーのチケットの形にする。
 // 実際の Jira にはつながない。Webhook や検索の結果を保存したファイルを渡す想定。
 // 受け入れテストの置き場所・言語・リスクは Jira の標準の項目にないので、team.jiraFields でカスタム項目を指す。
 func FromJira(data []byte, team TeamConfig) (TicketInput, bool, error) {

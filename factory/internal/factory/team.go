@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// TeamConfig はチーム開発の設定。チケットをメンバーで分担し、メンバーごとに作業場所・ブランチ・証拠を分ける。
+// TeamConfig はチーム開発の設定。チケットをメンバーで分担し、メンバーごとに worktree ・ブランチ・エビデンスを分ける。
 type TeamConfig struct {
 	// Member は既定のメンバー名。--member か環境変数 FACTORY_MEMBER が優先
 	Member  string                `json:"member"`
@@ -24,37 +24,37 @@ type TeamConfig struct {
 // MemberInfo は1人分の情報。秘密（トークン）は書かない。どのアカウントの種類で動かしたかの記録だけ。
 type MemberInfo struct {
 	TrackerIDs []string `json:"trackerIds"` // チケット管理での名前・メール・アカウントID
-	Agent      string   `json:"agent"`      // 既定の作業AI（agents の名前）
+	Agent      string   `json:"agent"`      // 既定のコーディングエージェント（agents の名前）
 	AIAccount  string   `json:"aiAccount"`  // 例：「Copilot Business（本人のアカウント）」
-	// NoAssign が true のメンバーには、管理役が割り振りの案を出さない（自己点検用・休み中の人など）
+	// NoAssign が true のメンバーには、マネージャーが割り振りの案を出さない（自己点検用・休み中の人など）
 	NoAssign bool `json:"noAssign,omitempty"`
 }
 
 // SubStatusScheme はサブステータスの規約。チケットに付くサブステータスのタグは、いつもちょうど1個
 // （ステータスによっては0個）。タグの頭（AI- / 人-）で、いま誰の番かを表す。
-// タグ名・ステータス・遷移・工場が付け替える値は全部ここで決めるので、名前が決まったら設定を差し替えるだけでよい。
+// タグ名・ステータス・遷移・ファクトリーが付け替える値は全部ここで決めるので、名前が決まったら設定を差し替えるだけでよい。
 type SubStatusScheme struct {
 	// Prefixes はサブステータスのタグの頭（例：AI-・人-）。これで始まるタグをサブステータスとみなす
 	Prefixes []string `json:"prefixes"`
 	// Tags は使ってよいサブステータスのタグ（頭まで含めた全体）
 	Tags []string `json:"tags"`
-	// Transitions はタグの遷移表。ここにない変化は工場が止める
+	// Transitions はタグの遷移表。ここにない変化はファクトリーが止める
 	Transitions map[string][]string `json:"transitions"`
 	// Statuses はチケット管理のステータス。StatusTransitions はその遷移表
 	Statuses          []string            `json:"statuses"`
 	StatusTransitions map[string][]string `json:"statusTransitions"`
 	// ByStatus はステータスごとに付けてよいタグ。空のリストは「タグを付けない」
 	ByStatus map[string][]string `json:"byStatus"`
-	// Runnable は工場が作業を始めてよい組み合わせ
+	// Runnable はファクトリーが作業を始めてよい組み合わせ
 	Runnable struct {
 		Status []string `json:"status"`
 		Tags   []string `json:"tags"`
 	} `json:"runnable"`
-	// Flow は工場が付け替える値：start（始める）・verify（検証中）・work（作業に戻る）・passed（合格）・stopped（止まった）・notRed（受け入れテストが最初から通る）
+	// Flow はファクトリーが付け替える値：start（始める）・verify（検証中）・work（作業に戻る）・passed（合格）・stopped（止まった）・notRed（受け入れテストが最初から通る）
 	Flow map[string]FlowStep `json:"flow"`
 }
 
-// FlowStep は工場が付け替える値。空のところは変えない。
+// FlowStep はファクトリーが付け替える値。空のところは変えない。
 type FlowStep struct {
 	Status string `json:"status"`
 	Tag    string `json:"tag"`
@@ -206,7 +206,7 @@ func (t TeamConfig) CheckLabels(s TicketState) []string {
 	return probs
 }
 
-// CheckScheme は規約そのものの崩れ（工場が付け替える値が一覧にない、など）を並べる。
+// CheckScheme は規約そのものの崩れ（ファクトリーが付け替える値が一覧にない、など）を並べる。
 func (t TeamConfig) CheckScheme() []string {
 	if !t.Enabled() {
 		return nil
@@ -252,7 +252,7 @@ func (t TeamConfig) CheckScheme() []string {
 	}
 	for _, name := range []string{"start", "passed", "stopped"} {
 		if _, ok := ss.Flow[name]; !ok {
-			probs = append(probs, fmt.Sprintf("flow に %s がない（工場が付け替える値）", name))
+			probs = append(probs, fmt.Sprintf("flow に %s がない（ファクトリーが付け替える値）", name))
 		}
 	}
 	for name, f := range ss.Flow {
@@ -267,8 +267,8 @@ func (t TeamConfig) CheckScheme() []string {
 	return probs
 }
 
-// Apply は flow の1段を当てはめた次の状態を返す。遷移表にない変化ならエラー（工場は止める）。
-// その段が flow にない（verify・work・notRed は省ける）ときは、状態を変えずに ok=false を返す。
+// Apply は flow の1ステップを当てはめた次の状態を返す。遷移表にない変化ならエラー（ファクトリーは止める）。
+// そのステップが flow にない（verify・work・notRed は省ける）ときは、状態を変えずに ok=false を返す。
 func (t TeamConfig) Apply(s TicketState, step string) (next TicketState, ok bool, err error) {
 	f, ok := t.SubStatus.Flow[step]
 	if !ok {
@@ -294,7 +294,7 @@ func (t TeamConfig) Apply(s TicketState, step string) (next TicketState, ok bool
 	return next, true, nil
 }
 
-// RunnableProblem は、工場が作業を始めてよくない理由（よければ空）。
+// RunnableProblem は、ファクトリーが作業を始めてよくない理由（よければ空）。
 func (t TeamConfig) RunnableProblem(s TicketState) string {
 	r := t.SubStatus.Runnable
 	if len(r.Status) > 0 && !contains(r.Status, s.Status) {

@@ -1,4 +1,4 @@
-# 工場のCI（ひな形）。手元の ./factory.sh と同じ段を回す（人もAIもCIも、同じチェックを通る）。
+# ファクトリーのCI（ひな形）。手元の ./factory.sh と同じステージを回す（人もAIもCIも、同じチェックを通る）。
 # 画面があるなら setup-node と npm ci を足し、harness/factory.json の gate.skip から web-* を外す。
 name: factory
 
@@ -7,7 +7,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "0 18 * * *" # 毎日 03:00（日本時間）に常時センサー
+    - cron: "0 18 * * *" # 毎日 03:00（日本時間）に定期スキャン
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
         if: always()
         with: { name: evidence-pr, path: "${{ runner.temp }}/evidence" }
 
-  # 常時センサー（毎晩）。CI: "true" にすると、情報を取りに行けないときも「飛ばす」ではなく失敗にする。
+  # 定期スキャン（毎晩）。CI: "true" にすると、情報を取りに行けないときも「飛ばす」ではなく失敗にする。
   # センサーのテスト（./factory.sh sensors）は、harness/factory.json の sensors を自分のコードに合わせてから足す（HARNESS.md の7）
   nightly:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

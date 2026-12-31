@@ -134,6 +134,6 @@ func (g *Gate) e2e() *Step {
 		return s
 	}
 	s.Details = grep(s.Log, `✘|Error:|expect\(`, 15)
-	s.Summary = summary(s, fmt.Sprintf("画面の操作OK（録画 %d 本は証拠の recordings/）", len(Videos(g.recordings))), "画面の操作で失敗（動画とトレースは証拠の recordings/）")
+	s.Summary = summary(s, fmt.Sprintf("画面の操作OK（録画 %d 本はエビデンスの recordings/）", len(Videos(g.recordings))), "画面の操作で失敗（動画とトレースはエビデンスの recordings/）")
 	return s
 }

@@ -1,5 +1,5 @@
-# harness-lab の CI。工場の本体とハーネスだけのリポジトリなので、3つを確かめる。
-# (1) 工場そのもの（ビルド・テスト・見張り）、(2) 題材アプリ（harness-lab-sample-app）で工場が正しく動くか、
+# harness-lab の CI。ファクトリーの本体とハーネスだけのリポジトリなので、3つを確かめる。
+# (1) ファクトリーそのもの（ビルド・テスト・チェック）、(2) サンプルアプリ（harness-lab-sample-app）でファクトリーが正しく動くか、
 # (3) ハーネスをほかのリポジトリに入れて外せるか。どれも Linux と Windows の両方で回す。
 name: factory
 
@@ -8,7 +8,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "0 18 * * *" # 毎日 03:00（日本時間）に夜間の段
+    - cron: "0 18 * * *" # 毎日 03:00（日本時間）に夜間ステージ
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ env:
   SAMPLE_REPO: Youcan5142/harness-lab-sample-app
 
 jobs:
-  # (1) 工場そのもの：ビルド・go vet・書式・禁止パターン・層の決まり・秘密・関数の大きさ・文書・工場のテスト
+  # (1) ファクトリーそのもの：ビルド・go vet・書式・カスタム Lint ルール・アーキテクチャルール・秘密・関数の大きさ・文書・ファクトリーのテスト
   factory:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -32,7 +32,7 @@ jobs:
         with: { go-version: "1.27.x", check-latest: true } # 1.27 の最新の修正版（go.mod の 1.27.0 のままだと標準ライブラリの脆弱性が残る）
       - run: ./factory.sh gate --stage pr
 
-  # (2) 題材アプリで工場を動かす。PR と push では pr の段と録画、夜間はファズ・ミューテーション・E2E・探索テスト・常時センサー・センサーのテストまで
+  # (2) サンプルアプリでファクトリーを動かす。PR と push では pr ステージと録画、夜間はファズ・ミューテーション・E2E・プロパティベーステスト・定期スキャン・センサーのテストまで
   sample:
     needs: factory
     runs-on: ubuntu-latest
@@ -66,7 +66,7 @@ jobs:
         if: always()
         with: { name: evidence-sample, path: "${{ runner.temp }}/evidence*", if-no-files-found: ignore }
 
-  # (3) ハーネスを入れて外す：空のリポジトリに全部の部品を入れ、入れた先で pr の段が通り、外すと何も残らないこと
+  # (3) ハーネスをインストールしてアンインストール：空のリポジトリに全部のコンポーネントを入れ、インストール先で pr ステージが通り、外すと何も残らないこと
   install:
     needs: factory
     runs-on: ubuntu-latest
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: "1.27.x", check-latest: true }
-      - name: 入れる → 入れた先で pr の段 → 外す
+      - name: 入れる → インストール先で pr ステージ → 外す
         run: |
           t="$RUNNER_TEMP/target"; mkdir -p "$t"; git -C "$t" init -q
           ./factory.sh install --target "$t" --with e2e,explore,browse,watch,night,atlassian
@@ -115,7 +115,7 @@ jobs:
         working-directory: sample/app/web
       - run: npx playwright install chromium
         working-directory: sample/app/web
-      - name: 題材アプリで夜間の段・常時センサー・agent-browser・センサーのテスト
+      - name: サンプルアプリで夜間ステージ・定期スキャン・agent-browser・センサーのテスト
         working-directory: sample
         run: |
           ./factory.ps1 gate --stage nightly --evidence "$env:RUNNER_TEMP/evidence"
@@ -126,7 +126,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           ./factory.ps1 sensors
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: 入れる → 入れた先で pr の段 → 外す
+      - name: 入れる → インストール先で pr ステージ → 外す
         working-directory: lab
         run: |
           $t = "$env:RUNNER_TEMP/target"; New-Item -ItemType Directory -Force $t | Out-Null; git -C $t init -q
