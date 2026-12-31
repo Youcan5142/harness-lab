@@ -30,7 +30,8 @@ AIエージェント向けの目次。中身は各リンク先にある。ここ
 ## コマンド
 - 工場のテスト：`go test ./factory/...`
 - 検証の段：`./factory.sh gate --stage smoke|pr`
-- ハーネスを入れる・外す：`./factory.sh install --target <リポジトリ> [--with e2e,explore,browse,watch,night] [--dry-run]`、`./factory.sh uninstall --target <リポジトリ>`
+- Jira・Bitbucket：`./factory.sh jira-webhook`（受け口）・`./factory.sh publish --ticket <ID>`（PR）・`./factory.sh fake-atlassian`（偽物で試す）
+- ハーネスを入れる・外す：`./factory.sh install --target <リポジトリ> [--with e2e,explore,browse,watch,night,atlassian] [--dry-run]`、`./factory.sh uninstall --target <リポジトリ>`
 
 ## 題材アプリで確かめる
 - `git clone https://github.com/Youcan5142/harness-lab-sample-app ../harness-lab-sample-app` してから、その中で `FACTORY_HOME=<このリポジトリ> ./factory.sh gate --stage nightly`・`./factory.sh sensors`

@@ -16,6 +16,8 @@
 //   - manager.go            … 管理役AI：案を出す・人が承認する・承認した案だけ反映する
 //   - handoff.go            … 外にいる作業者（人や別のAI）への受け渡し
 //   - jira.go               … Jira の課題の JSON を工場のチケットに変える
+//   - atlassian.go          … Jira の Webhook の受け口と書き戻し、Bitbucket の PR（publish）
+//   - fakeatlassian.go      … 偽の Jira・Bitbucket（本物がない場所で通しで試す）
 //
 // 作業AIを動かす
 //   - agent.go・proc.go・shell_*.go … 作業AIや外部コマンドの起動（Windows では cmd.exe の引用符に合わせる）

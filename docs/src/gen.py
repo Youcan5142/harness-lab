@@ -114,15 +114,16 @@ cd harness-lab-sample-app
 <h2 id="install">自分のリポジトリに入れる・外す</h2>
 <p>工場の本体（Go のコマンド）は harness-lab に置いたまま、入れる先には AI へのガイドと見張りの設定と呼び出し口（<code>factory.sh</code>・<code>factory.ps1</code>）だけを置きます。製品のコードと工場がまざらないようにするためで、題材アプリもこの形で入れています。</p>
 <pre><code>./factory.sh install --target ../my-repo --dry-run          # 何が入るかだけ見る
-./factory.sh install --target ../my-repo --with e2e,watch   # 基本セット＋選んだ部品（--with を省くと1つずつ聞く）
+./factory.sh install --target ../my-repo --with e2e,watch   # 基本セット＋選んだ部品（--with を省くと1つずつ聞く。PowerShell では "e2e,watch" と引用符で囲む）
 ./factory.sh uninstall --target ../my-repo                  # 入れたときのままのファイルだけ消す</code></pre>
 <div class="table-wrap"><table>
 <tr><th>部品</th><th>中身</th></tr>
-<tr><td>base（必須）</td><td>AGENTS.md・原則・見張りのルール・検証の段の設定・CI・呼び出し口・スキル（判断ルール・目標・小さく試す・原因を探す）・役割</td></tr>
+<tr><td>base（必須）</td><td>AGENTS.md・原則・見張りのルール・検証の段の設定・CI・呼び出し口・スキル（判断ルール・目標・小さく試す・原因を探す・ブラウザの道具の使い分け）・役割・静的解析の設定（.golangci.yml）</td></tr>
 <tr><td>e2e</td><td>ブラウザの E2E と録画の手（テストは自分のリポジトリで書く）</td></tr>
 <tr><td>explore</td><td>探索テストの手</td></tr>
-<tr><td>browse</td><td>agent-browser の手と、ブラウザの道具の使い分けのスキル</td></tr>
+<tr><td>browse</td><td>agent-browser の手</td></tr>
 <tr><td>watch</td><td>常時センサー（脆弱性・使われていないコード・重複・ルールの見直し時期）を毎晩</td></tr>
+<tr><td>atlassian</td><td>Jira・Bitbucket の設定（integrations）と見本：Webhook の本文、Bitbucket Pipelines（<a href="adapt.html#atlassian">差し替え方</a>）</td></tr>
 <tr><td>night</td><td>夜間モードの安全線</td></tr>
 </table></div>
 <ul>
@@ -377,6 +378,8 @@ rows = [
  ("factory/internal/factory/watch.go","④⑦","常時センサー：govulncheck・npm audit・deadcode・使われていない画面の export"),
  ("factory/internal/factory/browse.go","④","agent-browser の動作確認：アプリを立てて、開く・入れる・押す・結果を読む"),
  ("factory/internal/factory/doc.go","—","工場のコードの地図。ファイルを役割ごとに並べてある。初めて読むときはここから"),
+ ("factory/internal/factory/atlassian.go, fakeatlassian.go","①⑤","Jira の Webhook の受け口・書き戻し、Bitbucket の PR（publish）。偽の Jira・Bitbucket（本物がない場所で試す）"),
+ ("harness/examples/","—","入れ替えの見本：チケットの JSON、Jira の Webhook の本文、integrations の設定、Bitbucket Pipelines"),
  ("factory/internal/factory/lint.go","④","静的解析（golangci-lint・oxlint／ESLint）の手"),
  ("factory/internal/factory/size.go, secrets.go","④","関数の大きさ（長さ・分岐・引数の上限）と、秘密（API キー・秘密鍵）の書き込みの見張り"),
  (".claude/skills/debugging/","②","原因を見つけてから直す（再現・小さくする・原因を1文で・一番小さく直す）"),
@@ -577,6 +580,9 @@ page("knowhow.html", "ノウハウと改善", f"""
 <h3 id="go-round14">Go＋React版 14周目：品質と読みやすさを上げる</h3>
 <p>ユーザーの希望「サンプルリポジトリの品質や可読性を上げたい」で、動きを変えずに中身を整えました。題材アプリでセンサー47件がすべて鳴り、チケット T-001 が前と同じく合格することを確かめてから入れています。</p>
 {rnd([("反映","静的解析が go vet だけだった → golangci-lint（go-lint の手）。工場の指摘18件（エラーの比べ方・閉じ忘れ・無駄な変換など）を直した。設定は .golangci.yml で、install で入れる先にも写る"),("反映","画面の静的解析がなかった → oxlint（web-lint の手）。ESLint の TypeScript 用の部品が TypeScript 7 にまだ対応しておらず入らなかったので、TypeScript 7 でも動き Windows 版もある oxlint にした。探索テストの中の、止まらないように見えるループの書き方が見つかって直した"),("反映","チケット1枚の流れ（RunWith）が264行・分岐44の1つの関数だった → 用意・作業前の確認・1回の試行・後始末の12個の関数に分けた。320行のコマンドの分岐も表にした"),("反映","長すぎる関数を見逃す一覧（size.allow）を、減らす一方のラチェットにした。関数を分けて上限に収まったのに一覧に残っていたら落ちる。今は51個"),("反映","42ファイルが1つのパッケージに並んでいて入り口が分からなかった → 役割ごとの地図（doc.go）と、README の「初めて読む人へ」"),("反映","センサーで見つかった不具合：入れた先では Go の道具（golangci-lint）を作業場所の中にビルドしていて、見張りが「作業範囲の外のファイルが増えた」と止めていた → 道具は工場の本体の側に置く"),("見送り","パッケージを役割ごとに分ける（サブパッケージ化）：内部の型をまたいで使っている所が多く、一度に分けると動きを変えないことを確かめにくい。地図とラチェットで先に読みやすくした")])}
+<h3 id="go-round15">Go＋React版 15周目：Jira と Bitbucket に実際につなぐ部品</h3>
+<p>Jira は保存した JSON の取り込みだけ、Bitbucket は説明だけだったので、実際に動く部品を足しました。本物の環境はここにないので、偽の Jira・Bitbucket を手元に立てて通しで確かめています（<a href="adapt.html#atlassian">差し替え方</a>）。</p>
+{rnd([("反映","Jira の Webhook の受け口（factory jira-webhook）。署名（X-Hub-Signature の HMAC）が合わない呼び出しは断る。取り込むだけで作業AIは動かさない（受け入れテストは人が書く）"),("反映","Jira への書き戻し（コメントと、遷移の名前か行き先のステータス名でステータスを進める）。進められないときは、今できる遷移の一覧を出して知らせる"),("反映","Bitbucket の出口（factory publish）。人が差分を見たあとに叩くと、push → PR（説明は pr-body.md）→ Jira に PR の URL。Cloud と Data Center の両方の API の形"),("反映","接続先とトークンは環境変数だけで差し替える。トークンはログ・証拠・相手のエラー文に出さない。Basic 認証の base64 の形も伏せる（相手がエラー文に Authorization をそのまま返す偽サーバーで確かめた）"),("反映","偽の Jira・Bitbucket（factory fake-atlassian）と、Webhook → 工場 → PR → 書き戻しを毎回回す CI のジョブ。作ってすぐ、浅く取り出したリポジトリからは push できないことが分かり、CI は全部の履歴を取り出すようにした"),("反映","Bitbucket Pipelines の見本（guard・pr の段・夜間）"),("見送り","Jira を数分おきに検索して取りに行く部品：Webhook が届かない社内ネットワークのときに要る。会社の環境を見てから")])}
 """)
 
 # ---------------- adapt

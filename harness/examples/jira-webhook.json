@@ -1,0 +1,15 @@
+{
+  "webhookEvent": "jira:issue_created",
+  "issue": {
+    "key": "DEMO-1",
+    "fields": {
+      "summary": "サブネットの一覧を CSV で出す",
+      "description": "CSV で一覧を出したい。\n\n## 完了条件\n- [ ] AC1: 一覧の下に「CSV で出す」ボタンがある\n- [ ] AC2: CSV の1行目は見出し",
+      "status": { "name": "To Do" },
+      "priority": { "name": "Medium" },
+      "labels": [],
+      "customfield_10101": "app/web/src",
+      "customfield_10102": "web"
+    }
+  }
+}

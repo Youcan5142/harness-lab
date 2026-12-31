@@ -36,7 +36,11 @@ const usage = `使い方:
   factory lessons [--threshold 3]                 記録から、くり返している失敗とルール化の候補を出す
   factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に鳴るか確かめる（最後にハーネスのカバー率）
   factory serve [--addr 127.0.0.1:8080]           アプリを立てる（harness/factory.json の browse.server）。作業役が agent-browser で触るときに使う
-  factory install --target DIR [--with e2e,explore,browse,watch,night] [--base-only] [--dry-run]
+  factory jira-webhook [--addr 127.0.0.1:8765]   Jira の Webhook を受けてチケットを取り込む（JIRA_WEBHOOK_SECRET で署名を確かめる）
+  factory publish --ticket T-001 [--member alice] [--remote origin] [--dry-run]
+                                                 合格したブランチを push し、Bitbucket に PR を作り、Jira に書き戻す（人が差分を見てから）
+  factory fake-atlassian [--addr 127.0.0.1:8790] 偽の Jira・Bitbucket を立てる（本物がない場所で通しで試す）
+  factory install --target DIR [--with e2e,explore,browse,watch,night,atlassian] [--base-only] [--dry-run]
                                                  ハーネスをほかのリポジトリに入れる（工場の本体は入れない）。--with を省くと1つずつ聞く
                                                  もうあって中身が違うファイルがあれば、何も書かずに違いを見せて止まる
   factory uninstall [--target DIR] [--dry-run]    install で入れたものだけを外す（書き換えたファイルは残して知らせる）
@@ -83,25 +87,28 @@ var commands map[string]func(root string, cfg *factory.Config, rest []string) in
 
 func init() {
 	commands = map[string]func(root string, cfg *factory.Config, rest []string) int{
-		"gate":          cmdGate,
-		"visual":        cmdVisual,
-		"guard":         cmdGuard,
-		"run":           cmdRun,
-		"import-ticket": cmdImportTicket,
-		"tickets":       cmdTickets,
-		"skill-eval":    cmdSkillEval,
-		"queue":         cmdQueue,
-		"precedent":     cmdPrecedent,
-		"manager":       cmdManager,
-		"lessons":       cmdLessons,
-		"install":       cmdInstall,
-		"uninstall":     cmdUninstall,
-		"serve":         cmdServe,
-		"sensors":       cmdSensors,
-		"install-hooks": cmdInstallHooks,
-		"hook-protect":  cmdHookProtect,
-		"hook-copilot":  cmdHookCopilot,
-		"hook-stop":     cmdHookStop,
+		"gate":           cmdGate,
+		"visual":         cmdVisual,
+		"guard":          cmdGuard,
+		"run":            cmdRun,
+		"import-ticket":  cmdImportTicket,
+		"tickets":        cmdTickets,
+		"skill-eval":     cmdSkillEval,
+		"queue":          cmdQueue,
+		"precedent":      cmdPrecedent,
+		"manager":        cmdManager,
+		"lessons":        cmdLessons,
+		"install":        cmdInstall,
+		"uninstall":      cmdUninstall,
+		"serve":          cmdServe,
+		"jira-webhook":   cmdJiraWebhook,
+		"publish":        cmdPublish,
+		"fake-atlassian": cmdFakeAtlassian,
+		"sensors":        cmdSensors,
+		"install-hooks":  cmdInstallHooks,
+		"hook-protect":   cmdHookProtect,
+		"hook-copilot":   cmdHookCopilot,
+		"hook-stop":      cmdHookStop,
 	}
 }
 

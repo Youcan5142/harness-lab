@@ -63,6 +63,8 @@ type Config struct {
 	Queue QueueConfig `json:"queue"`
 	// Manager は管理役（案を出すだけ。反映は人の承認のあと）
 	Manager ManagerConfig `json:"manager"`
+	// Integrations は Jira・Bitbucket につなぐ設定（atlassian.go）。接続先とトークンは環境変数で差し替える
+	Integrations AtlassianConfig `json:"integrations"`
 	// Explore は探索テスト（画面を手順を決めずに操作して、性質が破れないか探す。Playwright）
 	Explore ExploreConfig `json:"explore"`
 	Watch   WatchConfig   `json:"watch"`

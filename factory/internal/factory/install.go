@@ -44,6 +44,8 @@ var Parts = []Part{
 	{ID: "explore", Title: "探索テスト（画面を手順を決めずに歩き回り、性質が破れないか探す）", Steps: []string{"explore"}},
 	{ID: "browse", Title: "AIが画面を触る道具（agent-browser）", Steps: []string{"agent-browser"}},
 	{ID: "watch", Title: "常時センサー（脆弱性・使われていないコード・重複・ルールの見直し時期を毎晩）"},
+	{ID: "atlassian", Title: "Jira・Bitbucket（Webhook の受け口・PR の出口の設定と見本、Bitbucket Pipelines）", Files: []string{
+		"harness/examples/integrations.json", "harness/examples/jira-webhook.json", "harness/examples/bitbucket-pipelines.yml"}},
 	{ID: "night", Title: "夜間モードの安全線（予算・1チケット1PR・人の承認が要る場所）"},
 }
 
@@ -410,7 +412,7 @@ func installConfig(root string, parts []string, web string, hasGo bool) ([]byte,
 		"gate":          map[string]any{"_skip": "使わない手。ファズとミューテーションは対象のパッケージ（mutation.goPackages）を決めてから外す", "skip": dedupe(skip)},
 	}
 	keep := []string{"maxAttempts", "budget", "agentTimeoutMinutes", "agentCommand", "agents", "agentEnvAllow", "agentDenyCommands",
-		"evidenceRoot", "workRoot", "largeChangeLines", "agentsMdMaxLines", "manager", "team", "secrets", "size"}
+		"evidenceRoot", "workRoot", "largeChangeLines", "agentsMdMaxLines", "manager", "team", "secrets"} // size は写さない（harness-lab の見逃しの一覧は工場のコードのもの）
 	if has["watch"] {
 		keep = append(keep, "watch")
 	}
@@ -419,6 +421,16 @@ func installConfig(root string, parts []string, web string, hasGo bool) ([]byte,
 	}
 	if has["browse"] {
 		keep = append(keep, "browse")
+	}
+	if has["atlassian"] {
+		if ex, err := os.ReadFile(filepath.Join(root, "harness", "examples", "integrations.json")); err == nil {
+			var v struct {
+				Integrations json.RawMessage `json:"integrations"`
+			}
+			if json.Unmarshal(ex, &v) == nil && len(v.Integrations) > 0 {
+				out["integrations"] = v.Integrations // 見本のまま。workspace と repo を自分のものに書き換える
+			}
+		}
 	}
 	for _, k := range keep {
 		if v, ok := src[k]; ok {

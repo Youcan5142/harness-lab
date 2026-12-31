@@ -59,15 +59,16 @@ cd harness-lab-sample-app
 <h2 id="install">自分のリポジトリに入れる・外す</h2>
 <p>工場の本体（Go のコマンド）は harness-lab に置いたまま、入れる先には AI へのガイドと見張りの設定と呼び出し口（<code>factory.sh</code>・<code>factory.ps1</code>）だけを置きます。製品のコードと工場がまざらないようにするためで、題材アプリもこの形で入れています。</p>
 <pre><code>./factory.sh install --target ../my-repo --dry-run          # 何が入るかだけ見る
-./factory.sh install --target ../my-repo --with e2e,watch   # 基本セット＋選んだ部品（--with を省くと1つずつ聞く）
+./factory.sh install --target ../my-repo --with e2e,watch   # 基本セット＋選んだ部品（--with を省くと1つずつ聞く。PowerShell では "e2e,watch" と引用符で囲む）
 ./factory.sh uninstall --target ../my-repo                  # 入れたときのままのファイルだけ消す</code></pre>
 <div class="table-wrap"><table>
 <tr><th>部品</th><th>中身</th></tr>
-<tr><td>base（必須）</td><td>AGENTS.md・原則・見張りのルール・検証の段の設定・CI・呼び出し口・スキル（判断ルール・目標・小さく試す・原因を探す）・役割</td></tr>
+<tr><td>base（必須）</td><td>AGENTS.md・原則・見張りのルール・検証の段の設定・CI・呼び出し口・スキル（判断ルール・目標・小さく試す・原因を探す・ブラウザの道具の使い分け）・役割・静的解析の設定（.golangci.yml）</td></tr>
 <tr><td>e2e</td><td>ブラウザの E2E と録画の手（テストは自分のリポジトリで書く）</td></tr>
 <tr><td>explore</td><td>探索テストの手</td></tr>
-<tr><td>browse</td><td>agent-browser の手と、ブラウザの道具の使い分けのスキル</td></tr>
+<tr><td>browse</td><td>agent-browser の手</td></tr>
 <tr><td>watch</td><td>常時センサー（脆弱性・使われていないコード・重複・ルールの見直し時期）を毎晩</td></tr>
+<tr><td>atlassian</td><td>Jira・Bitbucket の設定（integrations）と見本：Webhook の本文、Bitbucket Pipelines（<a href="adapt.html#atlassian">差し替え方</a>）</td></tr>
 <tr><td>night</td><td>夜間モードの安全線</td></tr>
 </table></div>
 <ul>

@@ -30,6 +30,7 @@ cd harness-lab-sample-app
 ./factory.sh run --ticket T-002 --member alice      # ズルするAI → 見張りが止め、回路ブレーカーが打ち切る
 ./factory.sh manager report                         # 管理役が割り振り・ぶつかり・分け方の案と日報を出す（反映は人の承認のあと）
 ./factory.sh sensors                                # わざと壊して、各チェックが本当に鳴るか確かめる
+bash harness/verify/atlassian-flow.sh               # 偽の Jira・Bitbucket で Webhook → 工場 → PR → 書き戻し（Linux・Mac）
 ```
 
 結果は `.factory/evidence/<メンバー>/<チケット>/<時刻>/` に残る（`pr-body.md`・`diff.patch`・`decisions.tsv` など）。
@@ -42,7 +43,8 @@ cd harness-lab
 ./factory.sh uninstall --target ../my-repo                  # 入れたときのままのファイルだけ消す
 ```
 - 基本セット（必須）：AGENTS.md・原則・見張りのルール・検証の段の設定・CI・呼び出し口
-- 選べる部品：`e2e`（ブラウザの E2E と録画）、`explore`（探索テスト）、`browse`（agent-browser）、`watch`（常時センサー）、`night`（夜間モード）
+- 選べる部品：`e2e`（ブラウザの E2E と録画）、`explore`（探索テスト）、`browse`（agent-browser）、`watch`（常時センサー）、`night`（夜間モード）、`atlassian`（Jira・Bitbucket の設定と見本）
+- Windows の PowerShell では `--with "e2e,watch"` のように引用符で囲む（囲まないとカンマで配列になり、1つ目しか渡らない）
 - もうあって中身が違うファイルがあれば、何も書かずに違いを見せて止まる。入れたものは `harness/installed.json` に指紋つきで残り、書き換えたファイルは外すときに残る
 - 入れる先には工場の本体を置かない。呼び出し口（`factory.sh`・`factory.ps1`）が harness-lab を探してビルドする
 
@@ -52,7 +54,7 @@ cd harness-lab
 | 全体の説明（7つの層・1チケットの流れ・検証の段・ファイル地図） | [docs/index.html](docs/index.html)（ダウンロードしてブラウザで開く。スマホでも読める） |
 | チームで分担する（担当・ステータス・サブステータスのタグ） | [docs/jira.html](docs/jira.html) |
 | 管理役（割り振り・ぶつかり・日報の案。決めるのは人） | [docs/manager.html](docs/manager.html) |
-| Copilot・Jira・Bitbucket への読み替え | [docs/adapt.html](docs/adapt.html) |
+| Copilot・Jira・Bitbucket への読み替え（Webhook の受け口・PR の出口・接続先の差し替え） | [docs/adapt.html](docs/adapt.html)・[harness/examples/](harness/examples/README.md) |
 | 参考にした記事・公式ドキュメント・リポジトリ | [REFERENCES.md](REFERENCES.md) |
 | AI向けの目次（作業AIが最初に読む） | [AGENTS.md](AGENTS.md) |
 | 判断の原則・目標と測り方・失敗から作ったルール | [harness/principles.md](harness/principles.md)・[harness/goals.md](harness/goals.md)・[harness/lessons.md](harness/lessons.md) |

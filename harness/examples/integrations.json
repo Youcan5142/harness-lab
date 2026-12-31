@@ -1,0 +1,12 @@
+{
+  "integrations": {
+    "jira": {
+      "auth": "basic",
+      "transitions": { "imported": "In Progress", "published": "In Review" }
+    },
+    "bitbucket": { "kind": "cloud", "workspace": "your-workspace", "repo": "your-repo", "target": "main" }
+  },
+  "team": {
+    "jiraFields": { "acceptanceDir": "customfield_10101", "lang": "customfield_10102" }
+  }
+}

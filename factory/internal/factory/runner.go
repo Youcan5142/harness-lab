@@ -487,6 +487,14 @@ func (r *Runner) reportPassed(run *ticketRun, loop *attemptLoop) {
 	} else {
 		fmt.Println("  マージの目安：まだマージしない（" + strings.Join(rec.Merge.Reasons, "／") + "）")
 	}
+	if r.Config.Integrations.Bitbucket.Repo != "" {
+		member := ""
+		if run.member != "" && r.Config.Team.Enabled() {
+			member = " --member " + run.member
+		}
+		fmt.Printf("  次は人の番：差分を見て、よければ ./factory.sh publish --ticket %s%s（push して Bitbucket に PR を作り、Jira に書き戻す）\n", rec.Ticket, member)
+		return
+	}
 	fmt.Printf("  次は人の番：差分を見て、よければ push して PR を作る（git push -u origin %s）\n", run.branch)
 }
 

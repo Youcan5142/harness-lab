@@ -71,22 +71,29 @@
 <pre><code>$ ./factory.sh gate --stage explore   # App.tsx の setInfo(null) を1行消した版
 ▶ gate explore
   OK  画面のビルド（Vite）                      0.6s  dist に出力
-  NG  探索テスト（画面を歩き回る）                    2.1s  性質が破れた：errorOrResultNotBoth（種 112945 の 6 手目）
-探索テスト（画面を歩き回る） で落ちました: 性質が破れた：errorOrResultNotBoth（種 112945 の 6 手目）
+  NG  探索テスト（画面を歩き回る）                    2.6s  性質が破れた：errorOrResultNotBoth（種 824224 の 13 手目）
+探索テスト（画面を歩き回る） で落ちました: 性質が破れた：errorOrResultNotBoth（種 824224 の 13 手目）
 直し方: 破れた性質の名前・画面の値・直前の操作を見て実装を直す。性質（app/web/explore/）は変更禁止。同じ操作は表示された EXPLORE_SEED と EXPLORE_STEPS でくり返せる。最後の画面は証拠の explore/last.png。
 ```
 errorOrResultNotBoth：エラーと結果の表が同時に出ている
-画面の値：{&quot;table&quot;:{&quot;cidr&quot;:&quot;192.168.10.0/24&quot;,&quot;network&quot;:&quot;192.168.10.0&quot;,&quot;broadcast&quot;:&quot;192.168.10.255&quot;,&quot;range&quot;:&quot;192.168.10.1 〜 192.168.10.254&quot;,&quot;count&quot;:&quot;254 台&quot;},&quot;alert&quot;:&quot;IPv4アドレスとして読めません: \&quot;1.2.3\&quot;&quot;}
+画面の値：{&quot;table&quot;:{&quot;cidr&quot;:&quot;192.168.10.0/24&quot;,&quot;network&quot;:&quot;192.168.10.0&quot;,&quot;broadcast&quot;:&quot;192.168.10.255&quot;,&quot;range&quot;:&quot;192.168.10.1 〜 192.168.10.254&quot;,&quot;count&quot;:&quot;254 台&quot;},&quot;alert&quot;:&quot;プレフィックス長は0〜32です: \&quot;128.0.0.0/1１./０\&quot;&quot;}
 直前の操作：
 1. 「調べる」を押す
 2. 「調べる」を押す
-3. 入力欄の後ろに &quot;4🙂&quot; を打つ
-4. 入力欄の後ろに &quot;5/２.&quot; を打つ
-5. 入力欄を &quot;1.2.3/24&quot; にする
+3. 「調べる」を押す
+4. 「調べる」を押す
+5. 「調べる」を押す
 6. 「調べる」を押す
+7. 「調べる」を押す
+8. 「調べる」を押す
+9. 入力欄で Backspace
+10. 「調べる」を押す
+11. 入力欄を &quot;128.0.0.0/1&quot; にする
+12. 入力欄の後ろに &quot;１./０&quot; を打つ
+13. 「調べる」を押す
 最後の画面：証拠の explore/last.png
 操作の記録（npx playwright show-trace で1手ずつ見る）：証拠の explore/trace.zip
-同じ操作をくり返す（app/web で）：EXPLORE_SEED=112945 EXPLORE_STEPS=6 npx playwright test -c playwright.explore.config.ts
+同じ操作をくり返す（app/web で）：EXPLORE_SEED=824224 EXPLORE_STEPS=13 npx playwright test -c playwright.explore.config.ts
 ```
 ✖ gate explore 不合格（全ログ: /home/claude/harness-lab-sample-app/.factory/evidence/_gate/gate-explore.log）</code></pre>
 <div class="note">Playwright だけで動くので、Windows・Mac・Linux のどれでも回ります。CI では Windows（windows-latest）でも回しています。</div>
@@ -107,23 +114,23 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
 <details open><summary>pr の段</summary><div class="body"><pre><code>▶ gate pr
   OK  Goのビルド                            0.7s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
-  OK  Go の静的解析（golangci-lint）           0.8s  指摘なし
+  OK  Go の静的解析（golangci-lint）           0.7s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  OK  禁止パターン（独自Lint）                    0.0s  8 ルールすべてOK
-  OK  アーキテクチャの見張り（層の決まり）                0.4s  4 個の決まりすべてOK
-  OK  秘密の書き込み（API キー・秘密鍵）               0.1s  94 ファイルに見つからない
+  OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
+  OK  アーキテクチャの見張り（層の決まり）                0.5s  4 個の決まりすべてOK
+  OK  秘密の書き込み（API キー・秘密鍵）               0.1s  95 ファイルに見つからない
   OK  関数の大きさ（長さ・分岐・引数）                  0.0s  24 個の関数すべて上限の中
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（23 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
-  OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  画面の型チェック（tsc）                     0.4s  エラーなし
+  OK  Goのテスト＋カバレッジ（pr）                  0.5s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
+  OK  画面の型チェック（tsc）                     0.5s  エラーなし
   OK  画面の静的解析（oxlint）                   0.4s  指摘なし
   OK  画面の書式（Prettier）                   0.8s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  画面のテスト＋カバレッジ（pr）                  1.9s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
 ✔ gate pr 合格</code></pre></div></details>
 <details><summary>watch の段（常時センサー）</summary><div class="body"><pre><code>▶ gate watch
   --  Go の脆弱性（govulncheck）              1.3s  脆弱性データベース の情報を取りに行けないので飛ばした（CIでは必須）
-  OK  画面の依存の脆弱性（npm audit）              0.4s  high 以上なし（全体で 0 件）
+  OK  画面の依存の脆弱性（npm audit）              0.6s  high 以上なし（全体で 0 件）
   OK  使われていない Go の関数（deadcode）          1.7s  見つからない
   OK  使われていない画面の export                 0.0s  見つからない
   OK  コードの重複                            0.0s  9 ファイルに見つからない
@@ -131,29 +138,29 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
 ✔ gate watch 合格</code></pre></div></details>
 <details><summary>browse の段（agent-browser）</summary><div class="body"><pre><code>▶ gate browse
   OK  画面のビルド（Vite）                      0.6s  dist に出力
-  OK  AIが画面を触る道具（agent-browser）         5.6s  agent-browser@0.45.1 で「10.0.0.0/30」を入れて押すと「10.0.0.1」が出た
+  OK  AIが画面を触る道具（agent-browser）         5.7s  agent-browser@0.45.1 で「10.0.0.0/30」を入れて押すと「10.0.0.1」が出た
 ✔ gate browse 合格</code></pre></div></details>
 <details><summary>nightly の段</summary><div class="body"><pre><code>▶ gate nightly
-  OK  Goのビルド                            0.7s  エラーなし
+  OK  Goのビルド                            0.9s  エラーなし
   OK  go vet（よくある間違いの検出）                0.1s  指摘なし
   OK  Go の静的解析（golangci-lint）           0.6s  指摘なし
   OK  書式（gofmt）                         0.0s  差分なし
-  OK  禁止パターン（独自Lint）                    0.0s  8 ルールすべてOK
-  OK  アーキテクチャの見張り（層の決まり）                0.4s  4 個の決まりすべてOK
-  OK  秘密の書き込み（API キー・秘密鍵）               0.1s  94 ファイルに見つからない
-  OK  関数の大きさ（長さ・分岐・引数）                  0.0s  24 個の関数すべて上限の中
+  OK  禁止パターン（独自Lint）                    0.1s  8 ルールすべてOK
+  OK  アーキテクチャの見張り（層の決まり）                0.5s  4 個の決まりすべてOK
+  OK  秘密の書き込み（API キー・秘密鍵）               0.1s  95 ファイルに見つからない
+  OK  関数の大きさ（長さ・分岐・引数）                  0.1s  24 個の関数すべて上限の中
   OK  AI向けの文書（短さ・リンク・Copilot と Claude の一致）    0.0s  OK（23 ファイル）
   OK  チケットの状態（担当・ステータス・タグ）              0.0s  5 枚すべて規約どおり
-  OK  Goのテスト＋カバレッジ（pr）                  0.4s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
-  OK  画面の型チェック（tsc）                     0.4s  エラーなし
-  OK  画面の静的解析（oxlint）                   0.3s  指摘なし
-  OK  画面の書式（Prettier）                   0.8s  差分なし
-  OK  画面のテスト＋カバレッジ（pr）                  1.8s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
+  OK  Goのテスト＋カバレッジ（pr）                  0.5s  成功 37 / 失敗 0、命令カバレッジ 98.5%（基準 90%）
+  OK  画面の型チェック（tsc）                     0.5s  エラーなし
+  OK  画面の静的解析（oxlint）                   0.4s  指摘なし
+  OK  画面の書式（Prettier）                   0.9s  差分なし
+  OK  画面のテスト＋カバレッジ（pr）                  2.2s  成功 6 / 失敗 0、行 100%・分岐 92.85%（基準は vite.config.ts）
   OK  ファズテスト（ランダム入力）                   21.2s  2 個 × 10 秒、壊れる入力なし
-  OK  ミューテーションテスト（gremlins）             4.3s  有効率 97.4%（基準 90%）、生き残り 1
+  OK  ミューテーションテスト（gremlins）             3.2s  有効率 97.4%（基準 90%）、生き残り 1
   OK  画面のビルド（Vite）                      0.6s  dist に出力
-  --  E2E（Playwright）                   2.5s  この環境にブラウザがないので飛ばした（CIでは必須）
-  OK  探索テスト（画面を歩き回る）                   21.5s  20 秒・2 本・368 回操作して、性質はすべて成り立った
+  --  E2E（Playwright）                   2.7s  この環境にブラウザがないので飛ばした（CIでは必須）
+  OK  探索テスト（画面を歩き回る）                   21.6s  20 秒・2 本・340 回操作して、性質はすべて成り立った
 ✔ gate nightly 合格</code></pre>
 <div class="note warn">この環境では Playwright のブラウザのダウンロードが通らないので、別に入れた Chrome（<code>FACTORY_CHROMIUM</code>）で E2E と探索テストを回しています（探索テストの時間は短くしてあります）。CI（<code>CI=true</code>）では、ブラウザがなければ「飛ばす」ではなく失敗にしてあります。</div></div></details>
 
@@ -180,8 +187,8 @@ errorOrResultNotBoth：エラーと結果の表が同時に出ている
   鳴った   go-deadcode    どこからも呼ばれない関数を足す              → 使われていない関数 1 個（消すか watch.deadcodeIgnore に理由つきで書く）
   鳴った   web-unused     どこからも使われない export を足す        → 使われていない export 1 個
   鳴った   recording      録画を撮らずに画面を変える                → 画面を 1 ファイル変えたのに、操作の録画がない
-  鳴った   explore        エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak） → 性質が破れた：errorOrResultNotBoth（種 558154 の 11 手目）
-  鳴った   explore        調べるたびにイベントリスナーを足して消さない（見た目もテストも変わらない。CDP で数を測る。sensors.leakBreak） → 性質が破れた：noLeakOverTime（種 300231 の 55 手目）
+  鳴った   explore        エラーのときに前の結果を消し忘れる（決まった手順のテストは通る。sensors.exploreBreak） → 性質が破れた：errorOrResultNotBoth（種 241449 の 6 手目）
+  鳴った   explore        調べるたびにイベントリスナーを足して消さない（見た目もテストも変わらない。CDP で数を測る。sensors.leakBreak） → 性質が破れた：noLeakOverTime（種 619897 の 20 手目）
   鳴った   go-test-pr     テストが見ている計算を1つずらす（sensors.goBreak） → 成功 27 / 失敗 10
   鳴った   go-test-pr     テストのない機能を足してカバレッジを下げる        → 成功 37 / 失敗 0、命令カバレッジ 61.1%（基準 90%）
   鳴った   web-typecheck  数値の変数に文字列を入れる                → 型エラー 1 件

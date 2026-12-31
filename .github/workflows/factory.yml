@@ -78,7 +78,7 @@ jobs:
       - name: 入れる → 入れた先で pr の段 → 外す
         run: |
           t="$RUNNER_TEMP/target"; mkdir -p "$t"; git -C "$t" init -q
-          ./factory.sh install --target "$t" --with e2e,explore,browse,watch,night
+          ./factory.sh install --target "$t" --with e2e,explore,browse,watch,night,atlassian
           (cd "$t" && FACTORY_HOME="$GITHUB_WORKSPACE" ./factory.sh gate --stage pr)
           ./factory.sh uninstall --target "$t"
           left="$(cd "$t" && git status --porcelain --untracked-files=all | grep -v '^?? .factory/' || true)"
@@ -130,7 +130,7 @@ jobs:
         working-directory: lab
         run: |
           $t = "$env:RUNNER_TEMP/target"; New-Item -ItemType Directory -Force $t | Out-Null; git -C $t init -q
-          ./factory.ps1 install --target $t --with e2e,explore,browse,watch,night
+          ./factory.ps1 install --target $t --with "e2e,explore,browse,watch,night,atlassian" # PowerShell では引用符なしのカンマは配列になり、1つ目しか渡らない（前の CI はこれで browse が入っていなかった）
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Push-Location $t; ./factory.ps1 gate --stage pr; $code = $LASTEXITCODE; Pop-Location
           if ($code -ne 0) { exit 1 }

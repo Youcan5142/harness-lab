@@ -115,13 +115,13 @@ func TestInstallDryRunWritesNothing(t *testing.T) {
 		t.Errorf("お試しなのに書いた: %v", entries)
 	}
 	if !strings.Contains(out.String(), "足す       .claude/skills/browser-tools/SKILL.md") {
-		t.Errorf("browse の部品のスキルが一覧にない:\n%s", out.String())
+		t.Errorf("使い分けのスキル（基本セット）が一覧にない:\n%s", out.String())
 	}
 }
 
 func TestAskParts(t *testing.T) {
 	var out bytes.Buffer
-	got := AskParts(strings.NewReader("y\n\nyes\nn\nY\n"), &out)
+	got := AskParts(strings.NewReader("y\n\nyes\nn\n\nY\n"), &out) // e2e・explore・browse・watch・atlassian・night の順に聞く
 	if strings.Join(got, ",") != "e2e,browse,night" {
 		t.Errorf("y と答えた部品だけのはず: %v", got)
 	}
@@ -157,6 +157,9 @@ func TestInstallBaseOnlyKeepsDocsLinked(t *testing.T) {
 	cfg, err := LoadConfig(target)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(cfg.Size.Allow) > 0 || len(cfg.Size.Files) > 0 {
+		t.Fatalf("harness-lab の関数の大きさの設定（工場のコード用）を写してはいけない: %+v", cfg.Size)
 	}
 	if s := (&Gate{Root: target, Config: cfg}).docs(); !s.OK {
 		t.Fatalf("基本セットだけで文書の確かめが落ちた: %s %v", s.Summary, s.Details)

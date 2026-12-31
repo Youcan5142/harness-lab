@@ -135,6 +135,15 @@ Martin Fowler のサイトの「Harness engineering for coding agent users」と
 - [見送り] スプリント契約（Anthropic）：受け入れテストを人が先に固定する形のほうが強い
 - [見送り] 採点役とベンチマーク（Warp）：skill-eval で近いことができている
 
+## Go＋React版：Jira と Bitbucket に実際につなぐ部品（説明ページでは15周目）
+ユーザーの「入れて」（偽の Jira・Bitbucket で Webhook→工場→PR まで動く部品）。本物にはつないでいない。
+- [反映] factory jira-webhook（署名を確かめて取り込む。作業AIは動かさない）
+- [反映] Jira の書き戻し（コメント・ステータス）と factory publish（push → Bitbucket の PR → Jira に PR の URL）。Cloud と Data Center
+- [反映] 接続先とトークンは環境変数だけ。トークンはログ・証拠・相手のエラー文に出さない（Basic の base64 も）
+- [反映] factory fake-atlassian と、通しを毎回回す CI のジョブ。浅い取り出しからは push できないのが分かり、全部の履歴を取り出す
+- [反映] Bitbucket Pipelines の見本
+- [見送り] JQL で取りに行く部品：会社のネットワークを見てから
+
 ## Go＋React版：品質と読みやすさを上げる（説明ページでは14周目）
 ユーザーの希望「サンプルリポジトリの品質や可読性を上げたい」。動きは変えず、センサー47件と T-001 で確かめてから入れた。
 - [反映] golangci-lint（go-lint）と oxlint（web-lint）。ESLint は TypeScript 7 に未対応で入らなかった

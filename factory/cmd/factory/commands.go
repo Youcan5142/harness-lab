@@ -4,11 +4,14 @@ import (
 	"fmt"
 	"harness-lab/factory/internal/factory"
 	"io"
+	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // commands.go は工場のサブコマンドの中身（main.go の commands から呼ばれる）。
@@ -319,4 +322,43 @@ func cmdHookStop(root string, cfg *factory.Config, rest []string) int {
 	in, _ := io.ReadAll(os.Stdin)
 	g := &factory.Gate{Root: root, Config: cfg, Evidence: filepath.Join(factory.Abs(root, cfg.EvidenceRoot), "_hook"), Quiet: true}
 	return factory.HookStop(in, func() (*factory.GateResult, error) { return g.Run("smoke") })
+}
+
+// listen は http の受け口を立てて、Ctrl+C まで待つ。
+func listen(addr, what string, h http.Handler) int {
+	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "✖", err)
+		return 1
+	}
+	fmt.Printf("✔ %s を http://%s/ で受けています（Ctrl+C で止める）\n", what, addr)
+	go func() { _ = srv.Serve(ln) }()
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt)
+	<-sig
+	_ = srv.Close()
+	return 0
+}
+
+func cmdJiraWebhook(root string, cfg *factory.Config, rest []string) int {
+	// Jira の Webhook を受けてチケットを取り込む（作業AIは動かさない。受け入れテストは人が書く）
+	mux := http.NewServeMux()
+	mux.Handle("/jira/webhook", &factory.JiraWebhook{Root: root, Config: cfg, Out: os.Stdout})
+	return listen(opt(rest, "--addr", "127.0.0.1:8765"), "Jira の Webhook（POST /jira/webhook）", mux)
+}
+
+func cmdPublish(root string, cfg *factory.Config, rest []string) int {
+	err := factory.Publish(root, cfg, factory.PublishOptions{Ticket: opt(rest, "--ticket", ""), Member: opt(rest, "--member", ""),
+		Remote: opt(rest, "--remote", ""), DryRun: flag(rest, "--dry-run"), Out: os.Stdout})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "✖", err)
+		return 1
+	}
+	return 0
+}
+
+func cmdFakeAtlassian(root string, cfg *factory.Config, rest []string) int {
+	// 偽の Jira と Bitbucket。本物がない場所で、Webhook → 工場 → PR → 書き戻し を試す
+	return listen(opt(rest, "--addr", "127.0.0.1:8790"), "偽の Jira・Bitbucket（受けた呼び出しは GET /_fake/calls）", &factory.FakeAtlassian{})
 }
