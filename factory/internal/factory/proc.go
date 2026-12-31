@@ -26,9 +26,19 @@ func (r Result) OK() bool { return r.Code == 0 && !r.TimedOut }
 
 // Run は dir でコマンドを動かす。env が nil なら今の環境変数を引き継ぐ。
 func Run(dir string, timeout time.Duration, env []string, name string, args ...string) Result {
+	return run(dir, timeout, env, func(ctx context.Context) *exec.Cmd { return exec.CommandContext(ctx, name, args...) })
+}
+
+// Shell は設定ファイルに書いた1行のコマンドを、OSのシェルで動かす（Windows は cmd.exe、ほかは bash）。
+// Windows では引数の引用符の付け方が cmd.exe と Go で違うので、コマンドの行をそのまま渡す（shell_windows.go）。
+func Shell(dir string, timeout time.Duration, env []string, command string) Result {
+	return run(dir, timeout, env, func(ctx context.Context) *exec.Cmd { return shellCmd(ctx, command) })
+}
+
+func run(dir string, timeout time.Duration, env []string, mk func(context.Context) *exec.Cmd) Result {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := mk(ctx)
 	cmd.Dir = dir
 	if env != nil {
 		cmd.Env = env
@@ -54,14 +64,6 @@ func Run(dir string, timeout time.Duration, env []string, name string, args ...s
 		r.Output += "\n" + err.Error()
 	}
 	return r
-}
-
-// Shell は設定ファイルに書いた1行のコマンドを、OSのシェルで動かす。
-func Shell(dir string, timeout time.Duration, env []string, command string) Result {
-	if runtime.GOOS == "windows" {
-		return Run(dir, timeout, env, "cmd.exe", "/d", "/s", "/c", command)
-	}
-	return Run(dir, timeout, env, "/bin/bash", "-c", command)
 }
 
 // linkDir は dst に src へのリンクを作る（作業場所で node_modules を使い回すため）。

@@ -1,7 +1,7 @@
 page("adapt.html", "ほかの道具に読み替える", """
 <h1>ほかの道具に読み替える</h1>
 <p class="lead">このサンプルを、GitHub Copilot・Jira・Bitbucket・C#（.NET）を使うチームに持ち込むときの手引きです。工場のコードは変えず、<strong>設定と入口・出口の小さな部品だけを差し替える</strong>形にしてあります。特定の組織の情報は含みません。</p>
-<nav class="toc" aria-label="この中の目次"><a href="#map">対応表</a> ・ <a href="#copilot">Copilot で動かす</a> ・ <a href="#cloud">Copilot cloud agent の流れ</a> ・ <a href="#jira">入口を Jira に</a> ・ <a href="#bitbucket">出口を Bitbucket に</a> ・ <a href="#dotnet">C#（.NET）に</a> ・ <a href="#start">小さく始める</a></nav>
+<nav class="toc" aria-label="この中の目次"><a href="#map">対応表</a> ・ <a href="#copilot">Copilot で動かす</a> ・ <a href="#cloud">Copilot cloud agent の流れ</a> ・ <a href="#jira">入口を Jira に</a> ・ <a href="#bitbucket">出口を Bitbucket に</a> ・ <a href="#windows">Windows で動かす</a> ・ <a href="#dotnet">C#（.NET）に</a> ・ <a href="#start">小さく始める</a></nav>
 
 <h2 id="map">対応表</h2>
 <div class="table-wrap"><table>
@@ -77,6 +77,19 @@ page("adapt.html", "ほかの道具に読み替える", """
   <li><strong>承認：</strong> <code>guard.json</code> の必要な承認数をマージチェックの最低承認数に合わせ、テストと CI 設定の変更には必須レビュアーをつけます。<span class="tag skip">未確認</span> パスごとの必須レビュアーが使えるかは、Bitbucket の版とプランで違います</li>
 </ol>
 <p>Copilot cloud agent は GitHub のリポジトリでしか使えないので、Bitbucket では Copilot CLI を工場ツールから呼ぶ形（<code>--agent copilot</code>）になります。</p>
+
+<h2 id="windows">Windows で動かす</h2>
+<p>会社の Windows PC で使う前提なので、Windows で動かない仕組みは入れていません。CI に本物の Windows（GitHub の windows-latest）の段があり、PowerShell の <code>factory.ps1</code> から nightly の段（普段の段・ファズ・ミューテーション・E2E・探索テスト）とセンサーのテストを回しています。</p>
+<div class="table-wrap"><table>
+<tr><th>ところ</th><th>Windows での扱い</th></tr>
+<tr><td>工場ツール</td><td><code>./factory.ps1</code>（PowerShell）か、Git Bash から <code>./factory.sh</code>。どちらも同じ Go の実行ファイルを作って動かす</td></tr>
+<tr><td>改行</td><td><code>.gitattributes</code> で LF にそろえる（CRLF だと gofmt と Prettier が落ちる）。CI で確かめている</td></tr>
+<tr><td>作業場所の node_modules</td><td>symlink を作れなければジャンクションにする</td></tr>
+<tr><td>Claude Code のフック</td><td><code>.claude/settings.json</code> は <code>factory.sh</code> を呼ぶ。Windows の Claude Code は Git Bash で動くので、そのまま動く想定（本物の Windows の Claude Code では確かめていない）</td></tr>
+<tr><td>Copilot のフック</td><td><code>.github/hooks/factory.json</code> に PowerShell 用の <code>factory.ps1</code> も書いてある</td></tr>
+<tr><td>説明ページを作り直す <code>docs/src/build.sh</code></td><td>bash と python3 が要る。作り直すのは持ち主だけなので、Windows では Git Bash か WSL で</td></tr>
+</table></div>
+<div class="note warn">Windows の CI で、受け入れテストの置き場所の確かめに穴が見つかりました（<code>/etc</code> のような書き方を、Windows では絶対パスと見なさない）。直してテストを足しています。</div>
 
 <h2 id="dotnet">C#（.NET）に差し替える</h2>
 <p>検証の段は設定で入れ替えられます。組み込みの Go・画面の手を <code>gate.skip</code> で外し、自分の手を <code>gate.extra</code> で足します。見本は <code>harness/examples/factory.dotnet.json</code>。</p>
