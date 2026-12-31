@@ -93,11 +93,7 @@ func (g *Gate) agentBrowser() *Step {
 	}
 	addr := l.Addr().String()
 	_ = l.Close()
-	args := make([]string, len(cfg.Server))
-	for i, a := range cfg.Server {
-		args[i] = strings.ReplaceAll(a, "{addr}", addr)
-	}
-	stop, err := startServer(g.Root, args, "http://"+addr+"/")
+	stop, err := Serve(g.Root, g.Config, addr)
 	if err != nil {
 		s.Summary = "アプリを立てられませんでした: " + err.Error()
 		return s
@@ -165,6 +161,16 @@ func (g *Gate) agentBrowser() *Step {
 		time.Sleep(250 * time.Millisecond)
 	}
 	return fail(fmt.Errorf("「%s」を入れて押しても「%s」が画面に出なかった", cfg.Fill, cfg.Expect))
+}
+
+// Serve はアプリを addr で立てる（browse.server のコマンド）。返す関数で止める。
+func Serve(root string, cfg *Config, addr string) (func(), error) {
+	c := cfg.Browse.withDefaults()
+	args := make([]string, len(c.Server))
+	for i, a := range c.Server {
+		args[i] = strings.ReplaceAll(a, "{addr}", addr)
+	}
+	return startServer(root, args, "http://"+addr+"/")
 }
 
 // refByRole は agent-browser の snapshot -i が返す refs（e1 → {role,name}）から、役割が合う最初のものを返す。

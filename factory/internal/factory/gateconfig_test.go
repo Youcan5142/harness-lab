@@ -11,7 +11,7 @@ func TestGateSkipAndExtra(t *testing.T) {
 	}
 	root := t.TempDir()
 	cfg := &Config{Gate: GateConfig{
-		Skip: []string{"go-*", "banned", "arch", "web-*"},
+		Skip: []string{"go-*", "banned", "arch", "secrets", "web-*"},
 		Extra: []ExtraStep{
 			{ID: "ok-step", Title: "通る手", Stages: []string{"smoke"}, Args: []string{"node", "-e", "console.log('fine')"}},
 			{ID: "pr-only", Title: "prだけ", Args: []string{"node", "-e", "process.exit(1)"}},

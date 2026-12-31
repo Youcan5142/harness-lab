@@ -25,6 +25,7 @@ description: 画面（app/web）をブラウザで確かめるときの道具の
 
 ```bash
 ./factory.sh gate --stage browse          # この版がこのリポジトリで動くかの確認（アプリも立てて閉じる）
+./factory.sh serve &                        # アプリを 127.0.0.1:8080 で立てる（画面は先に npx vite build）
 npx agent-browser@0.45.1 --session try --allowed-domains 127.0.0.1 open http://127.0.0.1:8080/
 npx agent-browser@0.45.1 --session try snapshot -i      # 触れる部品と ref（@e3 など）が出る
 npx agent-browser@0.45.1 --session try fill @e4 10.0.0.0/30

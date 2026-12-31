@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 )
 
 // 悪い前例を消す：バグを直したら、同じ書き方がほかに残っていないか探して消し、禁止パターンにする。
@@ -53,6 +54,9 @@ func AddBannedRule(root string, r BannedRule) error {
 	}
 	if r.ID == "" || r.Pattern == "" || strings.TrimSpace(r.Message) == "" {
 		return errors.New("--add-rule には id・--pattern・--message が要ります（メッセージには直し方まで書く）")
+	}
+	if r.Reviewed == "" {
+		r.Reviewed = time.Now().Format("2006-01-02") // 足した日を最初の見直しの日にする（watch の rules-age）
 	}
 	rules, err := LoadBannedRules(root)
 	if err != nil {

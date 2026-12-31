@@ -29,3 +29,14 @@ func TestHarnessCoverage(t *testing.T) {
 		t.Errorf("数が合わない: %+v", c)
 	}
 }
+
+func TestCoverageTrend(t *testing.T) {
+	p := t.TempDir() + "/h.jsonl"
+	if got := coverageTrend(p, HarnessCoverage{Detection: 90, StepCoverage: 50}); got != "（初回。次からは前回と比べる）" {
+		t.Errorf("初回: %s", got)
+	}
+	got := coverageTrend(p, HarnessCoverage{Detection: 100, StepCoverage: 60, Uncovered: []string{"e2e"}})
+	if got != "（前回と比べて 検出率 +10.0、手のカバー率 +10.0、確かめていない手 +1）" {
+		t.Errorf("前回との差: %s", got)
+	}
+}

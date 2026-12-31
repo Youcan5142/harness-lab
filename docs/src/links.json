@@ -5,7 +5,9 @@
   "title": "ハーネスエンジニアリング",
   "url": "https://openai.com/index/harness-engineering/",
   "desc": "2026年2月11日の OpenAIの記事（Ryan Lopopolo）で一気に広まった。Addy Osmaniは言い出したのを Viv Trivedy としている（Osmaniの記事）。Martin Fowlerのサイトの記事は「略語として生まれた」とだけ書いている",
-  "who": "AIエージェントのうちモデル以外の全部（指示書、ツール、権限、テスト、フック、レビュー）を設計して、エージェントが失敗しにくくすること"
+  "who": "AIエージェントのうちモデル以外の全部（指示書、ツール、権限、テスト、フック、レビュー）を設計して、エージェントが失敗しにくくすること",
+  "adopted": "AGENTS.md の長さを機械で数える、禁止パターンに直し方",
+  "first": 3
  },
  {
   "layer": "overview",
@@ -13,7 +15,8 @@
   "title": "ソフトウェアファクトリー",
   "url": "https://factory.strongdm.ai/",
   "desc": "2026年2月6日の StrongDMの記事（CTO Justin McCarthy）が話題の発端。Simon Willisonが翌日に紹介。2026年12月10日に Warp が設計図の書き方 Open Factory Spec を公開",
-  "who": "仕様やチケットを入れると、エージェントが実装・テスト・検証まで回して、確かめ済みの変更が出てくる仕組み"
+  "who": "仕様やチケットを入れると、エージェントが実装・テスト・検証まで回して、確かめ済みの変更が出てくる仕組み",
+  "adopted": "「チケット→AI→検証→記録」を工場として組む考え方そのもの"
  },
  {
   "layer": "overview",
@@ -22,6 +25,7 @@
   "url": "https://martinfowler.com/articles/harness-engineering.html",
   "desc": "ガイド（事前）とセンサー（事後）、決定論的なチェックと推論型のチェックの4分類。同じ問題が2回起きたらハーネスを直すのが人の仕事",
   "who": "Birgitta Böckeler（Thoughtworks）、2026-04-02",
+  "adopted": "②④⑦の分け方そのもの",
   "first": 2
  },
  {
@@ -30,7 +34,9 @@
   "title": "Agent Harness Engineering",
   "url": "https://addyosmani.com/blog/agent-harness-engineering/",
   "desc": "「ラチェット」：ミスを1回見たら永久ルール（AGENTS.mdの1行かフック）にする。成功は静かに、失敗は詳しく",
-  "who": "Addy Osmani、2026-04-19"
+  "who": "Addy Osmani、2026-04-19",
+  "adopted": "lessons と禁止パターンの追加、AIレビューは別の文脈で",
+  "first": 4
  },
  {
   "layer": "overview",
@@ -46,7 +52,9 @@
   "title": "Skill issue: harness engineering for coding agents",
   "url": "https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents",
   "desc": "悪い出力はたいてい設定の問題。CLAUDE.mdは60行未満、使わないMCPは文脈を食うので外す",
-  "who": "HumanLayer、2026-03-12"
+  "who": "HumanLayer、2026-03-12",
+  "adopted": "AGENTS.md 60行、Stop フック、フィードバックを絞る",
+  "first": 5
  },
  {
   "layer": "overview",
@@ -79,6 +87,7 @@
   "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news002.html",
   "desc": "日本語でファクトリーを一番まとまって解説。ボトルネックは検証に移った。OpenAI、Uber、freeeの事例",
   "who": "一色政彦（@IT）、2026-11-25",
+  "adopted": "④を一番厚く作った",
   "first": 1
  },
  {
@@ -145,7 +154,8 @@
   "desc": "AGENTS.mdの共通フォーマット。Linux Foundation配下のAgentic AI Foundationが管理",
   "tip": "入れる中身の型（概要、ビルド・テスト手順、コード規約、セキュリティ）。サブフォルダに置くと近い方が優先",
   "caution": "書き方の型だけで、良い中身は自分で考える",
-  "meta": "★26.3k・MIT"
+  "meta": "★26.3k・MIT",
+  "adopted": "AGENTS.md（目次として60行まで）"
  },
  {
   "layer": "L12",
@@ -164,7 +174,8 @@
   "desc": "日本発のKiro風仕様駆動ハーネス。--lang jaあり",
   "tip": "EARS形式（「WHEN〜 THE SYSTEM SHALL〜」）でテストできる受け入れ条件を書く",
   "caution": "Copilot対応はまだベータ",
-  "meta": "★3.8k・MIT"
+  "meta": "★3.8k・MIT",
+  "adopted": "チケットの完了条件の書き方（tickets/TEMPLATE.md）"
  },
  {
   "layer": "L12",
@@ -174,7 +185,8 @@
   "desc": "開発の作法をスキル集にしたもの。TDD、計画、サブエージェント開発、完了前の検証など",
   "tip": "「直したと言う前に動くか確かめる」スキル。Copilot CLIを含む16エージェント対応",
   "caution": "スキルが多いので全部入れると重い。必要な分だけ",
-  "meta": "★345.7k・MIT"
+  "meta": "★345.7k・MIT",
+  "adopted": "11周目にスキル「原因を見つけてから直す」（.claude/skills/debugging）。systematic-debugging の考え方"
  },
  {
   "layer": "L12",
@@ -184,7 +196,8 @@
   "desc": "Anthropic公式のスキル例とテンプレ",
   "tip": "descriptionに「いつ使うか」を書くルール",
   "caution": "READMEに「デモ・学習用」とある",
-  "meta": "★213.6k・ライセンス要確認"
+  "meta": "★213.6k・ライセンス要確認",
+  "adopted": ".claude/skills の書き方（SKILL.md と description）"
  },
  {
   "layer": "L12",
@@ -194,7 +207,8 @@
   "desc": "スキルフォルダの共通仕様。名前と説明だけ先に読み、本文は必要なときに読む（段階的開示）",
   "tip": "1回書いたスキルを複数のエージェントで使い回す",
   "caution": "形式だけで中身の書き方は扱わない",
-  "meta": "★28.5k・Apache-2.0"
+  "meta": "★28.5k・Apache-2.0",
+  "adopted": ".claude/skills の書き方（Copilot と Claude Code で共通）"
  },
  {
   "layer": "L12",
@@ -204,7 +218,8 @@
   "desc": "本番で使えるエージェントの12原則",
   "tip": "「人への確認はツール呼び出しで行う」。Jiraの承認待ちにそのまま当てはまる",
   "caution": "コーディング専用ではなく、エージェント一般の話",
-  "meta": "★27.8k・ライセンス要確認"
+  "meta": "★27.8k・ライセンス要確認",
+  "adopted": "流れはコードで決め打ち（factory run）、落ちた理由だけを短く返す（feedback.md）、人に聞くのは道具として（作業役の「止まって聞く」）"
  },
  {
   "layer": "L12",
@@ -232,7 +247,9 @@
   "title": "Effective harnesses for long-running agents",
   "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
   "desc": "最初のエージェントが準備スクリプト・進捗ログを作り、以降は1回1機能・きれいなコミットで進める",
-  "who": "Justin Young（Anthropic）、2025-11-26"
+  "who": "Justin Young（Anthropic）、2025-11-26",
+  "adopted": "受け入れテストの固定、証拠フォルダ、1チケット＝1振る舞い。11周目にアプリを立てる factory serve（記事の init.sh にあたる）",
+  "first": 7
  },
  {
   "layer": "L3",
@@ -240,7 +257,9 @@
   "title": "Harness design for long-running application development",
   "url": "https://www.anthropic.com/engineering/harness-design-long-running-apps",
   "desc": "計画役・作る役・疑う評価役を分ける。自分で自分を採点すると甘くなる",
-  "who": "Prithvi Rajasekaran（Anthropic）、2026-03-24"
+  "who": "Prithvi Rajasekaran（Anthropic）、2026-03-24",
+  "adopted": "作業役とレビュー役を分ける（.claude/agents）。画面を実際に操作して確かめる（録画・探索テスト）",
+  "first": 8
  },
  {
   "layer": "L3",
@@ -256,7 +275,9 @@
   "title": "Minions: Stripe’s one-shot, end-to-end coding agents",
   "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents",
   "desc": "本番とネットから切り離したdevboxが約10秒で立ち上がる。週に1,000件超のPRを人がレビューしてマージ。Lintは5秒未満、CIは1〜2周まで",
-  "who": "Alistair Gray（Stripe）、2026-02-09"
+  "who": "Alistair Gray（Stripe）、2026-02-09",
+  "adopted": "流れは工場ツールで決め打ち、試行回数の上限",
+  "first": 9
  },
  {
   "layer": "L3",
@@ -264,7 +285,8 @@
   "title": "Designing agentic loops",
   "url": "https://simonwillison.net/2025/Sep/30/designing-agentic-loops/",
   "desc": "何でもやらせるモードはDockerなどの中で。認証情報はテスト用に絞り、予算の上限を決める",
-  "who": "Simon Willison、2025-09-30"
+  "who": "Simon Willison、2025-09-30",
+  "adopted": "作業AIから秘密の環境変数を外す（agentEnvAllow）、予算の上限"
  },
  {
   "layer": "L3",
@@ -281,7 +303,8 @@
   "url": "https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically",
   "desc": "copilot -pで無人実行。--allow-tool='shell(git:*)'で許可を絞る、--shareで会話をMarkdownに保存。サンドボックスの外で--allow-allは非推奨",
   "who": "GitHub公式ドキュメント",
-  "first": 4
+  "adopted": "harness/agents/README.md のつなぎ方",
+  "first": 14
  },
  {
   "layer": "L3",
@@ -300,7 +323,8 @@
   "tip": "チケット管理ツールを司令塔にする。SPEC.mdをAIに渡して自分の言語で作らせる前提",
   "caution": "「信頼できる環境での試験版」で製品としては保守しないと明記",
   "meta": "★28.8k・Apache-2.0",
-  "first": 3
+  "adopted": "worktree、環境変数の除外、PRの説明文",
+  "first": 13
  },
  {
   "layer": "L3",
@@ -381,7 +405,8 @@
   "desc": "Claude Code向けの堅めのRalph loop",
   "tip": "「3周進まない」「同じエラー5回」で止めるブレーカーと回数制限。無人運転に一番必要な部分",
   "caution": "シェルスクリプト製",
-  "meta": "★9.8k・MIT"
+  "meta": "★9.8k・MIT",
+  "adopted": "回路ブレーカー（このサンプルは2回で止める）"
  },
  {
   "layer": "L3",
@@ -440,7 +465,9 @@
   "title": "Maintainability sensors for coding agents",
   "url": "https://martinfowler.com/articles/sensors-for-coding-agents.html",
   "desc": "Lintのメッセージに直し方を書くとMarkdownの指示より守られた。ミューテーションテストでカバレッジが隠していた穴が見えた",
-  "who": "Birgitta Böckeler、2026-05-27"
+  "who": "Birgitta Böckeler、2026-05-27",
+  "adopted": "ミューテーション、センサーのテスト。11周目に関数の大きさ（go-size）・秘密の書き込み（secrets）・センサーの履歴（sensors の前回比）を足した",
+  "first": 6
  },
  {
   "layer": "L45",
@@ -448,7 +475,9 @@
   "title": "Red/green TDD",
   "url": "https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/",
   "desc": "先にテストを書いて落ちるのを確かめてから実装。最初から通るテストは何も証明しない",
-  "who": "Simon Willison、2026-02頃更新"
+  "who": "Simon Willison、2026-02頃更新",
+  "adopted": "Red確認",
+  "first": 11
  },
  {
   "layer": "L45",
@@ -456,7 +485,9 @@
   "title": "Agentic manual testing",
   "url": "https://simonwillison.net/guides/agentic-engineering-patterns/agentic-manual-testing",
   "desc": "テストが通っても動く証拠にはならない。curlやブラウザで実際に動かし、コマンドと本物の出力を記録させる",
-  "who": "Simon Willison、2026-03頃更新"
+  "who": "Simon Willison、2026-03頃更新",
+  "adopted": "テストが通っても動かして見る：録画（record の段）と agent-browser",
+  "first": 12
  },
  {
   "layer": "L45",
@@ -464,7 +495,9 @@
   "title": "Augmented Coding: Beyond the Vibes",
   "url": "https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes",
   "desc": "AIが脱線するサイン：同じことの繰り返し、頼んでない機能、テストを消したり無効にしたりするズル",
-  "who": "Kent Beck、2025-06-25"
+  "who": "Kent Beck、2025-06-25",
+  "adopted": "回路ブレーカー、テストの弱体化の検出、AGENTS.md の1行",
+  "first": 10
  },
  {
   "layer": "L45",
@@ -472,7 +505,9 @@
   "title": "AnthropicのAIコードレビューの進め方（InfoQ）",
   "url": "https://infoq.com/news/2026/11/claude-code-review",
   "desc": "リスク判定で人の承認数を決める（低0人・中1人・高2人、CI変更は必ず人）。レビューは最大3往復。過去の障害や差し戻しをAIレビューの採点用データにする",
-  "who": "InfoQ、2026-11-15"
+  "who": "InfoQ、2026-11-15",
+  "adopted": "リスクと承認数、保護ファイル",
+  "first": 20
  },
  {
   "layer": "L45",
@@ -488,7 +523,8 @@
   "title": "コードレビューのボトルネックを両面から解消する",
   "url": "https://zenn.dev/atamaplus/articles/resolve-review-bottleneck",
   "desc": "AIが自動承認するのはXS/Sの小さいPRだけ、自動マージは切ってある。確信度の高い指摘だけ出す",
-  "who": "atama plus（Zenn）、2026-05-12"
+  "who": "atama plus（Zenn）、2026-05-12",
+  "adopted": "AIレビューはコメントだけ"
  },
  {
   "layer": "L45",
@@ -514,7 +550,8 @@
   "desc": "IssueやPRで@claudeと呼ぶとレビュー・修正・実装をするGitHub Action",
   "tip": "進み具合をチェックボックスのコメントで出す。結果をJSONで次の段に渡せる",
   "caution": "Issue本文からの指示の乗っ取りに注意。呼べる人と権限を絞る",
-  "meta": "★11.3k・MIT"
+  "meta": "★11.3k・MIT",
+  "adopted": "CI の ai-review ジョブ（コメントだけ。承認はしない）"
  },
  {
   "layer": "L45",
@@ -575,7 +612,8 @@
   "desc": "エージェントがブラウザを操作できるMCPサーバー",
   "tip": "WebアプリのE2Eをエージェント自身にやらせる",
   "caution": "「セキュリティの境界ではない」と明記",
-  "meta": "★41.7k・Apache-2.0"
+  "meta": "★41.7k・Apache-2.0",
+  "adopted": "E2E・録画・探索テスト"
  },
  {
   "layer": "L45",
@@ -613,7 +651,8 @@
   "title": "Self-Improving Coding Agents",
   "url": "https://addyosmani.com/blog/self-improving-agents/",
   "desc": "合否のはっきりした小さいタスクを毎回まっさらな文脈で回す。ミスはAGENTS.mdのルールにし、git・進捗ログ・タスクファイルを記憶にする",
-  "who": "Addy Osmani、2026-01-31"
+  "who": "Addy Osmani、2026-01-31",
+  "adopted": "止める条件（回路ブレーカー・予算）、失敗の記録からルールを足す（factory lessons）"
  },
  {
   "layer": "L67",
@@ -629,7 +668,8 @@
   "title": "ハーネスエンジニアリング入門（Qiita）",
   "url": "https://qiita.com/nogataka/items/d1b3fcf355c630cd7fc8",
   "desc": "同じ違反が3回続いたら強制の段階を上げる（文書→自動の構造テスト）。「ミスをルールに」の具体的な基準",
-  "who": "@nogataka、2026-03-24"
+  "who": "@nogataka、2026-03-24",
+  "adopted": "lessons の閾値3、lessons.md の段階表"
  },
  {
   "layer": "L67",
@@ -637,7 +677,9 @@
   "title": "Agent Harness 落とし穴：現場の実践知まとめ",
   "url": "https://qiita.com/ohe009528/items/78c706f79148b37739ec",
   "desc": "自動生成の長い指示書は成功率を下げることがある。ルールは本当に失敗してから足す。まず1体から始め、複数体は調査と独立レビューだけに",
-  "who": "Hippo（Qiita）、2026-12-20"
+  "who": "Hippo（Qiita）、2026-12-20",
+  "adopted": "並列の作業AIは見送り。11周目に watch の段へ重複（dup）とルールの見直し時期（rules-age）を足した",
+  "first": 16
  },
  {
   "layer": "L67",
@@ -735,7 +777,9 @@
   "kind": "doc",
   "title": "Claude Code：フックのガイド",
   "url": "https://code.claude.com/docs/en/hooks-guide",
-  "desc": "保護したいファイルの編集を exit 2 で止める例。入力が読めなければ止める。このサンプルの hook-protect の元"
+  "desc": "保護したいファイルの編集を exit 2 で止める例。入力が読めなければ止める。このサンプルの hook-protect の元",
+  "adopted": "hook-protect（読めなければ止める）、.claude/settings.json の deny",
+  "first": 15
  },
  {
   "layer": "L45",
@@ -757,7 +801,8 @@
   "kind": "doc",
   "title": "GitHub Docs：マージキュー",
   "url": "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-a-pull-request-with-a-merge-queue",
-  "desc": "最新の main に対してもう一度チェックしてからマージする仕組み"
+  "desc": "最新の main に対してもう一度チェックしてからマージする仕組み",
+  "adopted": "factory queue（まとめて正確なコミットで検証）と CI の merge_group"
  },
  {
   "layer": "L45",
@@ -780,7 +825,8 @@
   "url": "https://github.com/go-gremlins/gremlins",
   "desc": "Go のミューテーションテスト。このサンプルの夜間の段で使用",
   "meta": "★551・Apache-2.0",
-  "used": true
+  "used": true,
+  "adopted": "nightly の go-mutation"
  },
  {
   "layer": "tools",
@@ -789,7 +835,8 @@
   "url": "https://github.com/vitest-dev/vitest",
   "desc": "画面（React）のテスト。このサンプルで使用",
   "meta": "★17.7k・MIT",
-  "used": true
+  "used": true,
+  "adopted": "画面のテスト（web-test-smoke・web-test-pr）"
  },
  {
   "layer": "tools",
@@ -798,49 +845,56 @@
   "url": "https://github.com/microsoft/playwright",
   "desc": "ブラウザを操作する E2E テスト。このサンプルの夜間の段で使用",
   "meta": "★103.9k・Apache-2.0",
-  "used": true
+  "used": true,
+  "adopted": "E2E・録画・探索テスト"
  },
  {
   "layer": "L12",
   "kind": "doc",
   "title": "GitHub Docs：Copilot カスタマイズの早見表",
   "url": "https://docs.github.com/en/copilot/reference/customization-cheat-sheet",
-  "desc": "指示・役割・スキル・フックのファイルの置き場所と、どの画面で効くかの一覧"
+  "desc": "指示・役割・スキル・フックのファイルの置き場所と、どの画面で効くかの一覧",
+  "adopted": ".github/ の置き場所（指示・役割・フック）"
  },
  {
   "layer": "L12",
   "kind": "doc",
   "title": "GitHub Docs：リポジトリのカスタム指示",
   "url": "https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions",
-  "desc": "copilot-instructions.md と、applyTo で場所ごとに分ける instructions。コードレビューは指示を PR 側のブランチから読む"
+  "desc": "copilot-instructions.md と、applyTo で場所ごとに分ける instructions。コードレビューは指示を PR 側のブランチから読む",
+  "adopted": ".github/copilot-instructions.md と .github/instructions/"
  },
  {
   "layer": "L12",
   "kind": "doc",
   "title": "GitHub Docs：カスタムエージェントの設定",
   "url": "https://docs.github.com/en/copilot/reference/custom-agents-configuration",
-  "desc": ".agent.md の項目（description・tools など）と道具の別名（read・edit・search・execute）"
+  "desc": ".agent.md の項目（description・tools など）と道具の別名（read・edit・search・execute）",
+  "adopted": ".github/agents（Claude Code の .claude/agents と同じ本文）"
  },
  {
   "layer": "L12",
   "kind": "doc",
   "title": "GitHub Docs：エージェントスキル",
   "url": "https://docs.github.com/en/copilot/concepts/agents/about-agent-skills",
-  "desc": "Copilot は .github/skills・.claude/skills・.agents/skills のスキルを読む"
+  "desc": "Copilot は .github/skills・.claude/skills・.agents/skills のスキルを読む",
+  "adopted": ".claude/skills を Copilot と共通にする"
  },
  {
   "layer": "L45",
   "kind": "doc",
   "title": "GitHub Docs：Copilot のフック",
   "url": "https://docs.github.com/en/copilot/reference/hooks-reference",
-  "desc": ".github/hooks/*.json。preToolUse で道具の実行を止められる。時間切れは通してしまう"
+  "desc": ".github/hooks/*.json。preToolUse で道具の実行を止められる。時間切れは通してしまう",
+  "adopted": ".github/hooks/factory.json（hook-copilot）"
  },
  {
   "layer": "L3",
   "kind": "doc",
   "title": "GitHub Docs：cloud agent の作業環境",
   "url": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-environment",
-  "desc": "copilot-setup-steps.yml。ジョブ名は copilot-setup-steps、使える項目は限られる"
+  "desc": "copilot-setup-steps.yml。ジョブ名は copilot-setup-steps、使える項目は限られる",
+  "adopted": ".github/workflows/copilot-setup-steps.yml"
  },
  {
   "layer": "L12",
@@ -850,7 +904,9 @@
   "desc": "Lauren Tan のスキル・原則・手順集。36のスキル、24の原則、22の手順。Claude Code にも入る",
   "tip": "「ビルドが通った」は証拠ではない。同じ失敗は構造→型→Lint→テスト→文書の順で強い場所に。判断は1行ずつ証拠つきで残す（show-me-your-work）",
   "caution": "pstack は MIT（Copyright 2026 Lauren Tan）。入れ物の cursor/plugins 全体のライセンスは API では出ない",
-  "meta": "★31.5k（cursor/plugins）・MIT"
+  "meta": "★31.5k（cursor/plugins）・MIT",
+  "adopted": "decisions.tsv、スキルの表（本物で確かめる・前提を疑う・強い場所から）、役割ごとのモデル",
+  "first": 17
  },
  {
   "layer": "L45",
@@ -860,7 +916,9 @@
   "desc": "プロジェクト専用の「確かめ方スキル」と、機能ごとの短い地図の見本（架空のアプリ）",
   "tip": "機能ごとの地図は「何がある・利用者はどう着く・どう動かす・何がよくウソをつくか」の4つ。変えた機能の1ファイルだけ読ませ、操作して証拠を残す",
   "caution": "ライセンスの表示がない",
-  "meta": "★397"
+  "meta": "★397",
+  "adopted": "harness/verify/README.md（機能の地図。何がある・どう着く・どう動かす・何がよくウソをつくか）",
+  "first": 19
  },
  {
   "layer": "L45",
@@ -870,7 +928,8 @@
   "desc": "Web と端末の画面を、性質（プロパティ）を決めて自動で歩き回り、壊れ方を探すテスト",
   "tip": "決まった手順の E2E では見つからない操作の組み合わせを探す役。このサンプルでは考え方（性質を決める・種でくり返す）を Playwright の探索テスト（app/web/explore/）で真似した",
   "meta": "★4.5k・MIT",
-  "caution": "実行ファイルは Linux と Apple シリコンの Mac だけで、Windows では動かない。そのためこのサンプルでは本体を外した（9周目で入れて10周目で外した）。読んだのは v0.9.0（2026-12）"
+  "caution": "実行ファイルは Linux と Apple シリコンの Mac だけで、Windows では動かない。そのためこのサンプルでは本体を外した（9周目で入れて10周目で外した）。読んだのは v0.9.0（2026-12）",
+  "adopted": "考え方（性質・種でくり返す）を Playwright の探索テストで真似した。本体は9周目で入れたが、Windows で動かないので10周目で外した"
  },
  {
   "layer": "L45",
@@ -896,7 +955,8 @@
   "url": "https://github.com/poteto/noodle",
   "desc": "スキルでエージェントを動かす管理ツール（Go 製）",
   "caution": "README は導入をAIに外のURLを読ませて進める書き方。そのまま渡さず中身を読んでから",
-  "meta": "★2.1k・MIT"
+  "meta": "★2.1k・MIT",
+  "adopted": "管理役（manager）。案を出すだけで、反映は人の承認のあと"
  },
  {
   "layer": "L67",
@@ -905,7 +965,8 @@
   "url": "https://github.com/poteto/brainmaxxing",
   "desc": "Claude Code 向けの持ち越しメモ。会話のあとに学びを書き、定期的に見直してスキルを直す",
   "tip": "reflect（直されたら書く）→ meditate（見直して削る）の回し方。原則「Encode Lessons in Structure」：くり返す注意は文書でなく Lint や仕組みにする",
-  "meta": "★693・MIT"
+  "meta": "★693・MIT",
+  "adopted": "「注意書きのコメントより機械のルール」、precedent（悪い前例を消してから禁止パターンに）"
  },
  {
   "layer": "L12",
@@ -914,7 +975,8 @@
   "url": "https://github.com/poteto/how",
   "desc": "コードベースの仕組みを説明させるスキル。複雑な質問は2〜4の観点に分けて並行に調べる",
   "meta": "★1.4k・MIT",
-  "tip": "見慣れないコードを変える前に、まず仕組みを説明させる（概要・用語・流れ・置き場所・落とし穴）"
+  "tip": "見慣れないコードを変える前に、まず仕組みを説明させる（概要・用語・流れ・置き場所・落とし穴）",
+  "adopted": "作業役の報告とレビューの見方（大きい変更では先に説明を求めるのが案）"
  },
  {
   "layer": "overview",
@@ -922,7 +984,9 @@
   "title": "講演「All Code Is Slop (Except Mine)」の紹介",
   "url": "https://aiengineerguide.com/til/all-code-is-slop-except-mine-by-lauren-tan/",
   "who": "AI Engineer Guide、2026-11-15",
-  "desc": "直されたら指示書に1行足すのでなく機械のチェックにする。コードベースが一番大きなプロンプト。力を入れる順は作り→静的チェック→検証→文書"
+  "desc": "直されたら指示書に1行足すのでなく機械のチェックにする。コードベースが一番大きなプロンプト。力を入れる順は作り→静的チェック→検証→文書",
+  "adopted": "lessons.md の段、禁止パターン、受け入れテストの固定",
+  "first": 18
  },
  {
   "layer": "overview",
@@ -947,21 +1011,24 @@
   "kind": "doc",
   "title": "Claude Code「Run Claude Code programmatically」",
   "url": "https://code.claude.com/docs/en/headless",
-  "desc": "-p の無人実行。JSON 出力に費用とトークン（見積もり）。信頼していないフォルダでもプロジェクトのフックが動く注意"
+  "desc": "-p の無人実行。JSON 出力に費用とトークン（見積もり）。信頼していないフォルダでもプロジェクトのフックが動く注意",
+  "adopted": "harness/factory.json の agents.claude（-p・--output-format json・予算）"
  },
  {
   "layer": "L3",
   "kind": "doc",
   "title": "Claude Code「CLI reference」",
   "url": "https://code.claude.com/docs/en/cli-reference",
-  "desc": "--model、--max-budget-usd（見積もりの費用で止める）、--max-turns、--allowedTools"
+  "desc": "--model、--max-budget-usd（見積もりの費用で止める）、--max-turns、--allowedTools",
+  "adopted": "harness/factory.json の agents.claude（--allowedTools・--max-budget-usd）"
  },
  {
   "layer": "L3",
   "kind": "doc",
   "title": "GitHub Docs：Copilot CLI programmatic reference",
   "url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference",
-  "desc": "-p・--model・--output-format=json・--allow-tool / --deny-tool の書き方。使用量の項目は書かれていない"
+  "desc": "-p・--model・--output-format=json・--allow-tool / --deny-tool の書き方。使用量の項目は書かれていない",
+  "adopted": "harness/factory.json の agents.copilot（--allow-tool・--deny-tool）"
  },
  {
   "layer": "L45",
@@ -972,7 +1039,8 @@
   "tip": "作業役のAIが画面を触りながら確かめる道具として使用（gate --stage browse で動作確認、使い分けは .claude/skills/browser-tools）。--allowed-domains で行き先を絞れる",
   "caution": "版の上がり方が速い。版を決めて npx で呼ぶ。確かめたことはテストに残さないと次の変更で壊れても気づけない",
   "meta": "★57.1k・Apache-2.0・Windows x64 版あり",
-  "used": true
+  "used": true,
+  "adopted": "browse の段と .claude/skills/browser-tools"
  },
  {
   "layer": "L45",
@@ -982,7 +1050,8 @@
   "desc": "Playwright から Chrome DevTools Protocol（CDP）を直接呼ぶ口。page.context().newCDPSession(page) で作る",
   "tip": "Playwright の API では測れない値（イベントリスナーや DOM の節の数）を探索テストで測るのに使用",
   "caution": "Chromium だけ。ほかのブラウザでは飛ばす作りにする",
-  "used": true
+  "used": true,
+  "adopted": "探索テストの CDP（app/web/explore/explore.spec.ts）"
  },
  {
   "layer": "L45",
@@ -992,7 +1061,8 @@
   "desc": "Performance.getMetrics で、ページの数値（DOM の節の数・JS のイベントリスナーの数など）を読む",
   "tip": "「操作するたびにリスナーが増える」漏れを、見た目もテストも変わらないうちに見つける",
   "caution": "返る項目名は実際に呼んで確かめた（Nodes・JSEventListeners）。ページの説明には一覧がない",
-  "used": true
+  "used": true,
+  "adopted": "探索テストの noLeakOverTime（同じ見た目のままリスナーが増えたら止める）"
  },
  {
   "layer": "L67",
@@ -1002,7 +1072,8 @@
   "desc": "Go の依存と標準ライブラリの脆弱性のうち、実際に呼んでいるものだけを出す（Go公式）",
   "tip": "常時センサー（gate --stage watch）で毎晩回す。コードを変えなくても新しい脆弱性は見つかるので、PRごとより決まった時刻が向く",
   "caution": "脆弱性データベース（vuln.go.dev）に出られない環境では動かない。手元では飛ばし、CIでは失敗にした",
-  "used": true
+  "used": true,
+  "adopted": "watch の段の go-vuln"
  },
  {
   "layer": "L67",
@@ -1012,6 +1083,7 @@
   "desc": "main からもテストからも呼ばれない Go の関数を出す（Go公式）",
   "tip": "AIが「念のため」に足したまま残る関数を毎晩探す。サンプルでは実際に使われていない関数を1つ見つけて消した",
   "caution": "リフレクションで呼ぶ関数は「使われていない」と出る。残すなら設定に理由つきで書く",
-  "used": true
+  "used": true,
+  "adopted": "watch の段の go-deadcode"
  }
 ]

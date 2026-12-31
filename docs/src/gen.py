@@ -128,7 +128,7 @@ page("index.html", "全体像", f"""
   <a class="card" href="trial.html"><strong>本物のAIで試運転</strong><br>チケット10枚を流して見つかったことと、戻したもの</a>
   <a class="card" href="topics.html"><strong>実践の4つの話題</strong><br>文脈とトークン・指示の乗っ取り・AI代・チームへの入れ方</a>
   <a class="card" href="adapt.html"><strong>ほかの道具に読み替える</strong><br>Jira・Bitbucket などへの対応表</a>
-  <a class="card" href="links.html"><strong>参考リンク</strong><br>記事・公式ドキュメント・リポジトリ約100本を層ごとに</a>
+  <a class="card" href="links.html"><strong>参考リンク</strong><br>まず読む20本と、どこに取り入れたかの印つき一覧</a>
 </div>
 """)
 
@@ -256,12 +256,12 @@ page("stages.html", "検証の段", f"""
 
 <div class="table-wrap"><table>
 <tr><th>段</th><th>いつ</th><th>中身</th><th>実測</th></tr>
-<tr><td><strong>smoke</strong></td><td>コミット前のフック・AIが終わる前（Claude Code の Stop フック）・push</td><td>Goのビルド、go vet、禁止パターン、層の決まり（arch）、<code>TestSmoke</code> で始まるGoのテスト、画面の smoke テスト</td><td>約5秒</td></tr>
-<tr><td><strong>pr</strong></td><td>工場の毎回の試行・PR</td><td>smoke に加えて gofmt、AGENTS.md の長さとリンク、Goの全テスト＋カバレッジ（90%以上）、工場ツール自身のテスト、tsc、Prettier、Vitest＋カバレッジ（行85%・分岐75%以上）</td><td>約6秒</td></tr>
+<tr><td><strong>smoke</strong></td><td>コミット前のフック・AIが終わる前（Claude Code の Stop フック）・push</td><td>Goのビルド、go vet、禁止パターン、層の決まり（arch）、秘密の書き込み（secrets）、<code>TestSmoke</code> で始まるGoのテスト、画面の smoke テスト</td><td>約5秒</td></tr>
+<tr><td><strong>pr</strong></td><td>工場の毎回の試行・PR</td><td>smoke に加えて gofmt、関数の大きさ（go-size）、AGENTS.md の長さとリンク、Goの全テスト＋カバレッジ（90%以上）、工場ツール自身のテスト、tsc、Prettier、Vitest＋カバレッジ（行85%・分岐75%以上）</td><td>約6秒</td></tr>
 <tr><td><strong>nightly</strong></td><td>毎日3時（CI）</td><td>pr に加えてファズ（各10秒）、ミューテーション（gremlins、有効率90%以上）、画面のビルド、E2E（Playwright）、探索テスト（3分）、センサーのテスト</td><td>約35秒（E2E と探索テスト抜き）</td></tr>
 <tr><td><strong>record</strong></td><td>PRごと（CI）・夜間モードの合格後</td><td>画面のビルド、E2E で操作して動画・トレース・画面写真を撮る、画面を変えたのに録画がなければ落とす、最後に20秒だけ探索テスト</td><td>ブラウザが要る</td></tr>
 <tr><td><strong>explore</strong></td><td>手元で性質を書いたとき</td><td>画面のビルド、探索テスト（1分）</td><td>約1分（時間は設定どおり）</td></tr>
-<tr><td><strong>watch</strong></td><td>毎日3時（CI。Linux と Windows）</td><td>常時センサー：Go の脆弱性（govulncheck）、画面の依存の脆弱性（npm audit）、使われていない Go の関数（deadcode）、使われていない画面の export</td><td>約5秒（手元は脆弱性の情報を取りに行けないので govulncheck を飛ばす）</td></tr>
+<tr><td><strong>watch</strong></td><td>毎日3時（CI。Linux と Windows）</td><td>常時センサー：Go の脆弱性（govulncheck）、画面の依存の脆弱性（npm audit）、使われていない Go の関数（deadcode）、使われていない画面の export、コードの重複（dup）、見直しの時期が来たルール（rules-age）</td><td>約5秒（手元は脆弱性の情報を取りに行けないので govulncheck を飛ばす）</td></tr>
 <tr><td><strong>browse</strong></td><td>毎日3時（CI。Linux と Windows）</td><td>画面のビルド、AI が画面を触る道具 agent-browser でアプリを開いて入力・クリックし、結果が出るか</td><td>約7秒</td></tr>
 </table></div>
 <h2 id="arch">層の決まり（アーキテクチャの見張り）</h2>
@@ -351,6 +351,8 @@ rows = [
  ("factory/internal/factory/arch.go, harness/architecture.json","④⑥","層の決まり（フィットネス関数）：Go と画面の import と書き方を、決まりと照らす"),
  ("factory/internal/factory/watch.go","④⑦","常時センサー：govulncheck・npm audit・deadcode・使われていない画面の export"),
  ("factory/internal/factory/browse.go","④","agent-browser の動作確認：アプリを立てて、開く・入れる・押す・結果を読む"),
+ ("factory/internal/factory/size.go, secrets.go","④","関数の大きさ（長さ・分岐・引数の上限）と、秘密（API キー・秘密鍵）の書き込みの見張り"),
+ (".claude/skills/debugging/","②","原因を見つけてから直す（再現・小さくする・原因を1文で・一番小さく直す）"),
  ("factory/internal/factory/coverage.go","⑦","ハーネスのカバー率：検出率と手のカバー率、まだ確かめていない手"),
  ("factory/internal/factory/scaffold.go, harness/templates/","⑦","ひな形：ガイドとセンサーの一式を新しいリポジトリに写す"),
  (".claude/skills/browser-tools/","②④","ブラウザの道具の使い分け（Playwright・探索テスト・agent-browser・CDP）"),
@@ -361,7 +363,7 @@ rows = [
  (".claude/agents/manager.md, .github/agents/manager.agent.md","⑥","管理役の役割定義（案を出すだけ）"),
  (".github/ISSUE_TEMPLATE/ticket.yml","①","GitHub Issue 版のチケットの型"),
  ("README.md","—","入口：これは何・動かし方・どこに何・チームで使う3手順・参考リンク"),
- ("REFERENCES.md, docs/links.html","—","参考リンク約100本（元は docs/src/links.json）"),
+ ("REFERENCES.md, docs/links.html","—","参考リンク（まず読む20本・取り入れた・載せただけ。元は docs/src/links.json）"),
  ("docs/src/","—","説明ページの元。build.sh が工場を実際に回して作り直す"),
  ("AGENTS.md / CLAUDE.md","②","AI向けの目次（60行まで）"),
  ("harness/principles.md","②","判断に迷ったときの順番"),
@@ -502,7 +504,7 @@ def rnd(items):
 page("knowhow.html", "ノウハウと改善", f"""
 <h1>ノウハウと改善</h1>
 <p class="lead">参考記事を読んで集めた教えと、それでサンプルをレビューして直した記録です。「作る → 参考と照らす → 直す」を、最初の試作で2周、Go＋React版でもくり返し回しました。</p>
-<div class="note">記事・公式ドキュメント・リポジトリをまとめた一覧は <a href="links.html">参考リンク</a> にあります（約100本を層ごとに分類）。</div>
+<div class="note">記事・公式ドキュメント・リポジトリをまとめた一覧は <a href="links.html">参考リンク</a> にあります（まず読む20本と、どこに取り入れたかの印つき）。</div>
 
 <h2>集めたノウハウ</h2>
 {kh}
@@ -539,6 +541,9 @@ page("knowhow.html", "ノウハウと改善", f"""
 <h3 id="go-round11">Go＋React版 11周目：Fowler のハーネスの記事と照らし、ブラウザの道具を使い分ける</h3>
 <p>Martin Fowler のサイトの「Harness engineering for coding agent users」（ガイドとセンサー、計算と推論、左に寄せる）と照らして足りないものを4つ挙げ、ユーザーが「全部入れて」と決めました。あわせて、Playwright・CDP・agent-browser を使い分けるよう組み込み、C# の記述は全部消しました（工場は Go で確定）。</p>
 {rnd([("反映","層の決まりが文書にしかなかった → arch の手（Go 3つ・画面 3つ）。わざと net/http を import する・直接 fetch するセンサーで鳴るのを確かめた"),("反映","コードを変えない日に見つかる脆弱性と、たまっていく使われていないコードを見ていなかった → watch の段。最初の実行で使われていない関数を1つ見つけて消した"),("反映","見張りが黙っている理由を数字で言えなかった → ハーネスのカバー率（検出率と手のカバー率、まだ確かめていない手の一覧）"),("反映","新しいリポジトリに持っていく手順がなかった → scaffold。写した先で pr の段が通るかを CI（Linux と Windows）で毎回確かめる。作ってすぐ、gofmt とテストの段が app/ を決め打ちしていたのが見つかり直した"),("反映","ブラウザの道具が Playwright だけだった → 作業中に触る agent-browser（browse の段）と、Playwright で測れない値を測る CDP（同じ見た目のままリスナーが増え続けたら止める）を足し、使い分けをスキルに書いた。最初は見た目を区別せずに比べて、壊していない画面でも鳴った（誤検出）"),("見送り","画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる（前と同じ判断）")])}
+<h3 id="go-round12">Go＋React版 12周目：参考リンクを読み直して足りないものを入れる</h3>
+<p>ユーザーに「参考リンク、たくさんあるけど参考にできてるの？」と聞かれ、半分ほどは載せただけでした。主な記事を読み直し、まだ入っていない仕組みを足して、各リンクに「取り入れた（どこに）／載せただけ」の印をつけ、まず読む20本を先頭にしました。</p>
+{rnd([("反映","Fowler のサイトの「Maintainability sensors」：関数の長さ・分岐・引数の上限（go-size）、秘密の書き込みの見張り（secrets。GitLeaks の代わりに、よく漏れる形だけを正規表現で）、センサーの数字を前回と比べる"),("反映","Qiita「Agent Harness 落とし穴」：低い頻度で重複とルールの古さを巡回する → watch の段に dup と rules-age（禁止パターンに見直した日を持たせ、90日たったら知らせる）"),("反映","Anthropic「Effective harnesses for long-running agents」の init.sh → アプリを立てる factory serve。agent-browser で触る前に使う"),("反映","obra/superpowers の systematic-debugging → スキル「原因を見つけてから直す」（再現・小さくする・原因を1文で・一番小さく直す・同じ書き方を探す）"),("見送り","Anthropic のスプリント契約（作業役が完了の定義を出し、評価役と合意）：受け入れテストを人が先に固定する今の形のほうが強い"),("見送り","Warp の採点役とベンチマーク：スキルの比べ方（skill-eval）で近いことはできている。本物の AI で回すようになってから")])}
 """)
 
 # ---------------- adapt

@@ -21,7 +21,7 @@ var scaffoldCopy = []string{
 	"CLAUDE.md", ".gitattributes", ".gitignore", "factory.sh", "factory.ps1", "go.sum",
 	"factory",
 	".claude/settings.json", ".claude/agents",
-	".claude/skills/design-principles", ".claude/skills/empirical-research", ".claude/skills/project-goals", ".claude/skills/browser-tools",
+	".claude/skills/design-principles", ".claude/skills/empirical-research", ".claude/skills/project-goals", ".claude/skills/browser-tools", ".claude/skills/debugging",
 	".github/agents", ".github/copilot-instructions.md", ".github/hooks", ".github/PULL_REQUEST_TEMPLATE.md",
 	"harness/principles.md", "harness/review-prompt.md", "harness/hooks",
 	"tickets/TEMPLATE.md",

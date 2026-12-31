@@ -58,12 +58,7 @@ cd app/web && npm ci && cd ../..   # 画面の依存を入れる（最初の1回
 3. **1枚だけ流す：** 完了条件つきのチケットを `./factory.sh import-ticket --json <file>` で入れ、受け入れテストを人が書いてから `run` で1周。証拠フォルダの `pr-body.md` と `diff.patch` を読んで、仕組みが期待どおりか確かめる
 
 ## 参考リンク
-約100本を7つの層ごとにまとめた一覧は [REFERENCES.md](REFERENCES.md)。最初に読むなら次の4本。
-
-1. [「ソフトウェアファクトリー」とは結局何か](https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news002.html)（@IT）：日本語で一番まとまった解説
-2. [Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html)（Birgitta Böckeler）：ガイドとセンサーの考え方
-3. [openai/symphony](https://github.com/openai/symphony)：チケットを監視して隔離した作業場所でAIを動かす参考実装
-4. [Copilot CLIをプログラムから動かす](https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically)（GitHub公式）：無人実行と許可の絞り方
+読んだ記事・公式ドキュメント・リポジトリは [REFERENCES.md](REFERENCES.md)。**まず読む20本**を先頭に置き、残りは「取り入れた（どのファイルに入れたか）」と「載せただけ」に分けてある。
 
 ## そのほか
 - ライセンスは MIT（[LICENSE](LICENSE)）

@@ -1,8 +1,12 @@
 package factory
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
 	"sort"
+	"strings"
+	"time"
 )
 
 // ハーネスのカバー率：見張りが黙っているのは「品質がいい」からか「見逃している」からかを、数字で分けるための指標。
@@ -65,4 +69,33 @@ func (c HarnessCoverage) String() string {
 		s += fmt.Sprintf("\n  まだ壊して確かめていない手：%v", c.Uncovered)
 	}
 	return s
+}
+
+// coverageTrend は前回の結果と比べた一言を返し、今回の結果を履歴（1行1回の JSON）に足す。
+// 見張りの数字が上がっているか下がっているかを、回すたびに見えるようにする（Fowler のサイトの記事の「センサーの履歴」）。
+func coverageTrend(path string, now HarnessCoverage) string {
+	var prev *HarnessCoverage
+	if b, err := os.ReadFile(path); err == nil {
+		lines := strings.Split(strings.TrimSpace(string(b)), "\n")
+		var p struct {
+			HarnessCoverage
+			At string `json:"at"`
+		}
+		if json.Unmarshal([]byte(lines[len(lines)-1]), &p) == nil {
+			prev = &p.HarnessCoverage
+		}
+	}
+	rec, _ := json.Marshal(struct {
+		HarnessCoverage
+		At string `json:"at"`
+	}{now, time.Now().Format(time.RFC3339)})
+	if f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+		_, _ = f.Write(append(rec, '\n'))
+		_ = f.Close()
+	}
+	if prev == nil {
+		return "（初回。次からは前回と比べる）"
+	}
+	return fmt.Sprintf("（前回と比べて 検出率 %+.1f、手のカバー率 %+.1f、確かめていない手 %+d）",
+		now.Detection-prev.Detection, now.StepCoverage-prev.StepCoverage, len(now.Uncovered)-len(prev.Uncovered))
 }

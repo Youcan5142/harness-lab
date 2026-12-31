@@ -67,6 +67,8 @@ type Config struct {
 	Explore ExploreConfig `json:"explore"`
 	Watch   WatchConfig   `json:"watch"`
 	Browse  BrowseConfig  `json:"browse"`
+	Size    SizeConfig    `json:"size"`
+	Secrets SecretsConfig `json:"secrets"`
 	WebDir  string        `json:"webDir"`
 }
 

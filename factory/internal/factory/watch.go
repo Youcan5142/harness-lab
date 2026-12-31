@@ -24,6 +24,10 @@ type WatchConfig struct {
 	AuditLevel string `json:"auditLevel"`
 	// UnusedExportIgnore は使われていなくても残す画面の export（ファイル:名前）
 	UnusedExportIgnore []string `json:"unusedExportIgnore"`
+	// DupLines は「同じ」とみなす行数（空行・コメント・かっこだけの行を除いて）。既定 8
+	DupLines int `json:"dupLines"`
+	// RuleReviewDays は禁止パターンを見直す間隔（日）。既定 90
+	RuleReviewDays int `json:"ruleReviewDays"`
 }
 
 // offline は「インターネットに出られなかった」ように見えるか。手元では飛ばし、CI では落とす。
@@ -165,6 +169,92 @@ func (g *Gate) webUnusedExports() *Step {
 	}
 	s.OK = len(s.Details) == 0
 	s.Summary = summary(s, "見つからない", fmt.Sprintf("使われていない export %d 個", len(s.Details)))
+	return s
+}
+
+// dupCode は、AI が触ってよい場所（agentWritable）のコードで、同じかたまりが2か所以上にあるものを探す。
+// PR ごとの「写した」知らせ（precedent.go）は差分しか見ないので、少しずつたまった重複は毎晩まとめて見る。
+func (g *Gate) dupCode() *Step {
+	start := time.Now()
+	s := &Step{ID: "dup", Title: "コードの重複"}
+	defer func() { s.Seconds = time.Since(start).Seconds() }()
+	window := g.Config.Watch.DupLines
+	if window <= 0 {
+		window = 8
+	}
+	type loc struct {
+		path string
+		line int
+	}
+	seen := map[string]loc{}
+	reported := map[string]bool{}
+	list, _ := Git(g.Root, "ls-files", "--cached", "--others", "--exclude-standard")
+	files := 0
+	for _, rel := range strings.Split(list, "\n") {
+		rel = strings.TrimSpace(rel)
+		ext := path.Ext(rel)
+		if rel == "" || isTestFile(rel) || !MatchAny(g.Config.AgentWritable, rel) || (ext != ".go" && ext != ".ts" && ext != ".tsx") {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(g.Root, rel))
+		if err != nil {
+			continue
+		}
+		files++
+		lines := normLines(strings.Split(string(b), "\n"))
+		for i := 0; i+window <= len(lines); i++ {
+			key := strings.Join(texts(lines[i:i+window]), "\n")
+			at, ok := seen[key]
+			if !ok {
+				seen[key] = loc{rel, lines[i].n}
+				continue
+			}
+			pair := at.path + "|" + rel
+			if (at.path != rel || lines[i].n-at.line >= window) && !reported[pair] {
+				reported[pair] = true
+				s.Details = append(s.Details, fmt.Sprintf("%s:%d と %s:%d に同じ %d 行以上がある（共通の関数にまとめる）", at.path, at.line, rel, lines[i].n, window))
+			}
+		}
+	}
+	s.OK = len(s.Details) == 0
+	s.Summary = summary(s, fmt.Sprintf("%d ファイルに見つからない", files), fmt.Sprintf("重複 %d か所", len(s.Details)))
+	return s
+}
+
+var dateInText = regexp.MustCompile(`\b(20\d\d-\d\d-\d\d)\b`)
+
+// staleRules は、見直してから長くたった禁止パターンを知らせる。ルールは増えるほど AI の文脈を食い、
+// もう起きない失敗のルールは重荷になる（harness/lessons.md の「90日ごとに見直す」を機械で思い出させる）。
+func (g *Gate) staleRules() *Step {
+	start := time.Now()
+	s := &Step{ID: "rules-age", Title: "見直しの時期が来たルール"}
+	defer func() { s.Seconds = time.Since(start).Seconds() }()
+	days := g.Config.Watch.RuleReviewDays
+	if days <= 0 {
+		days = 90
+	}
+	rules, err := LoadBannedRules(g.Root)
+	if err != nil {
+		s.Summary = err.Error()
+		return s
+	}
+	now := time.Now()
+	for _, r := range rules {
+		when := r.Reviewed
+		if when == "" {
+			when = dateInText.FindString(r.Origin)
+		}
+		t, err := time.Parse("2006-01-02", when)
+		if err != nil {
+			s.Details = append(s.Details, fmt.Sprintf("%s：見直した日（reviewed）がない", r.ID))
+			continue
+		}
+		if age := int(now.Sub(t).Hours() / 24); age > days {
+			s.Details = append(s.Details, fmt.Sprintf("%s：見直してから %d 日（%d 日ごとに、まだ要るかを人が見て reviewed を更新するか消す）", r.ID, age, days))
+		}
+	}
+	s.OK = len(s.Details) == 0
+	s.Summary = summary(s, fmt.Sprintf("%d 個すべて見直しの期間内", len(rules)), fmt.Sprintf("見直しが要るルール %d 個", len(s.Details)))
 	return s
 }
 

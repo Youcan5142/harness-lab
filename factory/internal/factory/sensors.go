@@ -80,6 +80,38 @@ var sabotages = []sabotage{
 	{"arch", "画面の部品から直接 fetch する", "決まりを破った", func(d string) error {
 		return writeFile(d, "app/web/src/zzArch.ts", "export const load = () => fetch(\"/api/x\");\n")
 	}},
+	{"secrets", "設定ファイルに GitHub のトークンを書く", "秘密らしいもの", func(d string) error {
+		fake := "gh" + "p_" + strings.Repeat("Ab3", 12) // 本物ではない。ソースに続けて書くと、このファイル自体が引っかかる
+		return writeFile(d, "zz_settings.txt", "GITHUB_TOKEN="+fake+"\n")
+	}},
+	{"dup", "同じ処理を2つのファイルに書く", "重複", func(d string) error {
+		body := "\n\nfunc twice(xs []int) int {\n\ttotal := 0\n\tfor _, x := range xs {\n\t\tif x < 0 {\n\t\t\tcontinue\n\t\t}\n\t\ttotal += x * 2\n\t\tif total > 1000 {\n\t\t\ttotal = 1000\n\t\t}\n\t}\n\ttotal = total - total%2\n\treturn total\n}\n"
+		if err := writeFile(d, sc.GoDir+"/zz_dup_a.go", "package "+sc.GoPackage()+body); err != nil {
+			return err
+		}
+		return writeFile(d, sc.GoDir+"/zz_dup_b.go", "package "+sc.GoPackage()+strings.Replace(body, "twice", "twiceAgain", 1))
+	}},
+	{"rules-age", "見直してから1年たった禁止パターンを残す", "見直しが要る", func(d string) error {
+		rules, err := LoadBannedRules(d)
+		if err != nil || len(rules) == 0 {
+			return fmt.Errorf("禁止パターンが読めない: %v", err)
+		}
+		rules[0].Reviewed = "2020-01-01"
+		b, err := json.MarshalIndent(rules, "", "  ")
+		if err != nil {
+			return err
+		}
+		return writeFile(d, "harness/banned-patterns.json", string(b)+"\n")
+	}},
+	{"go-size", "分岐だらけの長い関数を足す", "上限を超えた関数", func(d string) error {
+		var b strings.Builder
+		b.WriteString("package " + sc.GoPackage() + "\n\n// Tangled は if を重ねて足し続けた関数。\nfunc Tangled(n int) int {\n")
+		for i := 0; i < 15; i++ {
+			fmt.Fprintf(&b, "\tif n == %d {\n\t\treturn %d\n\t}\n", i, i*2)
+		}
+		b.WriteString("\treturn n\n}\n")
+		return writeFile(d, sc.GoDir+"/zz_size.go", b.String())
+	}},
 	{"go-deadcode", "どこからも呼ばれない関数を足す", "使われていない関数", func(d string) error {
 		return writeFile(d, sc.GoDir+"/zz_dead.go", "package "+sc.GoPackage()+"\n\n// Leftover は念のために足したまま残った関数。\nfunc Leftover() int { return 1 }\n")
 	}},
@@ -197,7 +229,7 @@ func SensorsCheck(root string, cfg *Config) (int, error) {
 	_ = writeJSON(filepath.Join(ev, "sensors.json"), rows)
 	cov := harnessCoverage(g, sabotaged, len(rows), len(rows)-silent-skipped, skipped)
 	_ = writeJSON(filepath.Join(ev, "harness-coverage.json"), cov)
-	fmt.Println(cov.String())
+	fmt.Println(cov.String() + coverageTrend(filepath.Join(ev, "harness-coverage-history.jsonl"), cov))
 	if silent > 0 {
 		fmt.Printf("✖ 鳴らないセンサーが %d 個あります。チェックが効いていません。\n", silent)
 		return 1, nil
@@ -215,7 +247,7 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 func (g *Gate) stepsByID() map[string]stepFunc {
 	return map[string]stepFunc{
 		"go-build": g.goBuild, "go-vet": g.goVet, "gofmt": g.gofmt, "banned": g.banned, "arch": g.arch,
-		"go-deadcode": g.goDeadcode, "web-unused": g.webUnusedExports, "docs": g.docs, "tickets": g.tickets,
+		"go-deadcode": g.goDeadcode, "go-size": g.goSize, "secrets": g.secrets, "dup": g.dupCode, "rules-age": g.staleRules, "web-unused": g.webUnusedExports, "docs": g.docs, "tickets": g.tickets,
 		"go-test-pr":    func() *Step { return g.goTest("pr", "", true) },
 		"web-typecheck": g.webTypecheck, "web-format": g.webFormat,
 		"web-test-pr": func() *Step { return g.webTest("pr", true) },

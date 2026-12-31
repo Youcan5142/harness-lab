@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -37,6 +38,7 @@ const usage = `使い方:
   factory manager report|decide|apply             管理役：案と日報を出す／人が承認する（--id P01 --by alice [--reject]）／承認した案だけ反映する
   factory lessons [--threshold 3]                 記録から、くり返している失敗とルール化の候補を出す
   factory sensors                                 センサーのテスト：わざと壊して、各チェックが本当に鳴るか確かめる（最後にハーネスのカバー率）
+  factory serve [--addr 127.0.0.1:8080]           アプリを立てる（harness/factory.json の browse.server）。作業役が agent-browser で触るときに使う
   factory scaffold --dest DIR --module NAME [--force]
                                                  ハーネス（ガイドとセンサーの一式）を新しいリポジトリに写す。次の手順は写した先の HARNESS.md
   factory install-hooks                           git のコミット前フック（smoke段）を有効にする
@@ -322,6 +324,21 @@ func run(args []string) int {
 			return 1
 		}
 		fmt.Printf("✔ ハーネスを %s に写しました（%d ファイル）。次にやることは %s\n", dest, len(wrote), filepath.Join(dest, "HARNESS.md"))
+		return 0
+
+	case "serve":
+		// アプリを立てて、止めるまで待つ（作業役が agent-browser で触るとき・人が手で見るとき）
+		addr := opt(rest, "--addr", "127.0.0.1:8080")
+		stop, err := factory.Serve(root, cfg, addr)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		fmt.Printf("✔ http://%s/ で動いています（Ctrl+C で止める）\n", addr)
+		sig := make(chan os.Signal, 1)
+		signal.Notify(sig, os.Interrupt)
+		<-sig
+		stop()
 		return 0
 
 	case "sensors":

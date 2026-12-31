@@ -125,3 +125,12 @@ Martin Fowler のサイトの「Harness engineering for coding agent users」と
 - [反映] watch の段が初日に本物を見つけた：CI の Go が go.mod どおり 1.27.0 のままで、標準ライブラリの脆弱性 16 件を呼んでいた（Windows の CI）。CI は 1.27 の最新の修正版を使うようにした
 - [反映] C# の記述を消した（.NET の見本 factory.dotnet.json・読み替えの節・試作の案内）
 - [見送り] 画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる
+
+## Go＋React版：参考リンクを読み直して足りないものを入れる（説明ページでは12周目）
+「参考リンク、たくさんあるけど参考にできてるの？」に対して、半分ほどは載せただけだった。主な記事を読み直して足し、リンクに「取り入れた（どこに）／載せただけ」の印をつけ、まず読む20本を先頭にした。
+- [反映] 関数の大きさ（go-size）・秘密の書き込み（secrets）・センサーの前回比（Fowler のサイト「Maintainability sensors」）
+- [反映] watch に重複（dup）とルールの見直し時期（rules-age）（Qiita「Agent Harness 落とし穴」）
+- [反映] factory serve（Anthropic「Effective harnesses for long-running agents」の init.sh）
+- [反映] スキル「原因を見つけてから直す」（obra/superpowers の systematic-debugging）
+- [見送り] スプリント契約（Anthropic）：受け入れテストを人が先に固定する形のほうが強い
+- [見送り] 採点役とベンチマーク（Warp）：skill-eval で近いことができている

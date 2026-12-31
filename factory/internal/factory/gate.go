@@ -67,10 +67,10 @@ type named struct {
 
 // stageSteps は段の手の一覧（gate.skip・gate.extra を当てる前）。
 func (g *Gate) stageSteps(stage string) ([]named, error) {
-	smoke := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"banned", g.banned}, {"arch", g.arch},
+	smoke := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"banned", g.banned}, {"arch", g.arch}, {"secrets", g.secrets},
 		{"go-test-smoke", func() *Step { return g.goTest("smoke", "^TestSmoke", false) }},
 		{"web-test-smoke", func() *Step { return g.webTest("smoke", false) }}}
-	pr := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"gofmt", g.gofmt}, {"banned", g.banned}, {"arch", g.arch}, {"docs", g.docs}, {"tickets", g.tickets},
+	pr := []named{{"go-build", g.goBuild}, {"go-vet", g.goVet}, {"gofmt", g.gofmt}, {"banned", g.banned}, {"arch", g.arch}, {"secrets", g.secrets}, {"go-size", g.goSize}, {"docs", g.docs}, {"tickets", g.tickets},
 		{"go-test-pr", func() *Step { return g.goTest("pr", "", true) }}, {"factory-test", g.factoryTest},
 		{"web-typecheck", g.webTypecheck}, {"web-format", g.webFormat},
 		{"web-test-pr", func() *Step { return g.webTest("pr", true) }}}
@@ -92,7 +92,7 @@ func (g *Gate) stageSteps(stage string) ([]named, error) {
 		list = []named{{"web-build", g.webBuild}, {"explore", func() *Step { return g.explore("explore") }}}
 	case "watch":
 		// 常時センサー：コードを変えなくても変わるもの（依存の脆弱性）と、たまっていくもの（使われていないコード）を毎晩見る
-		list = []named{{"go-vuln", g.goVuln}, {"web-audit", g.webAudit}, {"go-deadcode", g.goDeadcode}, {"web-unused", g.webUnusedExports}}
+		list = []named{{"go-vuln", g.goVuln}, {"web-audit", g.webAudit}, {"go-deadcode", g.goDeadcode}, {"web-unused", g.webUnusedExports}, {"dup", g.dupCode}, {"rules-age", g.staleRules}}
 	case "browse":
 		// AI が画面を触る道具（agent-browser）が、このリポジトリで動くか（夜間と Windows で回す。PR では止めない）
 		list = []named{{"web-build", g.webBuild}, {"agent-browser", g.agentBrowser}}
@@ -265,6 +265,8 @@ type BannedRule struct {
 	Except  []string `json:"except"`
 	Message string   `json:"message"`
 	Origin  string   `json:"origin"`
+	// Reviewed は最後に「まだ要るか」を見直した日（YYYY-MM-DD）。watch の段が古くなったものを知らせる
+	Reviewed string `json:"reviewed,omitempty"`
 }
 
 // LoadBannedRules は禁止パターンを読む。
