@@ -193,7 +193,7 @@ func ImportTicketWith(root string, data []byte, force bool, team TeamConfig) (st
 	if in.Lang != "go" && in.Lang != "web" {
 		return "", fmt.Errorf("%s: lang は go か web（%q になっています）", in.ID, in.Lang)
 	}
-	if in.AcceptanceDir == "" || filepath.IsAbs(in.AcceptanceDir) || strings.Contains(in.AcceptanceDir, "..") || strings.ContainsAny(in.AcceptanceDir, "\r\n") {
+	if in.AcceptanceDir == "" || notRelative(in.AcceptanceDir) || strings.Contains(in.AcceptanceDir, "..") || strings.ContainsAny(in.AcceptanceDir, "\r\n") {
 		return "", fmt.Errorf("%s: acceptanceDir はリポジトリの中の相対パスで書いてください（%q になっています）", in.ID, in.AcceptanceDir)
 	}
 	if !strings.Contains(in.Body, "- [ ] AC") {
@@ -210,7 +210,7 @@ func ImportTicketWith(root string, data []byte, force bool, team TeamConfig) (st
 		return "", fmt.Errorf("%s: parent %q の形が違います", in.ID, in.Parent)
 	}
 	for _, x := range in.Touches {
-		if x == "" || filepath.IsAbs(x) || strings.Contains(x, "..") || strings.ContainsAny(x, "\r\n,") {
+		if x == "" || notRelative(x) || strings.Contains(x, "..") || strings.ContainsAny(x, "\r\n,") {
 			return "", fmt.Errorf("%s: touches はリポジトリの中の相対パスで書いてください（%q）", in.ID, x)
 		}
 	}
@@ -242,4 +242,10 @@ func ImportTicketWith(root string, data []byte, force bool, team TeamConfig) (st
 		return "", err
 	}
 	return path, os.WriteFile(path, []byte(b.String()), 0o644)
+}
+
+// notRelative はリポジトリの中を指す相対パスでないとき true。filepath.IsAbs だけだと、
+// Windows では「/etc」や「C:x」を絶対パスと見なさないので、先頭の / と \ とドライブ名も弾く（Windows の CI で見つかった穴）。
+func notRelative(p string) bool {
+	return filepath.IsAbs(p) || strings.HasPrefix(p, "/") || strings.HasPrefix(p, `\`) || strings.Contains(p, ":")
 }

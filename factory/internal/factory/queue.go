@@ -293,7 +293,7 @@ func (q *Queue) check(group []*QueueEntry, sha string) (bool, string) {
 	}
 	defer func() { _, _ = Git(q.Root, "worktree", "remove", "--force", wt) }()
 	if src := filepath.Join(q.Root, q.Config.WebDir, "node_modules"); exists(src) {
-		_ = os.Symlink(src, filepath.Join(wt, q.Config.WebDir, "node_modules"))
+		_ = linkDir(src, filepath.Join(wt, q.Config.WebDir, "node_modules"))
 	}
 	gate := q.Gate
 	if gate == nil {

@@ -9,6 +9,7 @@
     "app/web/package-lock.json",
     "app/web/vite.config.ts",
     "app/web/playwright.config.ts",
+    "app/web/playwright.explore.config.ts",
     "app/web/tsconfig.json",
     "app/web/.prettierrc.json",
     "go.mod",
@@ -404,18 +405,8 @@
     "app/web/src/**"
   ],
   "explore": {
-    "_説明": "画面を自動で歩き回る手（Bombadil）。性質は app/web/explore/spec.ts、入れてみる値は cidrs.json。時間は段ごと（値は案）。Windows と Intel の Mac では動かないので、CI（Linux）か WSL で回す",
-    "dir": "app/web/explore",
-    "spec": "spec.ts",
-    "server": "./app/api/cmd/server",
-    "serverArgs": [
-      "-addr",
-      "{addr}",
-      "-static",
-      "{static}"
-    ],
-    "health": "/api/health",
-    "port": 8098,
+    "_説明": "探索テスト（画面を手順を決めずに操作して、性質が破れないか探す。Playwright なので Windows でも動く）。性質は app/web/explore/properties.ts、入れてみる値は cidrs.json。時間は段ごと（値は案）",
+    "config": "playwright.explore.config.ts",
     "timeLimits": {
       "record": "20s",
       "nightly": "3m",

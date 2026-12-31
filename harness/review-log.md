@@ -100,3 +100,16 @@ Red確認・回路ブレーカー・絞ったフィードバック・秘密の�
 - [見送り] 止まった試行の差分を証拠に残す：直す価値はあるが、今回は作業役の案を読めば足りた
 - [見送り] 型エラーを Red と見分ける：人の役が型チェックしてから固定することで避けた
 - [見送り] 画面写真を AI が見本と見比べて判定する：人の目の代わりにならない。人のラベルの段にした
+
+## Go＋React版：Windows で動かない仕組みは使わない（説明ページでは10周目）
+会社の Windows PC で参考にする前提なので、ユーザーの判断で「Windows で動かない仕組みは入れない」ことにした。CI に本物の Windows の段を足して確かめる
+- [反映] Bombadil は Windows で動かない → 外した。同じ考え方（性質・種でくり返す・連打や読み直し）を Playwright の探索テスト（`app/web/explore/`、`playwright.explore.config.ts`）で書き直した。新しい依存なし。見張りは `property(` が減ったら弱体化
+- [反映] Windows の git が改行を CRLF にすると gofmt と Prettier が落ちる → `.gitattributes` で LF に。Windows の CI で CRLF が混ざっていないか確かめる
+- [反映] symlink は Windows のふつうのアカウントで作れない → 作れなければジャンクション（`linkDir`）
+- [反映] センサーとそのテストが `sh -c` を使っていた → `node -e` に
+- [反映] 環境変数の名前とファイル名は Windows では大文字と小文字を区別しない → 作業AIの環境変数の許可リストと、保護ファイルの見張りをそろえて比べる
+- [反映] Git Bash の `factory.sh` は実行ファイルに .exe が付かない → Windows では付ける
+- [反映] Windows で動くか確かめていなかった → CI の windows の段（`factory.ps1` で nightly とセンサーのテスト）
+- [見送り] 説明ページを作り直す `docs/src/build.sh`（bash と python3）：作るのは持ち主だけ。Windows では Git Bash か WSL で回す
+- [反映] Windows の CI で見つかった：受け入れテストの置き場所に `/etc` や `C:x` を書くと、Windows の `filepath.IsAbs` は絶対パスと見なさず通していた → `notRelative` で先頭の / と \ とドライブ名も弾く
+- [反映] Windows の CI で見つかった：設定に書いた1行のコマンド（`Shell`）で、引用符つきのパスを cmd.exe が読めず、管理AIの台本が動いていなかった（センサー manager-touch が鳴らなかった）→ cmd.exe にはコマンドの行をそのまま渡す（`shell_windows.go`）

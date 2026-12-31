@@ -883,7 +883,7 @@ func MockManager() int {
 // なければ触る場所から決める：全部が画面（webDir）の中なら web、全部がその外なら go、混ざっていれば親のまま。
 func childLang(parent *Ticket, touches []string, lang, acc, webDir string) (string, string) {
 	if lang == "go" || lang == "web" {
-		if acc == "" || filepath.IsAbs(acc) || strings.Contains(acc, "..") {
+		if acc == "" || notRelative(acc) || strings.Contains(acc, "..") {
 			acc = parent.AcceptanceDir
 			if lang != parent.Lang {
 				acc = defaultAcceptanceDir(lang, touches, webDir)

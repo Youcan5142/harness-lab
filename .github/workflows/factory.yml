@@ -54,7 +54,7 @@ jobs:
 
   # 録画：画面を変えたPRは、E2E（Playwright）で操作した動画とトレースを撮る。録画のない画面の変更はここで落ちる。
   # 撮った録画は Actions の成果物「recordings」に残るので、人はコードの代わりに録画を見て判断できる。
-  # 最後に Bombadil で20秒だけ画面を自動で歩き回り、性質（app/web/explore/spec.ts）が破れないか探す（Chrome はランナーに入っている）。
+  # 最後に探索テストを20秒：画面を手順を決めずに操作して、性質（app/web/explore/properties.ts）が破れないか探す。
   record:
     if: github.event_name == 'pull_request'
     needs: smoke
@@ -77,7 +77,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: recordings, path: "${{ runner.temp }}/evidence/recordings", if-no-files-found: ignore }
-      # 自動で歩き回った記録（Bombadil）。性質が破れたら、最後の画面と操作の記録（--reproduce でくり返せる）が入る
+      # 探索テストの結果。性質が破れたら、最後の画面（last.png）と操作の記録（trace.zip）が入る
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: explore, path: "${{ runner.temp }}/evidence/explore", if-no-files-found: ignore }
@@ -161,3 +161,36 @@ jobs:
         with:
           name: evidence-nightly
           path: ${{ runner.temp }}/evidence # 録画は evidence/recordings/
+
+  # Windows：会社の Windows PC で同じものが動くかを、本物の Windows で確かめる。PowerShell の factory.ps1 から回す。
+  # 普段の段・ファズ・ミューテーション・E2E・探索テスト（nightly の段）と、センサーのテストまで。
+  windows:
+    if: github.event_name != 'merge_group'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      FACTORY_EXPLORE_TIME: 30s # Windows では短く。長く歩き回るのは Linux の nightly
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/web
+      - run: npx playwright install chromium
+        working-directory: app/web
+      - name: 改行が LF のままか（.gitattributes が効いているか）
+        run: |
+          $crlf = git ls-files --eol | Select-String "w/crlf" | Where-Object { $_ -notmatch "\.ps1$" }
+          if ($crlf) { $crlf; throw "CRLF で取り出されたファイルがあります" }
+      - run: ./factory.ps1 gate --stage nightly --evidence "$env:RUNNER_TEMP/evidence"
+      - run: ./factory.ps1 sensors
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evidence-windows, path: "${{ runner.temp }}/evidence" }
+

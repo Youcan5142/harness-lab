@@ -879,9 +879,9 @@
   "title": "antithesishq/bombadil",
   "url": "https://github.com/antithesishq/bombadil",
   "desc": "Web と端末の画面を、性質（プロパティ）を決めて自動で歩き回り、壊れ方を探すテスト",
-  "tip": "決まった手順の E2E では見つからない操作の組み合わせを探す役。このサンプルでは explore の手（app/web/explore/spec.ts に性質7つ、PRごとに20秒・夜に3分）",
+  "tip": "決まった手順の E2E では見つからない操作の組み合わせを探す役。このサンプルでは考え方（性質を決める・種でくり返す）を Playwright の探索テスト（app/web/explore/）で真似した",
   "meta": "★4.5k・MIT",
-  "caution": "実行ファイルは Linux と Apple シリコンの Mac だけ（Windows は CI か WSL2）。shrink（操作を短くする）と WebDriver BiDi はまだ試験段階。読んだのは v0.9.0（2026-12）"
+  "caution": "実行ファイルは Linux と Apple シリコンの Mac だけで、Windows では動かない。そのためこのサンプルでは本体を外した（9周目で入れて10周目で外した）。読んだのは v0.9.0（2026-12）"
  },
  {
   "layer": "L45",
@@ -889,7 +889,7 @@
   "title": "The Bombadil Manual",
   "url": "https://antithesishq.github.io/bombadil/",
   "desc": "Bombadil の公式マニュアル。性質は always・eventually・next で書き、操作は既定のもの（クリック・入力・戻る）に自分の操作を足す。破れたら --reproduce でくり返し、inspect で1手ずつ見る",
-  "tip": "終了コードは 0＝時間まで何もなし、2＝性質が破れた、1＝それ以外。工場はこの3つで合否を分ける"
+  "tip": "性質を状態ごとに確かめる・破れたら同じ操作をくり返す、という考え方をこのサンプルの探索テストが借りた（本体は使っていない）"
  },
  {
   "layer": "L45",
