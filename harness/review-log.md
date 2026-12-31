@@ -122,5 +122,6 @@ Martin Fowler のサイトの「Harness engineering for coding agent users」と
 - [反映] ハーネスのカバー率：sensors の最後に検出率と手のカバー率、まだ確かめていない手の一覧。harness-coverage.json
 - [反映] ひな形（factory scaffold）：ガイドとセンサーの一式を新しいリポジトリに写す。写した先で pr の段が通るかを CI で確かめる。作ってすぐ gofmt とテストの段が app/ を決め打ちしていたのを直した
 - [反映] ブラウザの道具の使い分け：残すのは Playwright のテスト、作業中に触るのは agent-browser（browse の段で毎晩動作確認）、測るのは CDP（探索テストで、同じ見た目のままイベントリスナーと DOM が増え続けないか見る。最初は見た目を区別せず誤検出したので直した）
+- [反映] watch の段が初日に本物を見つけた：CI の Go が go.mod どおり 1.27.0 のままで、標準ライブラリの脆弱性 16 件を呼んでいた（Windows の CI）。CI は 1.27 の最新の修正版を使うようにした
 - [反映] C# の記述を消した（.NET の見本 factory.dotnet.json・読み替えの節・試作の案内）
 - [見送り] 画面側のミューテーション（Stryker-JS）：夜間の時間が倍になる
